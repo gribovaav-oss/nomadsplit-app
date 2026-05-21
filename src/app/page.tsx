@@ -319,7 +319,7 @@ export default function NomadSplitApp() {
 
   return (
     <div className="flex h-screen overflow-hidden bg-background">
-      {/* Боковая панель (Мобильное меню) */}
+      {/* Боковая панель */}
       <aside className={`bg-white border-r transition-all duration-300 z-[100] fixed inset-y-0 left-0 shadow-2xl ${isSidebarOpen ? 'w-full xs:w-72' : 'w-0 -translate-x-full'}`}>
         <div className="flex flex-col h-full p-6">
           <div className="flex items-center justify-between mb-8">
@@ -389,18 +389,25 @@ export default function NomadSplitApp() {
 
       <main className="flex-1 flex flex-col h-full bg-background relative">
         <header className="h-20 bg-white/80 backdrop-blur-lg border-b flex items-center justify-between px-6 shrink-0 z-40 sticky top-0">
-          <div className="flex items-center">
-            <Button variant="ghost" size="icon" className="h-12 w-12 rounded-2xl bg-muted/50 hover:bg-muted mr-6" onClick={() => setIsSidebarOpen(true)}>
+          <div className="flex items-center gap-4">
+            <Button variant="ghost" size="icon" className="h-12 w-12 rounded-2xl bg-muted/50 hover:bg-muted" onClick={() => setIsSidebarOpen(true)}>
               <Menu className="h-6 w-6" />
             </Button>
-            <div className="flex items-center gap-3 ml-4">
-              <div className="hidden xs:flex h-10 w-10 rounded-xl bg-primary flex items-center justify-center shadow-lg shadow-primary/20">
-                <Plane className="text-white h-5 w-5" />
+            
+            {/* Название приложения и логотип */}
+            <div className="hidden sm:flex items-center gap-2 mr-4">
+              <div className="h-8 w-8 rounded-lg bg-primary flex items-center justify-center shadow-md">
+                <Plane className="text-white h-4 w-4" />
               </div>
-              <div className="flex flex-col">
-                <span className="text-[9px] font-black text-muted-foreground uppercase tracking-[0.2em] mb-0.5">Путешествие</span>
-                <span className="font-bold text-foreground truncate max-w-[120px] xs:max-w-xs">{activeTrip?.name || '...'}</span>
-              </div>
+              <span className="font-headline font-black text-primary text-lg tracking-tight">NomadSplit</span>
+            </div>
+
+            {/* Разделитель */}
+            <div className="hidden sm:block h-6 w-px bg-border mx-2" />
+
+            <div className="flex flex-col">
+              <span className="text-[9px] font-black text-muted-foreground uppercase tracking-[0.2em] mb-0.5">Путешествие</span>
+              <span className="font-bold text-foreground truncate max-w-[140px] xs:max-w-xs">{activeTrip?.name || '...'}</span>
             </div>
           </div>
 
