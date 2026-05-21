@@ -101,11 +101,9 @@ export default function NomadSplitApp() {
     if (storedTrips.length === 0) {
       setTrips([INITIAL_TRIP]);
       saveTrips([INITIAL_TRIP]);
-      // По умолчанию открываем список, если поездок больше одной, или саму поездку если одна
       setActiveTripId(INITIAL_TRIP.id);
     } else {
       setTrips(storedTrips);
-      // Если только одна поездка — открываем её, иначе — список всех поездок
       if (storedTrips.length === 1) {
         setActiveTripId(storedTrips[0].id);
       } else {
@@ -413,16 +411,7 @@ export default function NomadSplitApp() {
               </Button>
             )}
             
-            <div className="hidden sm:flex items-center gap-2 mr-4 cursor-pointer" onClick={() => setActiveTripId(null)}>
-              <div className="h-8 w-8 rounded-lg bg-primary flex items-center justify-center shadow-md">
-                <Plane className="text-white h-4 w-4" />
-              </div>
-              <span className="font-headline font-black text-primary text-lg tracking-tight">NomadSplit</span>
-            </div>
-
-            <div className="hidden sm:block h-6 w-px bg-border mx-2" />
-
-            <div className="flex flex-col">
+            <div className="flex flex-col ml-2">
               <span className="text-[9px] font-black text-muted-foreground uppercase tracking-[0.2em] mb-0.5">
                 {activeTripId ? 'Путешествие' : 'Главная'}
               </span>
