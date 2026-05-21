@@ -1,6 +1,6 @@
 import { Expense, Participant, Settlement } from '@/lib/types';
 
-export function calculateSettlements(participants: Participant[], expenses: Expense[]): Settlement[] {
+export function calculateBalances(participants: Participant[], expenses: Expense[]): Record<string, number> {
   const netBalances: Record<string, number> = {};
   
   participants.forEach(p => {
@@ -14,7 +14,6 @@ export function calculateSettlements(participants: Participant[], expenses: Expe
     
     if (beneficiaries.length === 0) return;
 
-    // Payer gets back what others owe
     const sharePerPerson = amount / beneficiaries.length;
     
     beneficiaries.forEach(beneficiaryId => {
@@ -24,6 +23,12 @@ export function calculateSettlements(participants: Participant[], expenses: Expe
       }
     });
   });
+
+  return netBalances;
+}
+
+export function calculateSettlements(participants: Participant[], expenses: Expense[]): Settlement[] {
+  const netBalances = calculateBalances(participants, expenses);
 
   const creditors: { id: string; balance: number }[] = [];
   const debtors: { id: string; balance: number }[] = [];
