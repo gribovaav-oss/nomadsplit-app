@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
@@ -11,14 +10,12 @@ import {
   LayoutDashboard,
   Receipt,
   Menu,
-  UserCircle,
   UserPlus,
   Trash2,
   ShieldCheck,
   Settings,
   AlertTriangle,
   X,
-  Shield,
   User,
   ArrowLeft,
   MapPin,
@@ -54,7 +51,7 @@ import {
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useToast } from "@/hooks/use-toast";
 import { useFirestore, useCollection, useUser } from '@/firebase';
-import { collection, doc, setDoc, deleteDoc, query, where, orderBy, updateDoc, arrayUnion, arrayRemove } from 'firebase/firestore';
+import { collection, doc, setDoc, deleteDoc, query, orderBy, updateDoc, arrayUnion, arrayRemove } from 'firebase/firestore';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 
@@ -81,11 +78,9 @@ export default function NomadSplitApp() {
   const [newParticipantName, setNewParticipantName] = useState('');
   const [newParticipantEmail, setNewParticipantEmail] = useState('');
 
-  // Загрузка всех путешествий
   const tripsQuery = useMemo(() => db ? collection(db, 'trips') : null, [db]);
   const { data: trips = [] } = useCollection<Trip>(tripsQuery);
 
-  // Загрузка расходов для активного путешествия
   const expensesQuery = useMemo(() => {
     if (!db || !activeTripId) return null;
     return query(collection(db, 'trips', activeTripId, 'expenses'), orderBy('date', 'desc'));
@@ -112,7 +107,6 @@ export default function NomadSplitApp() {
 
   const isOwner = activeTrip && activeTrip.ownerId === currentUser.id;
 
-  // Обработка tripId из URL при загрузке
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const sharedTripId = params.get('tripId');
@@ -181,13 +175,26 @@ export default function NomadSplitApp() {
       endDate: formData.get('end') as string,
     };
     
-    updateDoc(doc(db, 'trips', activeTrip.id), updatedData);
+    updateDoc(doc(db, 'trips', activeTrip.id), updatedData)
+      .catch(err => {
+        errorEmitter.emit('permission-error', new FirestorePermissionError({
+          path: `trips/${activeTrip.id}`,
+          operation: 'update',
+          requestResourceData: updatedData
+        }));
+      });
     setShowEditTrip(false);
   };
 
   const handleDeleteTrip = () => {
     if (!activeTripId || !db) return;
-    deleteDoc(doc(db, 'trips', activeTripId));
+    deleteDoc(doc(db, 'trips', activeTripId))
+      .catch(err => {
+        errorEmitter.emit('permission-error', new FirestorePermissionError({
+          path: `trips/${activeTripId}`,
+          operation: 'delete'
+        }));
+      });
     setActiveTripId(null);
     setShowDeleteConfirm(false);
     setShowEditTrip(false);
@@ -205,6 +212,12 @@ export default function NomadSplitApp() {
 
     updateDoc(doc(db, 'trips', activeTrip.id), {
       participants: arrayUnion(newParticipant)
+    }).catch(err => {
+      errorEmitter.emit('permission-error', new FirestorePermissionError({
+        path: `trips/${activeTrip.id}`,
+        operation: 'update',
+        requestResourceData: { participants: 'arrayUnion' }
+      }));
     });
 
     setNewParticipantName('');
@@ -219,6 +232,12 @@ export default function NomadSplitApp() {
 
     updateDoc(doc(db, 'trips', activeTrip.id), {
       participants: arrayRemove(participantToRemove)
+    }).catch(err => {
+      errorEmitter.emit('permission-error', new FirestorePermissionError({
+        path: `trips/${activeTrip.id}`,
+        operation: 'update',
+        requestResourceData: { participants: 'arrayRemove' }
+      }));
     });
   };
 
@@ -229,7 +248,13 @@ export default function NomadSplitApp() {
       setDoc(doc(db, 'trips', activeTripId, 'expenses', editingExpense.id), {
         ...editingExpense,
         ...expenseData
-      }, { merge: true });
+      }, { merge: true }).catch(err => {
+        errorEmitter.emit('permission-error', new FirestorePermissionError({
+          path: `trips/${activeTripId}/expenses/${editingExpense.id}`,
+          operation: 'update',
+          requestResourceData: expenseData
+        }));
+      });
     } else {
       const expenseId = Math.random().toString(36).substr(2, 9);
       const newExpense = {
@@ -238,7 +263,14 @@ export default function NomadSplitApp() {
         tripId: activeTripId,
         createdAt: new Date().toISOString()
       };
-      setDoc(doc(db, 'trips', activeTripId, 'expenses', expenseId), newExpense);
+      setDoc(doc(db, 'trips', activeTripId, 'expenses', expenseId), newExpense)
+        .catch(err => {
+          errorEmitter.emit('permission-error', new FirestorePermissionError({
+            path: `trips/${activeTripId}/expenses/${expenseId}`,
+            operation: 'create',
+            requestResourceData: newExpense
+          }));
+        });
     }
     setShowAddExpense(false);
     setEditingExpense(undefined);
@@ -246,7 +278,13 @@ export default function NomadSplitApp() {
 
   const handleDeleteExpense = (id: string) => {
     if (!db || !activeTripId) return;
-    deleteDoc(doc(db, 'trips', activeTripId, 'expenses', id));
+    deleteDoc(doc(db, 'trips', activeTripId, 'expenses', id))
+      .catch(err => {
+        errorEmitter.emit('permission-error', new FirestorePermissionError({
+          path: `trips/${activeTripId}/expenses/${id}`,
+          operation: 'delete'
+        }));
+      });
   };
 
   const handleShare = async () => {
@@ -751,7 +789,6 @@ export default function NomadSplitApp() {
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* Полноэкранные формы */}
       {(showAddExpense || editingExpense) && (
         <div className="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/70 backdrop-blur-xl animate-in fade-in duration-300">
           <div className="w-full max-w-2xl animate-in slide-in-from-bottom-1/2 duration-500 h-[95vh] sm:h-auto overflow-y-auto no-scrollbar rounded-t-[3.5rem] sm:rounded-[3.5rem] bg-white">
