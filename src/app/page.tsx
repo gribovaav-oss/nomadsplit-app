@@ -14,7 +14,9 @@ import {
   UserCircle,
   UserPlus,
   Trash2,
-  ShieldCheck
+  ShieldCheck,
+  Settings,
+  AlertTriangle
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -33,7 +35,18 @@ import {
   DialogHeader,
   DialogTitle,
   DialogFooter,
+  DialogDescription,
 } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 const MOCK_CURRENT_USER: Participant = {
   id: 'user-1',
@@ -43,7 +56,7 @@ const MOCK_CURRENT_USER: Participant = {
 
 const INITIAL_TRIP: Trip = {
   id: 'trip-1',
-  name: 'Поездка #1',
+  name: 'Поездка в Сочи',
   startDate: '2024-06-01',
   endDate: '2024-06-15',
   participants: [
@@ -59,6 +72,8 @@ export default function NomadSplitApp() {
   const [activeTripId, setActiveTripId] = useState<string | null>(null);
   const [showAddExpense, setShowAddExpense] = useState(false);
   const [showAddTrip, setShowAddTrip] = useState(false);
+  const [showEditTrip, setShowEditTrip] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [showManageParticipants, setShowManageParticipants] = useState(false);
   const [editingExpense, setEditingExpense] = useState<Expense | undefined>();
   const [currentUser, setCurrentUser] = useState<Participant | null>(null);
@@ -111,6 +126,41 @@ export default function NomadSplitApp() {
     saveTrips(updated);
     setActiveTripId(newTrip.id);
     setShowAddTrip(false);
+  };
+
+  const handleUpdateTrip = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!activeTrip) return;
+    const formData = new FormData(e.currentTarget);
+    const updatedTrip: Trip = {
+      ...activeTrip,
+      name: formData.get('name') as string,
+      startDate: formData.get('start') as string,
+      endDate: formData.get('end') as string,
+    };
+    const updatedTrips = trips.map(t => t.id === activeTrip.id ? updatedTrip : t);
+    setTrips(updatedTrips);
+    saveTrips(updatedTrips);
+    setShowEditTrip(false);
+  };
+
+  const handleDeleteTrip = () => {
+    if (!activeTripId) return;
+    const updatedTrips = trips.filter(t => t.id !== activeTripId);
+    const updatedExpenses = expenses.filter(e => e.tripId !== activeTripId);
+    
+    setTrips(updatedTrips);
+    saveTrips(updatedTrips);
+    setExpenses(updatedExpenses);
+    saveExpenses(updatedExpenses);
+    
+    if (updatedTrips.length > 0) {
+      setActiveTripId(updatedTrips[0].id);
+    } else {
+      setActiveTripId(null);
+    }
+    setShowDeleteConfirm(false);
+    setShowEditTrip(false);
   };
 
   const handleAddParticipant = (e: React.FormEvent) => {
@@ -209,6 +259,7 @@ export default function NomadSplitApp() {
 
   return (
     <div className="flex h-screen overflow-hidden bg-background">
+      {/* Боковая панель */}
       <aside className={`bg-white border-r transition-all duration-300 z-50 fixed inset-y-0 lg:relative ${isSidebarOpen ? 'w-72 translate-x-0' : 'w-0 -translate-x-full lg:w-20 lg:translate-x-0'}`}>
         <div className="flex flex-col h-full p-4">
           <div className="flex items-center gap-3 mb-8 px-2 overflow-hidden">
@@ -291,9 +342,11 @@ export default function NomadSplitApp() {
                 ))}
               </select>
             </div>
-            <Button className="bg-primary hover:bg-primary/90 text-white shadow-lg" onClick={() => {setEditingExpense(undefined); setShowAddExpense(true)}}>
-              <Plus className="h-4 w-4 mr-2" /> Добавить расход
-            </Button>
+            {activeTrip && (
+              <Button className="bg-primary hover:bg-primary/90 text-white shadow-lg" onClick={() => {setEditingExpense(undefined); setShowAddExpense(true)}}>
+                <Plus className="h-4 w-4 mr-2" /> Добавить расход
+              </Button>
+            )}
           </div>
         </header>
 
@@ -303,7 +356,19 @@ export default function NomadSplitApp() {
               <Tabs defaultValue="expenses" className="space-y-8">
                 <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
                   <div>
-                    <h2 className="text-3xl font-headline font-bold text-foreground mb-2">{activeTrip.name}</h2>
+                    <div className="flex items-center gap-3 mb-2">
+                      <h2 className="text-3xl font-headline font-bold text-foreground">{activeTrip.name}</h2>
+                      {isOwner && (
+                        <Button 
+                          variant="ghost" 
+                          size="icon" 
+                          className="h-8 w-8 text-muted-foreground hover:text-primary"
+                          onClick={() => setShowEditTrip(true)}
+                        >
+                          <Settings className="h-5 w-5" />
+                        </Button>
+                      )}
+                    </div>
                     <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
                       <div className="flex items-center gap-1.5 bg-white px-3 py-1 rounded-full border shadow-sm">
                         <Calendar className="h-4 w-4 text-primary" />
@@ -402,14 +467,20 @@ export default function NomadSplitApp() {
                 </TabsContent>
               </Tabs>
             ) : (
-              <div className="flex items-center justify-center py-20">
-                <p>Загрузка деталей поездки...</p>
+              <div className="flex flex-col items-center justify-center py-20 text-center">
+                <div className="h-20 w-20 bg-muted rounded-full flex items-center justify-center mb-6">
+                  <Plane className="h-10 w-10 text-muted-foreground" />
+                </div>
+                <h2 className="text-2xl font-headline font-bold mb-2">У вас пока нет поездок</h2>
+                <p className="text-muted-foreground mb-8">Создайте свою первую поездку, чтобы начать учет расходов</p>
+                <Button size="lg" onClick={() => setShowAddTrip(true)} className="bg-primary px-8">Создать поездку</Button>
               </div>
             )}
           </div>
         </ScrollArea>
       </main>
 
+      {/* Диалог управления участниками */}
       <Dialog open={showManageParticipants} onOpenChange={setShowManageParticipants}>
         <DialogContent className="max-w-md">
           <DialogHeader>
@@ -481,6 +552,75 @@ export default function NomadSplitApp() {
         </DialogContent>
       </Dialog>
 
+      {/* Диалог редактирования поездки */}
+      <Dialog open={showEditTrip} onOpenChange={setShowEditTrip}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Настройки поездки</DialogTitle>
+            <DialogDescription>Измените информацию о вашей поездке здесь.</DialogDescription>
+          </DialogHeader>
+          {activeTrip && (
+            <form onSubmit={handleUpdateTrip} className="space-y-4 py-4">
+              <div className="space-y-2">
+                <Label htmlFor="edit-trip-name">Название поездки</Label>
+                <Input id="edit-trip-name" name="name" defaultValue={activeTrip.name} required />
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="edit-trip-start">Дата начала</Label>
+                  <Input id="edit-trip-start" name="start" type="date" defaultValue={activeTrip.startDate} required />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="edit-trip-end">Дата окончания</Label>
+                  <Input id="edit-trip-end" name="end" type="date" defaultValue={activeTrip.endDate} required />
+                </div>
+              </div>
+              
+              <div className="pt-4 border-t mt-6">
+                <Label className="text-destructive">Опасная зона</Label>
+                <p className="text-xs text-muted-foreground mb-3">Удаление поездки приведет к потере всех связанных расходов.</p>
+                <Button 
+                  type="button" 
+                  variant="destructive" 
+                  className="w-full"
+                  onClick={() => setShowDeleteConfirm(true)}
+                >
+                  <Trash2 className="h-4 w-4 mr-2" /> Удалить поездку
+                </Button>
+              </div>
+
+              <DialogFooter className="pt-4">
+                <Button type="button" variant="ghost" onClick={() => setShowEditTrip(false)}>Отмена</Button>
+                <Button type="submit" className="bg-primary">Сохранить изменения</Button>
+              </DialogFooter>
+            </form>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Подтверждение удаления поездки */}
+      <AlertDialog open={showDeleteConfirm} onOpenChange={setShowDeleteConfirm}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2">
+              <AlertTriangle className="h-5 w-5 text-destructive" />
+              Вы абсолютно уверены?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              Это действие нельзя отменить. Это приведет к безвозвратному удалению поездки 
+              <strong> {activeTrip?.name}</strong> и всех её расходов.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Отмена</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDeleteTrip} className="bg-destructive hover:bg-destructive/90">
+              Да, удалить всё
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Форма добавления/редактирования расхода */}
       {(showAddExpense || editingExpense) && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm animate-in fade-in duration-300">
           <div className="w-full max-w-xl animate-in zoom-in-95 duration-300">
@@ -497,6 +637,7 @@ export default function NomadSplitApp() {
         </div>
       )}
 
+      {/* Форма создания новой поездки */}
       {showAddTrip && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm animate-in fade-in duration-300">
           <Card className="w-full max-w-md border-none shadow-2xl bg-white animate-in zoom-in-95 duration-300">
@@ -506,7 +647,7 @@ export default function NomadSplitApp() {
                 <div className="space-y-4">
                   <div className="space-y-2">
                     <Label htmlFor="trip-name">Название поездки</Label>
-                    <Input id="trip-name" name="name" placeholder="Напр. Поездка #1" required />
+                    <Input id="trip-name" name="name" placeholder="Напр. Поездка в Сочи" required />
                   </div>
                   <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-2">
