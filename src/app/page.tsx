@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
@@ -54,8 +55,6 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useToast } from "@/hooks/use-toast";
 import { useFirestore, useCollection, useUser } from '@/firebase';
 import { collection, doc, setDoc, deleteDoc, query, orderBy, updateDoc, arrayUnion, arrayRemove } from 'firebase/firestore';
-import { errorEmitter } from '@/firebase/error-emitter';
-import { FirestorePermissionError } from '@/firebase/errors';
 
 export default function NomadSplitApp() {
   const { toast } = useToast();
@@ -86,6 +85,7 @@ export default function NomadSplitApp() {
     const handler = (e: any) => {
       e.preventDefault();
       setDeferredPrompt(e);
+      console.log('beforeinstallprompt event fired');
     };
     window.addEventListener('beforeinstallprompt', handler);
     return () => window.removeEventListener('beforeinstallprompt', handler);
@@ -95,7 +95,7 @@ export default function NomadSplitApp() {
     if (!deferredPrompt) {
       toast({
         title: "Установка",
-        description: "Нажмите на три точки в браузере и выберите 'Установить приложение'.",
+        description: "Откройте настройки браузера и выберите 'Установить приложение'.",
       });
       return;
     }
@@ -146,6 +146,7 @@ export default function NomadSplitApp() {
   const handleUpdateProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     setShowProfileSettings(false);
+    toast({ title: "Профиль обновлен" });
   };
 
   const handleExportData = () => {
@@ -162,13 +163,9 @@ export default function NomadSplitApp() {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    toast({
-      title: "Данные экспортированы",
-      description: "Файл JSON сохранен на ваше устройство.",
-    });
   };
 
-  const handleAddTrip = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleAddTrip = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!db) return;
 
@@ -183,19 +180,16 @@ export default function NomadSplitApp() {
       ownerId: tempAdminId || currentUser.id
     };
     
-    setDoc(doc(db, 'trips', tripId), newTrip)
-      .catch(err => {
-        errorEmitter.emit('permission-error', new FirestorePermissionError({
-          path: `trips/${tripId}`,
-          operation: 'create',
-          requestResourceData: newTrip
-        }));
-      });
-
-    setActiveTripId(tripId);
-    setShowAddTrip(false);
-    setNewTripParticipants([]);
-    setTempPartName('');
+    try {
+      await setDoc(doc(db, 'trips', tripId), newTrip);
+      setActiveTripId(tripId);
+      setShowAddTrip(false);
+      setNewTripParticipants([]);
+      setTempPartName('');
+      toast({ title: "Поездка создана!" });
+    } catch (err) {
+      toast({ title: "Ошибка создания", variant: "destructive" });
+    }
   };
 
   const addTempParticipant = () => {
@@ -213,7 +207,7 @@ export default function NomadSplitApp() {
     setNewTripParticipants(prev => prev.filter(p => p.id !== id));
   };
 
-  const handleUpdateTrip = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleUpdateTrip = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!activeTrip || !db) return;
     const formData = new FormData(e.currentTarget);
@@ -223,32 +217,29 @@ export default function NomadSplitApp() {
       endDate: formData.get('end') as string,
     };
     
-    updateDoc(doc(db, 'trips', activeTrip.id), updatedData)
-      .catch(err => {
-        errorEmitter.emit('permission-error', new FirestorePermissionError({
-          path: `trips/${activeTrip.id}`,
-          operation: 'update',
-          requestResourceData: updatedData
-        }));
-      });
-    setShowEditTrip(false);
+    try {
+      await updateDoc(doc(db, 'trips', activeTrip.id), updatedData);
+      setShowEditTrip(false);
+      toast({ title: "Изменения сохранены" });
+    } catch (err) {
+      toast({ title: "Ошибка обновления", variant: "destructive" });
+    }
   };
 
-  const handleDeleteTrip = () => {
+  const handleDeleteTrip = async () => {
     if (!activeTripId || !db) return;
-    deleteDoc(doc(db, 'trips', activeTripId))
-      .catch(err => {
-        errorEmitter.emit('permission-error', new FirestorePermissionError({
-          path: `trips/${activeTripId}`,
-          operation: 'delete'
-        }));
-      });
-    setActiveTripId(null);
-    setShowDeleteConfirm(false);
-    setShowEditTrip(false);
+    try {
+      await deleteDoc(doc(db, 'trips', activeTripId));
+      setActiveTripId(null);
+      setShowDeleteConfirm(false);
+      setShowEditTrip(false);
+      toast({ title: "Поездка удалена" });
+    } catch (err) {
+      toast({ title: "Ошибка удаления", variant: "destructive" });
+    }
   };
 
-  const handleAddParticipant = (e: React.FormEvent) => {
+  const handleAddParticipant = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeTrip || !newParticipantName || !db) return;
 
@@ -258,81 +249,70 @@ export default function NomadSplitApp() {
       email: newParticipantEmail || `${newParticipantName.toLowerCase().replace(/\s+/g, '.')}@example.com`
     };
 
-    updateDoc(doc(db, 'trips', activeTrip.id), {
-      participants: arrayUnion(newParticipant)
-    }).catch(err => {
-      errorEmitter.emit('permission-error', new FirestorePermissionError({
-        path: `trips/${activeTrip.id}`,
-        operation: 'update',
-        requestResourceData: { participants: 'arrayUnion' }
-      }));
-    });
-
-    setNewParticipantName('');
-    setNewParticipantEmail('');
+    try {
+      await updateDoc(doc(db, 'trips', activeTrip.id), {
+        participants: arrayUnion(newParticipant)
+      });
+      setNewParticipantName('');
+      setNewParticipantEmail('');
+      toast({ title: "Участник добавлен" });
+    } catch (err) {
+      toast({ title: "Ошибка", variant: "destructive" });
+    }
   };
 
-  const handleRemoveParticipant = (participantId: string) => {
+  const handleRemoveParticipant = async (participantId: string) => {
     if (!activeTrip || participantId === currentUser?.id || !db) return;
     
     const participantToRemove = activeTrip.participants.find(p => p.id === participantId);
     if (!participantToRemove) return;
 
-    updateDoc(doc(db, 'trips', activeTrip.id), {
-      participants: arrayRemove(participantToRemove)
-    }).catch(err => {
-      errorEmitter.emit('permission-error', new FirestorePermissionError({
-        path: `trips/${activeTrip.id}`,
-        operation: 'update',
-        requestResourceData: { participants: 'arrayRemove' }
-      }));
-    });
-  };
-
-  const handleSaveExpense = (expenseData: Partial<Expense>) => {
-    if (!db || !activeTripId) return;
-
-    if (editingExpense) {
-      setDoc(doc(db, 'trips', activeTripId, 'expenses', editingExpense.id), {
-        ...editingExpense,
-        ...expenseData
-      }, { merge: true }).catch(err => {
-        errorEmitter.emit('permission-error', new FirestorePermissionError({
-          path: `trips/${activeTripId}/expenses/${editingExpense.id}`,
-          operation: 'update',
-          requestResourceData: expenseData
-        }));
+    try {
+      await updateDoc(doc(db, 'trips', activeTrip.id), {
+        participants: arrayRemove(participantToRemove)
       });
-    } else {
-      const expenseId = Math.random().toString(36).substr(2, 9);
-      const newExpense = {
-        ...expenseData,
-        id: expenseId,
-        tripId: activeTripId,
-        createdAt: new Date().toISOString()
-      };
-      setDoc(doc(db, 'trips', activeTripId, 'expenses', expenseId), newExpense)
-        .catch(err => {
-          errorEmitter.emit('permission-error', new FirestorePermissionError({
-            path: `trips/${activeTripId}/expenses/${expenseId}`,
-            operation: 'create',
-            requestResourceData: newExpense
-          }));
-        });
+      toast({ title: "Участник удален" });
+    } catch (err) {
+      toast({ title: "Ошибка", variant: "destructive" });
     }
-    setShowAddExpense(false);
-    setEditingExpense(undefined);
   };
 
-  const handleDeleteExpense = (id: string) => {
+  const handleSaveExpense = async (expenseData: Partial<Expense>) => {
     if (!db || !activeTripId) return;
-    deleteDoc(doc(db, 'trips', activeTripId, 'expenses', id))
-      .catch(err => {
-        errorEmitter.emit('permission-error', new FirestorePermissionError({
-          path: `trips/${activeTripId}/expenses/${id}`,
-          operation: 'delete'
-        }));
-      });
+
+    try {
+      if (editingExpense) {
+        await setDoc(doc(db, 'trips', activeTripId, 'expenses', editingExpense.id), {
+          ...editingExpense,
+          ...expenseData
+        }, { merge: true });
+        toast({ title: "Расход обновлен" });
+      } else {
+        const expenseId = Math.random().toString(36).substr(2, 9);
+        const newExpense = {
+          ...expenseData,
+          id: expenseId,
+          tripId: activeTripId,
+          createdAt: new Date().toISOString()
+        };
+        await setDoc(doc(db, 'trips', activeTripId, 'expenses', expenseId), newExpense);
+        toast({ title: "Расход добавлен" });
+      }
+      setShowAddExpense(false);
+      setEditingExpense(undefined);
+    } catch (err) {
+      toast({ title: "Ошибка сохранения", variant: "destructive" });
+    }
+  };
+
+  const handleDeleteExpense = async (id: string) => {
+    if (!db || !activeTripId) return;
+    try {
+      await deleteDoc(doc(db, 'trips', activeTripId, 'expenses', id));
+      toast({ title: "Расход удален" });
+    } catch (err) {
+      toast({ title: "Ошибка удаления", variant: "destructive" });
+    }
   };
 
   const handleShare = async () => {
@@ -587,14 +567,6 @@ export default function NomadSplitApp() {
                               
                               <div className="text-right shrink-0">
                                 <div className="text-2xl font-black text-primary leading-tight">{expense.amount.toLocaleString()} {expense.currency}</div>
-                                <div className="flex items-center justify-end gap-3 mt-3">
-                                  {(isOwner || expense.paidBy === currentUser.id) && (
-                                    <>
-                                      <button onClick={(e) => {e.stopPropagation(); setEditingExpense(expense); setShowAddExpense(true)}} className="h-10 w-10 flex items-center justify-center text-muted-foreground hover:text-accent bg-muted/40 rounded-full"><Settings className="h-4 w-4" /></button>
-                                      <button onClick={(e) => {e.stopPropagation(); handleDeleteExpense(expense.id)}} className="h-10 w-10 flex items-center justify-center text-muted-foreground hover:text-destructive bg-muted/40 rounded-full"><Trash2 className="h-4 w-4" /></button>
-                                    </>
-                                  )}
-                                </div>
                               </div>
                             </CardContent>
                           </Card>
@@ -609,7 +581,6 @@ export default function NomadSplitApp() {
                 </Tabs>
               ) : (
                 <div className="flex flex-col items-center justify-center py-20">
-                   <Loader2 className="h-10 w-10 animate-spin text-primary mb-4" />
                    <p className="font-bold">Загружаем путешествие...</p>
                 </div>
               )
@@ -697,11 +668,7 @@ export default function NomadSplitApp() {
                 className="h-16 rounded-[1.5rem] px-8 text-xl font-bold bg-muted/20 border-none focus:ring-2 focus:ring-primary"
               />
             </div>
-            <div className="space-y-4">
-              <Label className="text-xs font-black uppercase tracking-[0.2em] text-muted-foreground ml-4">Email (ID)</Label>
-              <Input value={currentUser.email} disabled className="h-16 rounded-[1.5rem] px-8 bg-muted/50 opacity-60 font-medium border-none" />
-            </div>
-
+            
             <div className="pt-4 space-y-4">
                <Label className="text-xs font-black uppercase tracking-[0.2em] text-muted-foreground ml-4">Инструменты</Label>
                <div className="grid grid-cols-1 gap-3">
@@ -721,7 +688,7 @@ export default function NomadSplitApp() {
                      className="w-full h-14 rounded-2xl flex items-center justify-center gap-2 bg-accent shadow-lg shadow-accent/20"
                    >
                      <Smartphone className="h-5 w-5" />
-                     Установить как приложение
+                     Установить на телефон
                    </Button>
                  )}
                </div>
@@ -780,7 +747,6 @@ export default function NomadSplitApp() {
                           <p className="text-base font-black truncate">
                             {p.name} {p.id === currentUser.id ? '(Вы)' : ''}
                           </p>
-                          <p className="text-[10px] text-muted-foreground truncate uppercase font-black tracking-tight">{p.email}</p>
                         </div>
                       </div>
                       <div className="flex items-center gap-3">
@@ -1006,20 +972,3 @@ export default function NomadSplitApp() {
     </div>
   );
 }
-
-const Loader2 = ({ className }: { className?: string }) => (
-  <svg
-    xmlns="http://www.w3.org/2000/svg"
-    width="24"
-    height="24"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    className={className}
-  >
-    <path d="M21 12a9 9 0 1 1-6.219-8.56" />
-  </svg>
-);
