@@ -1,0 +1,57 @@
+
+{
+  "entities": {
+    "Trip": {
+      "title": "Trip",
+      "description": "Путешествие с группой участников",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Название поездки" },
+        "startDate": { "type": "string", "format": "date", "description": "Дата начала" },
+        "endDate": { "type": "string", "format": "date", "description": "Дата окончания" },
+        "ownerId": { "type": "string", "description": "UID владельца" },
+        "participants": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string" },
+              "name": { "type": "string" },
+              "email": { "type": "string" }
+            }
+          }
+        }
+      },
+      "required": ["name", "startDate", "endDate", "ownerId", "participants"]
+    },
+    "Expense": {
+      "title": "Expense",
+      "description": "Расход в рамках путешествия",
+      "type": "object",
+      "properties": {
+        "tripId": { "type": "string", "description": "ID путешествия" },
+        "amount": { "type": "number", "description": "Сумма" },
+        "currency": { "type": "string", "description": "Валюта" },
+        "description": { "type": "string", "description": "Описание" },
+        "paidBy": { "type": "string", "description": "Кто оплатил (ID участника)" },
+        "splitWith": { "type": "array", "items": { "type": "string" }, "description": "Список ID участников, на которых делится расход" },
+        "date": { "type": "string", "format": "date", "description": "Дата расхода" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["tripId", "amount", "currency", "description", "paidBy", "splitWith", "date"]
+    }
+  },
+  "auth": {
+    "providers": ["google.com"]
+  },
+  "firestore": {
+    "/trips/{tripId}": {
+      "schema": "Trip",
+      "description": "Коллекция путешествий"
+    },
+    "/trips/{tripId}/expenses/{expenseId}": {
+      "schema": "Expense",
+      "description": "Расходы конкретного путешествия"
+    }
+  }
+}

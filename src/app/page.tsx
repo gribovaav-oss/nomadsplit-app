@@ -1,9 +1,9 @@
+
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { 
   Plus, 
-  ChevronLeft, 
   ChevronRight,
   Calendar, 
   Users, 
@@ -31,7 +31,6 @@ import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Label } from '@/components/ui/label';
 import { Trip, Expense, Participant } from '@/lib/types';
-import { getStoredTrips, saveTrips, getStoredExpenses, saveExpenses, getStoredUser, saveUser } from './lib/store';
 import { ExpenseForm } from '@/components/ExpenseForm';
 import { SettlementDashboard } from '@/components/SettlementDashboard';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -54,29 +53,16 @@ import {
 } from "@/components/ui/alert-dialog";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useToast } from "@/hooks/use-toast";
-
-const MOCK_CURRENT_USER: Participant = {
-  id: 'user-1',
-  name: 'Алекс Номад',
-  email: 'alex@example.com'
-};
-
-const INITIAL_TRIP: Trip = {
-  id: 'trip-1',
-  name: 'Поездка в Сочи',
-  startDate: '2024-06-01',
-  endDate: '2024-06-15',
-  participants: [
-    { id: 'user-1', name: 'Алекс Номад', email: 'alex@example.com' },
-    { id: 'user-2', name: 'Саша Пекарь', email: 'sasha@example.com' }
-  ],
-  ownerId: 'user-1'
-};
+import { useFirestore, useCollection, useUser } from '@/firebase';
+import { collection, doc, setDoc, deleteDoc, query, where, orderBy, updateDoc, arrayUnion, arrayRemove } from 'firebase/firestore';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
 
 export default function NomadSplitApp() {
   const { toast } = useToast();
-  const [trips, setTrips] = useState<Trip[]>([]);
-  const [expenses, setExpenses] = useState<Expense[]>([]);
+  const db = useFirestore();
+  const { user: authUser } = useUser();
+  
   const [activeTripId, setActiveTripId] = useState<string | null>(null);
   const [showAddExpense, setShowAddExpense] = useState(false);
   const [showAddTrip, setShowAddTrip] = useState(false);
@@ -85,7 +71,6 @@ export default function NomadSplitApp() {
   const [showManageParticipants, setShowManageParticipants] = useState(false);
   const [showProfileSettings, setShowProfileSettings] = useState(false);
   const [editingExpense, setEditingExpense] = useState<Expense | undefined>();
-  const [currentUser, setCurrentUser] = useState<Participant | null>(null);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -96,74 +81,59 @@ export default function NomadSplitApp() {
   const [newParticipantName, setNewParticipantName] = useState('');
   const [newParticipantEmail, setNewParticipantEmail] = useState('');
 
-  useEffect(() => {
-    const storedTrips = getStoredTrips();
-    const storedExpenses = getStoredExpenses();
-    const storedUser = getStoredUser();
+  // Загрузка всех путешествий
+  const tripsQuery = useMemo(() => db ? collection(db, 'trips') : null, [db]);
+  const { data: trips = [] } = useCollection<Trip>(tripsQuery);
 
-    if (storedTrips.length === 0) {
-      setTrips([INITIAL_TRIP]);
-      saveTrips([INITIAL_TRIP]);
-      setActiveTripId(INITIAL_TRIP.id);
-    } else {
-      setTrips(storedTrips);
-      if (storedTrips.length === 1) {
-        setActiveTripId(storedTrips[0].id);
-      } else {
-        setActiveTripId(null);
-      }
-    }
-
-    setExpenses(storedExpenses);
-    
-    if (!storedUser) {
-      const user = MOCK_CURRENT_USER;
-      setCurrentUser(user);
-      saveUser(user);
-      setTempAdminId(user.id);
-      setEditingUserName(user.name);
-    } else {
-      setCurrentUser(storedUser);
-      setTempAdminId(storedUser.id);
-      setEditingUserName(storedUser.name);
-    }
-  }, []);
+  // Загрузка расходов для активного путешествия
+  const expensesQuery = useMemo(() => {
+    if (!db || !activeTripId) return null;
+    return query(collection(db, 'trips', activeTripId, 'expenses'), orderBy('date', 'desc'));
+  }, [db, activeTripId]);
+  const { data: tripExpenses = [] } = useCollection<Expense>(expensesQuery);
 
   const activeTrip = trips.find(t => t.id === activeTripId);
-  const tripExpenses = expenses.filter(e => e.tripId === activeTripId);
   const filteredExpenses = tripExpenses.filter(e => 
     e.description.toLowerCase().includes(searchQuery.toLowerCase())
   );
   
-  const isOwner = activeTrip && currentUser && activeTrip.ownerId === currentUser.id;
+  const currentUser = useMemo(() => {
+    if (authUser) {
+      return { id: authUser.uid, name: authUser.displayName || 'Пользователь', email: authUser.email || '' };
+    }
+    return { id: 'temp-user', name: 'Гость', email: 'guest@example.com' };
+  }, [authUser]);
 
-  const handleUpdateProfile = (e: React.FormEvent) => {
+  useEffect(() => {
+    if (currentUser && !tempAdminId) {
+      setTempAdminId(currentUser.id);
+    }
+  }, [currentUser, tempAdminId]);
+
+  const isOwner = activeTrip && activeTrip.ownerId === currentUser.id;
+
+  // Обработка tripId из URL при загрузке
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const sharedTripId = params.get('tripId');
+    if (sharedTripId) {
+      setActiveTripId(sharedTripId);
+    }
+  }, []);
+
+  const handleUpdateProfile = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!currentUser || !editingUserName.trim()) return;
-
-    const newName = editingUserName.trim();
-    const updatedUser = { ...currentUser, name: newName };
-    setCurrentUser(updatedUser);
-    saveUser(updatedUser);
-
-    const updatedTrips = trips.map(trip => ({
-      ...trip,
-      participants: trip.participants.map(p => 
-        p.id === currentUser.id ? { ...p, name: newName } : p
-      )
-    }));
-    setTrips(updatedTrips);
-    saveTrips(updatedTrips);
     setShowProfileSettings(false);
   };
 
   const handleAddTrip = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!currentUser) return;
+    if (!db) return;
 
     const formData = new FormData(e.currentTarget);
+    const tripId = Math.random().toString(36).substr(2, 9);
     const newTrip: Trip = {
-      id: Math.random().toString(36).substr(2, 9),
+      id: tripId,
       name: formData.get('name') as string,
       startDate: formData.get('start') as string,
       endDate: formData.get('end') as string,
@@ -171,10 +141,16 @@ export default function NomadSplitApp() {
       ownerId: tempAdminId || currentUser.id
     };
     
-    const updated = [...trips, newTrip];
-    setTrips(updated);
-    saveTrips(updated);
-    setActiveTripId(newTrip.id);
+    setDoc(doc(db, 'trips', tripId), newTrip)
+      .catch(err => {
+        errorEmitter.emit('permission-error', new FirestorePermissionError({
+          path: `trips/${tripId}`,
+          operation: 'create',
+          requestResourceData: newTrip
+        }));
+      });
+
+    setActiveTripId(tripId);
     setShowAddTrip(false);
     setNewTripParticipants([]);
     setTempPartName('');
@@ -192,38 +168,26 @@ export default function NomadSplitApp() {
   };
 
   const removeTempParticipant = (id: string) => {
-    setNewTripParticipants(newTripParticipants.filter(p => p.id !== id));
-    if (tempAdminId === id && currentUser) {
-      setTempAdminId(currentUser.id);
-    }
+    setNewTripParticipants(prev => prev.filter(p => p.id !== id));
   };
 
   const handleUpdateTrip = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!activeTrip) return;
+    if (!activeTrip || !db) return;
     const formData = new FormData(e.currentTarget);
-    const updatedTrip: Trip = {
-      ...activeTrip,
+    const updatedData = {
       name: formData.get('name') as string,
       startDate: formData.get('start') as string,
       endDate: formData.get('end') as string,
     };
-    const updatedTrips = trips.map(t => t.id === activeTrip.id ? updatedTrip : t);
-    setTrips(updatedTrips);
-    saveTrips(updatedTrips);
+    
+    updateDoc(doc(db, 'trips', activeTrip.id), updatedData);
     setShowEditTrip(false);
   };
 
   const handleDeleteTrip = () => {
-    if (!activeTripId) return;
-    const updatedTrips = trips.filter(t => t.id !== activeTripId);
-    const updatedExpenses = expenses.filter(e => e.tripId !== activeTripId);
-    
-    setTrips(updatedTrips);
-    saveTrips(updatedTrips);
-    setExpenses(updatedExpenses);
-    saveExpenses(updatedExpenses);
-    
+    if (!activeTripId || !db) return;
+    deleteDoc(doc(db, 'trips', activeTripId));
     setActiveTripId(null);
     setShowDeleteConfirm(false);
     setShowEditTrip(false);
@@ -231,7 +195,7 @@ export default function NomadSplitApp() {
 
   const handleAddParticipant = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!activeTrip || !newParticipantName) return;
+    if (!activeTrip || !newParticipantName || !db) return;
 
     const newParticipant: Participant = {
       id: Math.random().toString(36).substr(2, 9),
@@ -239,100 +203,68 @@ export default function NomadSplitApp() {
       email: newParticipantEmail || `${newParticipantName.toLowerCase().replace(/\s+/g, '.')}@example.com`
     };
 
-    const updatedTrips = trips.map(t => {
-      if (t.id === activeTrip.id) {
-        return { ...t, participants: [...t.participants, newParticipant] };
-      }
-      return t;
+    updateDoc(doc(db, 'trips', activeTrip.id), {
+      participants: arrayUnion(newParticipant)
     });
 
-    setTrips(updatedTrips);
-    saveTrips(updatedTrips);
     setNewParticipantName('');
     setNewParticipantEmail('');
   };
 
   const handleRemoveParticipant = (participantId: string) => {
-    if (!activeTrip || participantId === currentUser?.id) return;
+    if (!activeTrip || participantId === currentUser?.id || !db) return;
     
-    const hasExpenses = expenses.some(e => e.paidBy === participantId || e.splitWith.includes(participantId));
-    if (hasExpenses) {
-      alert("Нельзя удалить участника, у которого есть связанные расходы.");
-      return;
-    }
+    const participantToRemove = activeTrip.participants.find(p => p.id === participantId);
+    if (!participantToRemove) return;
 
-    const updatedTrips = trips.map(t => {
-      if (t.id === activeTrip.id) {
-        return {
-          ...t,
-          participants: t.participants.filter(p => p.id !== participantId)
-        };
-      }
-      return t;
+    updateDoc(doc(db, 'trips', activeTrip.id), {
+      participants: arrayRemove(participantToRemove)
     });
-
-    setTrips(updatedTrips);
-    saveTrips(updatedTrips);
   };
 
   const handleSaveExpense = (expenseData: Partial<Expense>) => {
-    let updated: Expense[];
+    if (!db || !activeTripId) return;
+
     if (editingExpense) {
-      updated = expenses.map(e => 
-        e.id === editingExpense.id ? { ...e, ...expenseData } as Expense : e
-      );
+      setDoc(doc(db, 'trips', activeTripId, 'expenses', editingExpense.id), {
+        ...editingExpense,
+        ...expenseData
+      }, { merge: true });
     } else {
-      const newExpense: Expense = {
+      const expenseId = Math.random().toString(36).substr(2, 9);
+      const newExpense = {
         ...expenseData,
-        id: Math.random().toString(36).substr(2, 9),
+        id: expenseId,
+        tripId: activeTripId,
         createdAt: new Date().toISOString()
-      } as Expense;
-      updated = [newExpense, ...expenses];
+      };
+      setDoc(doc(db, 'trips', activeTripId, 'expenses', expenseId), newExpense);
     }
-    setExpenses(updated);
-    saveExpenses(updated);
     setShowAddExpense(false);
     setEditingExpense(undefined);
   };
 
   const handleDeleteExpense = (id: string) => {
-    const expenseToDelete = expenses.find(e => e.id === id);
-    if (!expenseToDelete) return;
-
-    const canDelete = isOwner || expenseToDelete.paidBy === currentUser?.id;
-    if (!canDelete) {
-      alert("Только администратор или плательщик может удалить этот расход.");
-      return;
-    }
-
-    const updated = expenses.filter(e => e.id !== id);
-    setExpenses(updated);
-    saveExpenses(updated);
-  };
-
-  const switchUser = (id: string) => {
-    const participant = activeTrip?.participants.find(p => p.id === id);
-    if (participant) {
-      setCurrentUser(participant);
-      saveUser(participant);
-      setEditingUserName(participant.name);
-    }
+    if (!db || !activeTripId) return;
+    deleteDoc(doc(db, 'trips', activeTripId, 'expenses', id));
   };
 
   const handleShare = async () => {
     if (!activeTrip) return;
     
+    const shareUrl = `${window.location.origin}${window.location.pathname}?tripId=${activeTrip.id}`;
+    
     const shareData = {
       title: activeTrip.name,
-      text: `Присоединяйся к моей поездке "${activeTrip.name}" в NomadSplit!`,
-      url: window.location.href,
+      text: `Присоединяйся к моей поездке "${activeTrip.name}"!`,
+      url: shareUrl,
     };
 
     try {
       if (navigator.share) {
         await navigator.share(shareData);
       } else {
-        await navigator.clipboard.writeText(window.location.href);
+        await navigator.clipboard.writeText(shareUrl);
         toast({
           title: "Ссылка скопирована",
           description: "Отправьте её друзьям!",
@@ -343,11 +275,8 @@ export default function NomadSplitApp() {
     }
   };
 
-  if (!currentUser) return null;
-
   return (
     <div className="flex h-screen overflow-hidden bg-background">
-      {/* Боковая панель */}
       <aside className={`bg-white border-r transition-all duration-300 z-[100] fixed inset-y-0 left-0 shadow-2xl ${isSidebarOpen ? 'w-full xs:w-72' : 'w-0 -translate-x-full'}`}>
         <div className="flex flex-col h-full p-6">
           <div className="flex items-center justify-end mb-8">
@@ -365,6 +294,7 @@ export default function NomadSplitApp() {
                     onClick={() => {
                       setActiveTripId(null);
                       setIsSidebarOpen(false);
+                      window.history.pushState({}, '', window.location.pathname);
                     }}
                     className={`w-full flex items-center gap-3 px-4 py-4 rounded-2xl transition-all ${activeTripId === null ? 'bg-primary/10 text-primary shadow-sm' : 'hover:bg-muted text-muted-foreground'}`}
                   >
@@ -377,6 +307,7 @@ export default function NomadSplitApp() {
                       onClick={() => {
                         setActiveTripId(trip.id);
                         setIsSidebarOpen(false);
+                        window.history.pushState({}, '', `?tripId=${trip.id}`);
                       }}
                       className={`w-full flex items-center gap-3 px-4 py-4 rounded-2xl transition-all ${activeTripId === trip.id ? 'bg-primary/10 text-primary shadow-sm' : 'hover:bg-muted text-muted-foreground'}`}
                     >
@@ -423,7 +354,7 @@ export default function NomadSplitApp() {
         <header className="h-20 bg-white/80 backdrop-blur-lg border-b flex items-center justify-between px-6 shrink-0 z-40 sticky top-0">
           <div className="flex items-center gap-4 flex-1 min-w-0">
             {activeTripId ? (
-              <Button variant="ghost" size="icon" className="h-12 w-12 rounded-2xl bg-muted/50 hover:bg-muted" onClick={() => setActiveTripId(null)}>
+              <Button variant="ghost" size="icon" className="h-12 w-12 rounded-2xl bg-muted/50 hover:bg-muted" onClick={() => {setActiveTripId(null); window.history.pushState({}, '', window.location.pathname)}}>
                 <ArrowLeft className="h-6 w-6" />
               </Button>
             ) : (
@@ -437,26 +368,12 @@ export default function NomadSplitApp() {
                 {activeTripId ? 'Путешествие' : 'Главная'}
               </span>
               <span className="font-bold text-foreground truncate text-lg">
-                {activeTripId ? (activeTrip?.name || '...') : 'Мои поездки'}
+                {activeTripId ? (activeTrip?.name || 'Загрузка...') : 'Мои поездки'}
               </span>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
-            {activeTripId && (
-              <div className="hidden sm:flex items-center gap-2 px-4 py-2 bg-muted rounded-full text-xs font-bold shadow-sm mr-2">
-                <UserCircle className="h-4 w-4 text-primary" />
-                <select 
-                  className="bg-transparent border-none font-bold text-primary focus:ring-0 cursor-pointer p-0"
-                  value={currentUser.id}
-                  onChange={(e) => switchUser(e.target.value)}
-                >
-                  {activeTrip?.participants.map(p => (
-                    <option key={p.id} value={p.id}>{p.id === activeTrip.ownerId ? `${p.name} (Админ)` : p.name}</option>
-                  ))}
-                </select>
-              </div>
-            )}
             {activeTripId ? (
               <Button className="bg-primary hover:bg-primary/90 text-white shadow-xl shadow-primary/20 rounded-2xl h-12 w-12 sm:w-auto sm:px-6 shrink-0" onClick={() => {setEditingExpense(undefined); setShowAddExpense(true)}}>
                 <Plus className="h-6 w-6 sm:mr-2" />
@@ -547,13 +464,13 @@ export default function NomadSplitApp() {
                               <Receipt className="h-12 w-12 text-muted-foreground/50" />
                             </div>
                             <h3 className="text-2xl font-black mb-3 font-headline">Расходов пока нет</h3>
-                            <p className="text-muted-foreground mb-10 max-w-xs mx-auto">Нажмите кнопку «Добавить», чтобы зафиксировать вашу первую трату в путешествии.</p>
+                            <p className="text-muted-foreground mb-10 max-w-xs mx-auto">Нажмите кнопку «Добавить», чтобы зафиксировать вашу первую трату.</p>
                             <Button onClick={() => setShowAddExpense(true)} className="bg-accent hover:bg-accent/90 rounded-2xl px-12 h-16 text-lg font-bold shadow-xl shadow-accent/20">Добавить расход</Button>
                           </CardContent>
                         </Card>
                       ) : (
                         filteredExpenses.map(expense => (
-                          <Card key={expense.id} className="group border-none shadow-sm hover:shadow-xl transition-all rounded-[2rem] bg-white overflow-hidden active:scale-[0.99] touch-none" onClick={() => {setEditingExpense(expense); setShowAddExpense(true)}}>
+                          <Card key={expense.id} className="group border-none shadow-sm hover:shadow-xl transition-all rounded-[2rem] bg-white overflow-hidden cursor-pointer" onClick={() => {setEditingExpense(expense); setShowAddExpense(true)}}>
                             <CardContent className="p-6 flex items-center justify-between gap-4">
                               <div className="flex items-center gap-5 flex-1 min-w-0">
                                 <div className="h-16 w-16 rounded-2xl bg-primary/5 flex items-center justify-center text-primary font-black text-2xl shrink-0">
@@ -591,7 +508,12 @@ export default function NomadSplitApp() {
                     <SettlementDashboard trip={activeTrip} expenses={tripExpenses} />
                   </TabsContent>
                 </Tabs>
-              ) : null
+              ) : (
+                <div className="flex flex-col items-center justify-center py-20">
+                   <Loader2 className="h-10 w-10 animate-spin text-primary mb-4" />
+                   <p className="font-bold">Загружаем путешествие...</p>
+                </div>
+              )
             ) : (
               <div className="space-y-10 animate-in fade-in duration-700">
                 <div className="flex flex-col items-start gap-4 mb-10">
@@ -605,7 +527,7 @@ export default function NomadSplitApp() {
                       <Card 
                         key={trip.id} 
                         className="group border-none shadow-sm hover:shadow-2xl transition-all rounded-[2.5rem] bg-white overflow-hidden cursor-pointer active:scale-[0.98] border-2 border-transparent hover:border-primary/10"
-                        onClick={() => setActiveTripId(trip.id)}
+                        onClick={() => {setActiveTripId(trip.id); window.history.pushState({}, '', `?tripId=${trip.id}`)}}
                       >
                         <CardContent className="p-8">
                           <div className="flex justify-between items-start mb-6">
@@ -657,7 +579,7 @@ export default function NomadSplitApp() {
         </ScrollArea>
       </main>
 
-      {/* Диалоги и формы */}
+      {/* Диалоги */}
       <Dialog open={showProfileSettings} onOpenChange={setShowProfileSettings}>
         <DialogContent className="max-w-md rounded-[3rem] p-10">
           <DialogHeader>
@@ -715,7 +637,7 @@ export default function NomadSplitApp() {
               </form>
             ) : (
               <div className="bg-muted/40 p-6 rounded-[2rem] text-center border-2 border-dashed border-muted">
-                <p className="text-sm font-bold text-muted-foreground">Только администратор может добавлять новых людей в команду.</p>
+                <p className="text-sm font-bold text-muted-foreground">Только администратор может добавлять новых людей.</p>
               </div>
             )}
 
@@ -788,7 +710,7 @@ export default function NomadSplitApp() {
                   <Label className="text-destructive font-black flex items-center justify-center gap-3 mb-3 uppercase text-xs tracking-[0.2em]">
                     <AlertTriangle className="h-5 w-5" /> Опасная зона
                   </Label>
-                  <p className="text-[11px] text-muted-foreground mb-8 font-bold leading-relaxed">Удаление поездки приведет к потере всех данных и чеков безвозвратно.</p>
+                  <p className="text-[11px] text-muted-foreground mb-8 font-bold leading-relaxed">Удаление поездки приведет к потере всех данных безвозвратно.</p>
                   <Button 
                     type="button" 
                     variant="destructive" 
@@ -835,8 +757,8 @@ export default function NomadSplitApp() {
           <div className="w-full max-w-2xl animate-in slide-in-from-bottom-1/2 duration-500 h-[95vh] sm:h-auto overflow-y-auto no-scrollbar rounded-t-[3.5rem] sm:rounded-[3.5rem] bg-white">
             <ExpenseForm 
               tripId={activeTripId!}
-              tripOwnerId={activeTrip!.ownerId}
-              participants={activeTrip!.participants}
+              tripOwnerId={activeTrip?.ownerId || ''}
+              participants={activeTrip?.participants || []}
               currentUser={currentUser}
               onSave={handleSaveExpense}
               onCancel={() => {setShowAddExpense(false); setEditingExpense(undefined)}}
@@ -959,3 +881,20 @@ export default function NomadSplitApp() {
     </div>
   );
 }
+
+const Loader2 = ({ className }: { className?: string }) => (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    width="24"
+    height="24"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+  >
+    <path d="M21 12a9 9 0 1 1-6.219-8.56" />
+  </svg>
+);
