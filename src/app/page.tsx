@@ -54,7 +54,6 @@ export default function NomadSplitApp() {
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
 
   const [newTripParticipants, setNewTripParticipants] = useState<Participant[]>([]);
-  const [tempPartName, setTempPartName] = useState('');
 
   useEffect(() => {
     const handler = (e: any) => {
@@ -408,17 +407,17 @@ export default function NomadSplitApp() {
           </DialogHeader>
           <div className="space-y-6 py-4">
              <div className="pt-4 space-y-3">
-               <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Данные для Android</p>
-               <Button onClick={handleExportData} className="w-full h-12 rounded-xl bg-accent hover:bg-accent/90 flex items-center justify-center gap-2">
+               <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Архив проекта</p>
+               <Button onClick={handleExportData} className="w-full h-12 rounded-xl bg-accent hover:bg-accent/90 flex items-center justify-center gap-2 font-bold text-white shadow-lg shadow-accent/20">
                  <FileArchive className="h-4 w-4" /> Скачать JSON архив
                </Button>
-               <Button onClick={handleInstallApp} className="w-full h-12 rounded-xl bg-primary hover:bg-primary/90 flex items-center justify-center gap-2">
-                 <Smartphone className="h-4 w-4" /> Установить приложение
+               <Button onClick={handleInstallApp} className="w-full h-12 rounded-xl bg-primary hover:bg-primary/90 flex items-center justify-center gap-2 font-bold text-white shadow-lg shadow-primary/20">
+                 <Smartphone className="h-4 w-4" /> Установить NomadSplit
                </Button>
              </div>
           </div>
           <DialogFooter>
-            <Button onClick={() => setShowProfileSettings(false)} className="w-full h-12 rounded-xl font-bold">Закрыть</Button>
+            <Button onClick={() => setShowProfileSettings(false)} className="w-full h-12 rounded-xl font-bold bg-muted hover:bg-muted/80 text-foreground">Закрыть</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -465,7 +464,7 @@ export default function NomadSplitApp() {
               </div>
               <div className="pt-4 flex gap-2">
                 <Button type="button" variant="ghost" onClick={() => setShowAddTrip(false)} className="flex-1 rounded-xl font-bold">Отмена</Button>
-                <Button type="submit" className="flex-1 rounded-xl bg-primary shadow-lg shadow-primary/20 font-black">Создать</Button>
+                <Button type="submit" className="flex-1 rounded-xl bg-primary shadow-lg shadow-primary/20 font-black text-white">Создать</Button>
               </div>
             </form>
           </Card>

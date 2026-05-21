@@ -14,6 +14,7 @@ export const metadata: Metadata = {
   formatDetection: {
     telephone: false,
   },
+  manifest: '/manifest.webmanifest',
 };
 
 export const viewport: Viewport = {
@@ -39,6 +40,7 @@ export default function RootLayout({
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+        <meta name="theme-color" content="#4F46E5" />
       </head>
       <body className="font-body antialiased bg-background overscroll-none select-none touch-pan-y h-full w-full fixed inset-0 overflow-hidden">
         <FirebaseClientProvider>
