@@ -1,3 +1,4 @@
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -31,17 +32,18 @@
   * {
     @apply border-border outline-none transition-colors;
     -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
   }
+  
   body {
-    @apply bg-background text-foreground font-body overflow-hidden h-screen;
-    /* Учет безопасных зон для iOS (челок) */
+    @apply bg-background text-foreground font-body overflow-hidden h-screen w-full fixed;
     padding-top: env(safe-area-inset-top);
     padding-bottom: env(safe-area-inset-bottom);
     padding-left: env(safe-area-inset-left);
     padding-right: env(safe-area-inset-right);
+    overscroll-behavior-y: none;
   }
   
-  /* Скрытие скроллбаров для эффекта приложения */
   ::-webkit-scrollbar {
     display: none;
   }
@@ -51,7 +53,6 @@
     scrollbar-width: none;
   }
 
-  /* Запрет выделения текста для более "нативного" ощущения */
   .select-none {
     user-select: none;
     -webkit-user-select: none;
