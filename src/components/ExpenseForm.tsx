@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useEffect } from 'react';
@@ -89,7 +88,7 @@ export function ExpenseForm({ tripId, participants, currentUser, onSave, onCance
     <Card className="w-full max-w-xl mx-auto border-none shadow-2xl bg-white/80 backdrop-blur-md">
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          {initialData ? 'Edit Expense' : 'Add New Expense'}
+          {initialData ? 'Редактировать расход' : 'Новый расход'}
           {isParsing && <Loader2 className="animate-spin h-5 w-5 text-primary" />}
           {!isParsing && !initialData && <Sparkles className="h-5 w-5 text-accent" />}
         </CardTitle>
@@ -98,18 +97,18 @@ export function ExpenseForm({ tripId, participants, currentUser, onSave, onCance
         <form onSubmit={handleSubmit} className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="desc">Description</Label>
+              <Label htmlFor="desc">Описание</Label>
               <Input 
                 id="desc" 
                 value={description} 
                 onChange={e => setDescription(e.target.value)} 
                 required 
                 disabled={isReadOnly || isParsing}
-                placeholder="e.g. Dinner at Beach Club"
+                placeholder="Напр. Ужин в ресторане"
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="amount">Amount</Label>
+              <Label htmlFor="amount">Сумма</Label>
               <div className="flex gap-2">
                 <Input 
                   id="amount" 
@@ -138,20 +137,20 @@ export function ExpenseForm({ tripId, participants, currentUser, onSave, onCance
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label>Paid By</Label>
+              <Label>Кто платит</Label>
               <Select value={paidBy} onValueChange={setPaidBy} disabled={isReadOnly || isParsing}>
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   {participants.map(p => (
-                    <SelectItem key={p.id} value={p.id}>{p.name} {p.id === currentUser.id ? '(You)' : ''}</SelectItem>
+                    <SelectItem key={p.id} value={p.id}>{p.name} {p.id === currentUser.id ? '(Вы)' : ''}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="date">Date</Label>
+              <Label htmlFor="date">Дата</Label>
               <Input 
                 id="date" 
                 type="date" 
@@ -163,7 +162,7 @@ export function ExpenseForm({ tripId, participants, currentUser, onSave, onCance
           </div>
 
           <div className="space-y-2">
-            <Label>Split With</Label>
+            <Label>Разделить с</Label>
             <div className="grid grid-cols-2 gap-3 p-4 bg-muted/30 rounded-lg">
               {participants.map(p => (
                 <div key={p.id} className="flex items-center space-x-2">
@@ -180,7 +179,7 @@ export function ExpenseForm({ tripId, participants, currentUser, onSave, onCance
           </div>
 
           <div className="space-y-2">
-            <Label>Receipt (PDF or Image)</Label>
+            <Label>Чек (PDF или Изображение)</Label>
             <div className="flex items-center gap-4">
               <Button 
                 type="button" 
@@ -197,7 +196,7 @@ export function ExpenseForm({ tripId, participants, currentUser, onSave, onCance
                 ) : (
                   <>
                     <Upload className="h-8 w-8 text-muted-foreground" />
-                    <span>Upload & AI Scan</span>
+                    <span>Загрузить и сканировать AI</span>
                   </>
                 )}
               </Button>
@@ -212,14 +211,14 @@ export function ExpenseForm({ tripId, participants, currentUser, onSave, onCance
           </div>
 
           {isReadOnly && (
-            <p className="text-sm text-destructive font-medium">Only the payer can modify this expense.</p>
+            <p className="text-sm text-destructive font-medium">Только плательщик может изменить этот расход.</p>
           )}
 
           <div className="flex justify-end gap-3 pt-4">
-            <Button type="button" variant="ghost" onClick={onCancel}>Cancel</Button>
+            <Button type="button" variant="ghost" onClick={onCancel}>Отмена</Button>
             {!isReadOnly && (
               <Button type="submit" className="bg-primary hover:bg-primary/90 min-w-[120px]">
-                {initialData ? 'Update' : 'Save Expense'}
+                {initialData ? 'Обновить' : 'Сохранить'}
               </Button>
             )}
           </div>

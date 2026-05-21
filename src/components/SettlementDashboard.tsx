@@ -1,4 +1,3 @@
-
 'use client';
 
 import React from 'react';
@@ -18,7 +17,7 @@ export function SettlementDashboard({ trip, expenses }: SettlementDashboardProps
   const totalSpent = expenses.reduce((sum, e) => sum + e.amount, 0);
   const currency = expenses[0]?.currency || 'USD';
 
-  const getUserName = (id: string) => trip.participants.find(p => p.id === id)?.name || 'Unknown';
+  const getUserName = (id: string) => trip.participants.find(p => p.id === id)?.name || 'Неизвестно';
 
   return (
     <div className="space-y-6">
@@ -26,7 +25,7 @@ export function SettlementDashboard({ trip, expenses }: SettlementDashboardProps
         <Card className="border-none shadow-md bg-white">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-              <Wallet className="h-4 w-4" /> Total Spent
+              <Wallet className="h-4 w-4" /> Всего потрачено
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -38,7 +37,7 @@ export function SettlementDashboard({ trip, expenses }: SettlementDashboardProps
         <Card className="border-none shadow-md bg-white">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-              <Users className="h-4 w-4" /> Participants
+              <Users className="h-4 w-4" /> Участники
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -48,7 +47,7 @@ export function SettlementDashboard({ trip, expenses }: SettlementDashboardProps
         <Card className="border-none shadow-md bg-white">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-              <Banknote className="h-4 w-4" /> Transactions
+              <Banknote className="h-4 w-4" /> Транзакции
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -59,13 +58,13 @@ export function SettlementDashboard({ trip, expenses }: SettlementDashboardProps
 
       <Card className="border-none shadow-lg">
         <CardHeader>
-          <CardTitle>Suggested Settlements</CardTitle>
+          <CardTitle>Предлагаемые расчеты</CardTitle>
         </CardHeader>
         <CardContent>
           {settlements.length === 0 ? (
             <div className="py-12 text-center text-muted-foreground">
-              <div className="mb-2">No debts! Everyone is even.</div>
-              <Badge variant="outline" className="bg-accent/10 text-accent border-accent/20">All settled up</Badge>
+              <div className="mb-2">Долгов нет! Все в расчете.</div>
+              <Badge variant="outline" className="bg-accent/10 text-accent border-accent/20">Все оплачено</Badge>
             </div>
           ) : (
             <div className="space-y-4">
@@ -79,7 +78,7 @@ export function SettlementDashboard({ trip, expenses }: SettlementDashboardProps
                   </div>
                   
                   <div className="flex flex-col items-center flex-1 px-4">
-                    <div className="text-sm text-muted-foreground mb-1">pays</div>
+                    <div className="text-sm text-muted-foreground mb-1">платит</div>
                     <div className="flex items-center gap-2 text-primary font-bold">
                       {s.amount.toFixed(2)} {s.currency}
                       <ArrowRight className="h-4 w-4" />

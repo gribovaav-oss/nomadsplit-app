@@ -1,10 +1,10 @@
 'use server';
 /**
- * @fileOverview An AI agent for parsing receipt details from images or PDFs.
+ * @fileOverview ИИ-агент для парсинга данных чеков из изображений или PDF.
  *
- * - parseReceipt - A function that extracts expense details from a receipt.
- * - ParseReceiptInput - The input type for the parseReceipt function.
- * - ParseReceiptOutput - The return type for the parseReceipt function.
+ * - parseReceipt - Функция, извлекающая детали расходов из чека.
+ * - ParseReceiptInput - Тип входных данных.
+ * - ParseReceiptOutput - Тип выходных данных.
  */
 
 import {ai} from '@/ai/genkit';
@@ -14,18 +14,18 @@ const ParseReceiptInputSchema = z.object({
   receiptDataUri: z
     .string()
     .describe(
-      "A receipt, as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'. Supported mimetypes include image/jpeg, image/png, application/pdf."
+      "Чек в формате data URI (Base64). Поддерживаются mimetypes: image/jpeg, image/png, application/pdf."
     ),
 });
 export type ParseReceiptInput = z.infer<typeof ParseReceiptInputSchema>;
 
 const ParseReceiptOutputSchema = z.object({
-  merchant: z.string().describe('The name of the merchant.'),
-  amount: z.number().describe('The total amount of the expense.'),
-  currency: z.string().describe('The currency of the expense, e.g., USD, EUR, RUB.').length(3),
+  merchant: z.string().describe('Название продавца или магазина.'),
+  amount: z.number().describe('Итоговая сумма чека.'),
+  currency: z.string().describe('Трехбуквенный код валюты (напр. RUB, USD, EUR).').length(3),
   date: z
     .string()
-    .describe('The date of the transaction in ISO 8601 format (YYYY-MM-DD).'),
+    .describe('Дата транзакции в формате ISO 8601 (YYYY-MM-DD).'),
 });
 export type ParseReceiptOutput = z.infer<typeof ParseReceiptOutputSchema>;
 
@@ -39,17 +39,17 @@ const prompt = ai.definePrompt({
   name: 'aiReceiptParserPrompt',
   input: {schema: ParseReceiptInputSchema},
   output: {schema: ParseReceiptOutputSchema},
-  prompt: `You are an expert receipt parser. Your task is to accurately extract specific details from a provided receipt image or PDF.
+  prompt: `Вы — эксперт по распознаванию чеков. Ваша задача — точно извлечь детали из предоставленного изображения чека или PDF-файла.
 
-Carefully analyze the receipt and extract the following information:
-- **Merchant Name**: The name of the business where the transaction occurred.
-- **Total Amount**: The total monetary value of the transaction.
-- **Currency**: The three-letter currency code (e.g., USD, EUR, RUB) used for the transaction.
-- **Date**: The date of the transaction in YYYY-MM-DD format.
+Внимательно проанализируйте чек и извлеките следующую информацию:
+- **Название продавца (Merchant Name)**: Название компании или заведения, где была совершена покупка.
+- **Итоговая сумма (Total Amount)**: Общая стоимость транзакции.
+- **Валюта (Currency)**: Трехбуквенный код валюты (например, RUB, USD, EUR, THB).
+- **Дата (Date)**: Дата транзакции в формате ГГГГ-ММ-ДД (YYYY-MM-DD).
 
-If any information is not explicitly available on the receipt, return 'N/A' for strings or 0 for numbers, but prioritize finding the information.
+Если какая-то информация явно отсутствует, верните 'N/A' для строк или 0 для чисел, но старайтесь найти данные максимально точно.
 
-Receipt: {{media url=receiptDataUri}}`,
+Чек: {{media url=receiptDataUri}}`,
 });
 
 const aiReceiptParserFlow = ai.defineFlow(
