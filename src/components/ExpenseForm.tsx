@@ -8,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Participant, Expense, Receipt } from '@/lib/types';
-import { FileText, Loader2, Sparkles, Upload, ShieldCheck, Calendar as CalendarIcon, Tag, Wallet } from 'lucide-react';
+import { FileText, Loader2, Sparkles, Upload, ShieldCheck, Calendar as CalendarIcon, Tag, Wallet, User } from 'lucide-react';
 import { parseReceipt } from '@/ai/flows/ai-receipt-parser';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
@@ -93,6 +93,8 @@ export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, on
   const isPayer = initialData && initialData.paidBy === currentUser.id;
   const isReadOnly = initialData && !isOwner && !isPayer;
 
+  const selectedPayer = participants.find(p => p.id === paidBy);
+
   return (
     <Card className="w-full max-w-xl mx-auto border-none shadow-2xl bg-white/95 backdrop-blur-md overflow-hidden rounded-[2.5rem]">
       <CardHeader className="bg-primary/5 pb-8 pt-8">
@@ -131,7 +133,7 @@ export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, on
                 required 
                 disabled={isReadOnly || isParsing}
                 placeholder="Напр. Билеты в музей"
-                className="h-14 rounded-2xl px-5 text-lg font-medium border-muted bg-muted/5 focus:bg-white transition-all"
+                className="h-16 rounded-2xl px-5 text-lg font-medium border-muted bg-muted/5 focus:bg-white transition-all"
               />
             </div>
             <div className="space-y-3">
@@ -147,11 +149,11 @@ export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, on
                   onChange={e => setAmount(e.target.value)} 
                   required 
                   disabled={isReadOnly || isParsing}
-                  className="flex-1 h-14 rounded-2xl px-5 text-lg font-bold border-muted bg-muted/5 focus:bg-white transition-all"
+                  className="flex-1 h-16 rounded-2xl px-5 text-lg font-bold border-muted bg-muted/5 focus:bg-white transition-all"
                   placeholder="0.00"
                 />
                 <Select value={currency} onValueChange={setCurrency} disabled={isReadOnly || isParsing}>
-                  <SelectTrigger className="w-28 h-14 rounded-2xl font-black text-primary border-muted bg-muted/5 hover:bg-white transition-all">
+                  <SelectTrigger className="w-28 h-16 rounded-2xl font-black text-primary border-muted bg-muted/5 hover:bg-white transition-all">
                     <SelectValue placeholder="RUB" />
                   </SelectTrigger>
                   <SelectContent className="rounded-2xl">
@@ -168,25 +170,34 @@ export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, on
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-3">
               <Label className="text-xs font-black uppercase tracking-widest text-muted-foreground ml-1 flex items-center gap-2">
-                <ShieldCheck className="h-3 w-3" /> Кто оплатил?
+                <User className="h-3 w-3" /> Кто оплатил?
               </Label>
               <Select value={paidBy} onValueChange={setPaidBy} disabled={isReadOnly || isParsing}>
-                <SelectTrigger className="h-14 rounded-2xl px-5 border-primary/20 bg-primary/5 hover:bg-white transition-all font-bold text-primary">
-                  <SelectValue placeholder="Выберите из списка" />
+                <SelectTrigger className="h-16 rounded-2xl px-5 border-primary/20 bg-primary/5 hover:bg-white transition-all font-bold text-primary flex items-center gap-3">
+                  {selectedPayer ? (
+                    <div className="flex items-center gap-3">
+                      <div className="h-8 w-8 rounded-full bg-primary flex items-center justify-center text-white text-[10px] font-black shrink-0">
+                        {selectedPayer.name[0]}
+                      </div>
+                      <span className="truncate">{selectedPayer.name}</span>
+                    </div>
+                  ) : (
+                    <SelectValue placeholder="Выберите плательщика" />
+                  )}
                 </SelectTrigger>
-                <SelectContent className="rounded-2xl max-h-[300px]">
+                <SelectContent className="rounded-[1.5rem] max-h-[300px] border-none shadow-2xl p-2">
                   {participants.map(p => (
-                    <SelectItem key={p.id} value={p.id} className="h-14 rounded-xl cursor-pointer">
-                      <div className="flex items-center gap-3">
-                        <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center text-xs font-black text-primary">
+                    <SelectItem key={p.id} value={p.id} className="h-14 rounded-xl cursor-pointer hover:bg-muted mb-1 last:mb-0">
+                      <div className="flex items-center gap-3 py-1">
+                        <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center text-xs font-black text-primary shrink-0">
                           {p.name[0]}
                         </div>
-                        <div className="flex flex-col text-left">
-                          <span className="font-bold text-sm">
+                        <div className="flex flex-col text-left overflow-hidden">
+                          <span className="font-bold text-sm truncate">
                             {p.name} {p.id === currentUser.id ? '(Вы)' : ''}
                           </span>
                           {p.id === tripOwnerId && (
-                            <span className="text-[9px] text-primary font-black uppercase tracking-tighter">Админ</span>
+                            <span className="text-[8px] text-primary font-black uppercase tracking-tighter">Админ</span>
                           )}
                         </div>
                       </div>
@@ -205,14 +216,14 @@ export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, on
                 value={date} 
                 onChange={e => setDate(e.target.value)} 
                 disabled={isReadOnly || isParsing}
-                className="h-14 rounded-2xl px-5 font-medium border-muted bg-muted/5 focus:bg-white transition-all"
+                className="h-16 rounded-2xl px-5 font-medium border-muted bg-muted/5 focus:bg-white transition-all"
               />
             </div>
           </div>
 
           <div className="space-y-4">
             <Label className="text-xs font-black uppercase tracking-widest text-muted-foreground ml-1 flex items-center gap-2">
-              <Checkbox className="h-3 w-3" /> На кого разделить?
+              <Checkbox className="h-3 w-3 invisible" /> На кого разделить?
             </Label>
             <div className="grid grid-cols-2 gap-3 p-5 bg-muted/30 rounded-[2rem] border-2 border-dashed border-muted">
               {participants.map(p => (
@@ -275,7 +286,7 @@ export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, on
           <div className="flex flex-col xs:flex-row justify-end gap-3 pt-8 border-t">
             <Button type="button" variant="ghost" onClick={onCancel} className="h-16 rounded-2xl text-lg font-bold order-2 xs:order-1 px-10">Отмена</Button>
             {(!isReadOnly || isOwner) && (
-              <Button type="submit" className="bg-primary hover:bg-primary/90 h-16 rounded-2xl text-lg font-bold px-14 shadow-xl shadow-primary/20 order-1 xs:order-2">
+              <Button type="submit" className="bg-primary hover:bg-primary/90 h-16 rounded-2xl text-lg font-bold px-14 shadow-xl shadow-primary/20 order-1 xs:order-2 text-white">
                 {initialData ? 'Обновить данные' : 'Добавить расход'}
               </Button>
             )}
