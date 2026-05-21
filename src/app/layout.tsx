@@ -1,4 +1,3 @@
-
 import type {Metadata, Viewport} from 'next';
 import './globals.css';
 import { FirebaseClientProvider } from '@/firebase';
@@ -43,6 +42,7 @@ export default function RootLayout({
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <meta name="theme-color" content="#4F46E5" />
         <link rel="icon" href="https://placehold.co/32x32/4F46E5/white?text=NS" />
+        <link rel="apple-touch-icon" href="https://placehold.co/180x180/4F46E5/white?text=NS" />
       </head>
       <body className="font-body antialiased bg-background overscroll-none select-none touch-pan-y overflow-hidden h-screen w-full fixed">
         <FirebaseClientProvider>
