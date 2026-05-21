@@ -16,7 +16,9 @@ import {
   Trash2,
   ShieldCheck,
   Settings,
-  AlertTriangle
+  AlertTriangle,
+  X,
+  Shield
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -47,6 +49,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 
 const MOCK_CURRENT_USER: Participant = {
   id: 'user-1',
@@ -79,6 +82,11 @@ export default function NomadSplitApp() {
   const [currentUser, setCurrentUser] = useState<Participant | null>(null);
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
 
+  // Состояния для формы создания поездки
+  const [newTripParticipants, setNewTripParticipants] = useState<Participant[]>([]);
+  const [tempPartName, setTempPartName] = useState('');
+  const [tempAdminId, setTempAdminId] = useState<string>('');
+
   const [newParticipantName, setNewParticipantName] = useState('');
   const [newParticipantEmail, setNewParticipantEmail] = useState('');
 
@@ -99,10 +107,13 @@ export default function NomadSplitApp() {
     setExpenses(storedExpenses);
     
     if (!storedUser) {
-      setCurrentUser(MOCK_CURRENT_USER);
-      saveUser(MOCK_CURRENT_USER);
+      const user = MOCK_CURRENT_USER;
+      setCurrentUser(user);
+      saveUser(user);
+      setTempAdminId(user.id);
     } else {
       setCurrentUser(storedUser);
+      setTempAdminId(storedUser.id);
     }
   }, []);
 
@@ -112,20 +123,43 @@ export default function NomadSplitApp() {
 
   const handleAddTrip = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (!currentUser) return;
+
     const formData = new FormData(e.currentTarget);
     const newTrip: Trip = {
       id: Math.random().toString(36).substr(2, 9),
       name: formData.get('name') as string,
       startDate: formData.get('start') as string,
       endDate: formData.get('end') as string,
-      participants: [currentUser!],
-      ownerId: currentUser!.id
+      participants: [currentUser, ...newTripParticipants],
+      ownerId: tempAdminId || currentUser.id
     };
+    
     const updated = [...trips, newTrip];
     setTrips(updated);
     saveTrips(updated);
     setActiveTripId(newTrip.id);
     setShowAddTrip(false);
+    setNewTripParticipants([]);
+    setTempPartName('');
+  };
+
+  const addTempParticipant = () => {
+    if (!tempPartName.trim()) return;
+    const newPart: Participant = {
+      id: Math.random().toString(36).substr(2, 9),
+      name: tempPartName.trim(),
+      email: `${tempPartName.toLowerCase().replace(/\s+/g, '.')}@example.com`
+    };
+    setNewTripParticipants([...newTripParticipants, newPart]);
+    setTempPartName('');
+  };
+
+  const removeTempParticipant = (id: string) => {
+    setNewTripParticipants(newTripParticipants.filter(p => p.id !== id));
+    if (tempAdminId === id && currentUser) {
+      setTempAdminId(currentUser.id);
+    }
   };
 
   const handleUpdateTrip = (e: React.FormEvent<HTMLFormElement>) => {
@@ -640,30 +674,117 @@ export default function NomadSplitApp() {
       {/* Форма создания новой поездки */}
       {showAddTrip && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm animate-in fade-in duration-300">
-          <Card className="w-full max-w-md border-none shadow-2xl bg-white animate-in zoom-in-95 duration-300">
+          <Card className="w-full max-w-lg border-none shadow-2xl bg-white animate-in zoom-in-95 duration-300 overflow-hidden">
             <form onSubmit={handleAddTrip}>
               <div className="p-6">
                 <h3 className="text-2xl font-headline font-bold mb-6">Новая поездка</h3>
-                <div className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="trip-name">Название поездки</Label>
-                    <Input id="trip-name" name="name" placeholder="Напр. Поездка в Сочи" required />
+                
+                <div className="space-y-6">
+                  {/* Основная информация */}
+                  <div className="space-y-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="trip-name">Название поездки</Label>
+                      <Input id="trip-name" name="name" placeholder="Напр. Отпуск в Таиланде" required />
+                    </div>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="trip-start">Дата начала</Label>
+                        <Input id="trip-start" name="start" type="date" required />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="trip-end">Дата окончания</Label>
+                        <Input id="trip-end" name="end" type="date" required />
+                      </div>
+                    </div>
                   </div>
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="trip-start">Дата начала</Label>
-                      <Input id="trip-start" name="start" type="date" required />
+
+                  {/* Добавление участников */}
+                  <div className="space-y-3">
+                    <Label>Участники поездки</Label>
+                    <div className="flex gap-2">
+                      <Input 
+                        placeholder="Имя друга" 
+                        value={tempPartName}
+                        onChange={(e) => setTempPartName(e.target.value)}
+                        onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addTempParticipant())}
+                      />
+                      <Button type="button" variant="secondary" onClick={addTempParticipant}>
+                        <Plus className="h-4 w-4 mr-2" /> Добавить
+                      </Button>
                     </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="trip-end">Дата окончания</Label>
-                      <Input id="trip-end" name="end" type="date" required />
-                    </div>
+
+                    <ScrollArea className="max-h-[160px] border rounded-lg bg-muted/20">
+                      <div className="p-3 space-y-2">
+                        {/* Текущий пользователь всегда первый */}
+                        <div className="flex items-center justify-between p-2 bg-white rounded-md shadow-sm border">
+                          <div className="flex items-center gap-2">
+                            <div className="h-6 w-6 rounded-full bg-primary text-white text-[10px] flex items-center justify-center font-bold">
+                              {currentUser.name[0]}
+                            </div>
+                            <span className="text-sm font-medium">{currentUser.name} (Вы)</span>
+                          </div>
+                          <Shield className="h-4 w-4 text-primary" />
+                        </div>
+
+                        {/* Список новых участников */}
+                        {newTripParticipants.map(p => (
+                          <div key={p.id} className="flex items-center justify-between p-2 bg-white rounded-md shadow-sm border group">
+                            <div className="flex items-center gap-2">
+                              <div className="h-6 w-6 rounded-full bg-accent text-white text-[10px] flex items-center justify-center font-bold">
+                                {p.name[0]}
+                              </div>
+                              <span className="text-sm font-medium">{p.name}</span>
+                            </div>
+                            <Button 
+                              type="button" 
+                              variant="ghost" 
+                              size="icon" 
+                              className="h-6 w-6 text-muted-foreground hover:text-destructive opacity-0 group-hover:opacity-100 transition-opacity"
+                              onClick={() => removeTempParticipant(p.id)}
+                            >
+                              <X className="h-3 w-3" />
+                            </Button>
+                          </div>
+                        ))}
+
+                        {newTripParticipants.length === 0 && (
+                          <p className="text-xs text-center text-muted-foreground py-2 italic">
+                            Добавьте друзей, чтобы разделить с ними траты
+                          </p>
+                        )}
+                      </div>
+                    </ScrollArea>
+                  </div>
+
+                  {/* Выбор администратора */}
+                  <div className="space-y-3">
+                    <Label>Назначить администратора</Label>
+                    <RadioGroup 
+                      value={tempAdminId} 
+                      onValueChange={setTempAdminId}
+                      className="grid grid-cols-2 gap-2"
+                    >
+                      <div className="flex items-center space-x-2 border p-2 rounded-lg cursor-pointer hover:bg-muted/30 transition-colors">
+                        <RadioGroupItem value={currentUser.id} id={`admin-${currentUser.id}`} />
+                        <Label htmlFor={`admin-${currentUser.id}`} className="flex-1 cursor-pointer truncate text-xs">{currentUser.name} (Вы)</Label>
+                      </div>
+                      {newTripParticipants.map(p => (
+                        <div key={p.id} className="flex items-center space-x-2 border p-2 rounded-lg cursor-pointer hover:bg-muted/30 transition-colors">
+                          <RadioGroupItem value={p.id} id={`admin-${p.id}`} />
+                          <Label htmlFor={`admin-${p.id}`} className="flex-1 cursor-pointer truncate text-xs">{p.name}</Label>
+                        </div>
+                      ))}
+                    </RadioGroup>
+                    <p className="text-[10px] text-muted-foreground">
+                      * Администратор может редактировать любые расходы и изменять настройки поездки.
+                    </p>
                   </div>
                 </div>
               </div>
+
               <div className="p-6 bg-muted/20 flex justify-end gap-3 rounded-b-2xl">
-                <Button type="button" variant="ghost" onClick={() => setShowAddTrip(false)}>Отмена</Button>
-                <Button type="submit" className="bg-primary">Создать</Button>
+                <Button type="button" variant="ghost" onClick={() => { setShowAddTrip(false); setNewTripParticipants([]); setTempPartName(''); }}>Отмена</Button>
+                <Button type="submit" className="bg-primary px-8">Создать поездку</Button>
               </div>
             </form>
           </Card>
