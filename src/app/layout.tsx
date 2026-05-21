@@ -6,7 +6,6 @@ import { Toaster } from '@/components/ui/toaster';
 export const metadata: Metadata = {
   title: 'NomadSplit',
   description: 'Умный совместный учет расходов для путешественников',
-  manifest: '/manifest.json',
   appleWebApp: {
     capable: true,
     statusBarStyle: 'black-translucent',
@@ -32,7 +31,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="ru">
+    <html lang="ru" className="h-full overflow-hidden">
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
@@ -40,11 +39,8 @@ export default function RootLayout({
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-        <meta name="theme-color" content="#4F46E5" />
-        <link rel="icon" href="https://placehold.co/32x32/4F46E5/white?text=NS" />
-        <link rel="apple-touch-icon" href="https://placehold.co/180x180/4F46E5/white?text=NS" />
       </head>
-      <body className="font-body antialiased bg-background overscroll-none select-none touch-pan-y overflow-hidden h-screen w-full fixed">
+      <body className="font-body antialiased bg-background overscroll-none select-none touch-pan-y h-full w-full fixed inset-0 overflow-hidden">
         <FirebaseClientProvider>
           {children}
           <Toaster />

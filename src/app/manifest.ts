@@ -9,6 +9,7 @@ export default function manifest(): MetadataRoute.Manifest {
     display: 'standalone',
     background_color: '#4F46E5',
     theme_color: '#4F46E5',
+    orientation: 'portrait',
     icons: [
       {
         src: 'https://placehold.co/192x192/4F46E5/white?text=NS',

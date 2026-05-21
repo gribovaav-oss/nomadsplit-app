@@ -3,13 +3,11 @@
 import React, { ReactNode, useMemo, useEffect, useState } from 'react';
 import { initializeApp, getApps, FirebaseApp } from 'firebase/app';
 import { 
-  getFirestore, 
   initializeFirestore, 
   persistentLocalCache, 
   persistentMultipleTabManager,
-  Firestore
 } from 'firebase/firestore';
-import { getAuth, Auth } from 'firebase/auth';
+import { getAuth } from 'firebase/auth';
 import { FirebaseProvider } from './provider';
 import { firebaseConfig } from './config';
 
@@ -24,7 +22,7 @@ export const FirebaseClientProvider: React.FC<{ children: ReactNode }> = ({ chil
       app = getApps()[0];
     }
 
-    // Инициализация Firestore с поддержкой оффлайн-кэша для Android/PWA
+    // Инициализация Firestore с полноценной поддержкой оффлайн-режима
     const db = initializeFirestore(app, {
       localCache: persistentLocalCache({
         tabManager: persistentMultipleTabManager()
