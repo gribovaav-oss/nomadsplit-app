@@ -32,7 +32,7 @@ export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, on
   const [receipt, setReceipt] = useState<Receipt | undefined>(initialData?.receipt);
   const [isParsing, setIsParsing] = useState(false);
 
-  // Синхронизируем выбор плательщика, если текущий пользователь изменился или это новый расход
+  // Синхронизируем выбор плательщика при инициализации
   useEffect(() => {
     if (!initialData) {
       setPaidBy(currentUser.id);
@@ -61,7 +61,7 @@ export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, on
         if (result.currency && result.currency.length === 3) setCurrency(result.currency);
         if (result.date && result.date !== 'N/A') setDate(result.date);
       } catch (err) {
-        console.error("AI Parse failed", err);
+        // Ошибка обрабатывается централизованно или игнорируется для UX
       } finally {
         setIsParsing(false);
       }
@@ -74,7 +74,7 @@ export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, on
     onSave({
       tripId,
       description,
-      amount: parseFloat(amount),
+      amount: parseFloat(amount) || 0,
       currency,
       paidBy,
       splitWith,
@@ -94,41 +94,43 @@ export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, on
   const isReadOnly = initialData && !isOwner && !isPayer;
 
   return (
-    <Card className="w-full max-w-xl mx-auto border-none shadow-2xl bg-white/95 backdrop-blur-md">
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
+    <Card className="w-full max-w-xl mx-auto border-none shadow-2xl bg-white/95 backdrop-blur-md overflow-hidden rounded-[2rem]">
+      <CardHeader className="bg-primary/5 pb-8">
+        <CardTitle className="flex items-center gap-3 text-2xl font-headline">
+          <div className="h-10 w-10 rounded-full bg-primary flex items-center justify-center text-white">
+            <Sparkles className="h-5 w-5" />
+          </div>
           {initialData ? 'Редактировать расход' : 'Новый расход'}
-          {isParsing && <Loader2 className="animate-spin h-5 w-5 text-primary" />}
-          {!isParsing && !initialData && <Sparkles className="h-5 w-5 text-accent" />}
+          {isParsing && <Loader2 className="animate-spin h-5 w-5 text-primary ml-auto" />}
         </CardTitle>
       </CardHeader>
-      <CardContent>
+      <CardContent className="p-8">
         <form onSubmit={handleSubmit} className="space-y-6">
           {isOwner && initialData && !isPayer && (
-            <Alert className="bg-primary/5 border-primary/20">
+            <Alert className="bg-primary/5 border-primary/20 rounded-2xl">
               <AlertCircle className="h-4 w-4 text-primary" />
-              <AlertTitle>Права администратора</AlertTitle>
-              <AlertDescription>
-                Вы редактируете этот расход, так как являетесь создателем поездки.
+              <AlertTitle className="font-bold">Права администратора</AlertTitle>
+              <AlertDescription className="text-xs">
+                Вы можете редактировать этот расход, так как являетесь создателем поездки.
               </AlertDescription>
             </Alert>
           )}
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-2">
-              <Label htmlFor="desc">Что купили?</Label>
+              <Label htmlFor="desc" className="text-xs font-bold uppercase tracking-wider text-muted-foreground ml-1">Что купили?</Label>
               <Input 
                 id="desc" 
                 value={description} 
                 onChange={e => setDescription(e.target.value)} 
                 required 
                 disabled={isReadOnly || isParsing}
-                placeholder="Напр. Билеты в музей"
-                className="rounded-xl"
+                placeholder="Напр. Обед в кафе"
+                className="h-14 rounded-2xl px-4 text-lg"
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="amount">Сколько стоит?</Label>
+              <Label htmlFor="amount" className="text-xs font-bold uppercase tracking-wider text-muted-foreground ml-1">Сумма</Label>
               <div className="flex gap-2">
                 <Input 
                   id="amount" 
@@ -138,11 +140,11 @@ export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, on
                   onChange={e => setAmount(e.target.value)} 
                   required 
                   disabled={isReadOnly || isParsing}
-                  className="flex-1 rounded-xl"
+                  className="flex-1 h-14 rounded-2xl px-4 text-lg"
                   placeholder="0.00"
                 />
                 <Select value={currency} onValueChange={setCurrency} disabled={isReadOnly || isParsing}>
-                  <SelectTrigger className="w-24 rounded-xl">
+                  <SelectTrigger className="w-24 h-14 rounded-2xl font-bold">
                     <SelectValue placeholder="RUB" />
                   </SelectTrigger>
                   <SelectContent>
@@ -156,19 +158,21 @@ export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, on
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-2">
-              <Label>Кто оплатил?</Label>
+              <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground ml-1">Кто оплатил?</Label>
               <Select value={paidBy} onValueChange={setPaidBy} disabled={isReadOnly || isParsing}>
-                <SelectTrigger className="rounded-xl">
-                  <SelectValue placeholder="Выберите плательщика" />
+                <SelectTrigger className="h-14 rounded-2xl px-4">
+                  <SelectValue placeholder="Выберите из списка" />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent className="rounded-2xl">
                   {participants.map(p => (
-                    <SelectItem key={p.id} value={p.id}>
-                      <div className="flex items-center gap-2">
-                        <User className="h-3 w-3" />
-                        <span>{p.name} {p.id === currentUser.id ? '(Вы)' : ''}</span>
+                    <SelectItem key={p.id} value={p.id} className="h-12 rounded-xl">
+                      <div className="flex items-center gap-3">
+                        <div className="h-6 w-6 rounded-full bg-primary/10 flex items-center justify-center text-[10px] font-bold text-primary">
+                          {p.name[0]}
+                        </div>
+                        <span className="font-medium">{p.name} {p.id === currentUser.id ? '(Вы)' : ''}</span>
                       </div>
                     </SelectItem>
                   ))}
@@ -176,57 +180,57 @@ export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, on
               </Select>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="date">Когда?</Label>
+              <Label htmlFor="date" className="text-xs font-bold uppercase tracking-wider text-muted-foreground ml-1">Дата</Label>
               <Input 
                 id="date" 
                 type="date" 
                 value={date} 
                 onChange={e => setDate(e.target.value)} 
                 disabled={isReadOnly || isParsing}
-                className="rounded-xl"
+                className="h-14 rounded-2xl px-4"
               />
             </div>
           </div>
 
-          <div className="space-y-2">
-            <Label>На кого разделить?</Label>
-            <div className="grid grid-cols-2 gap-3 p-4 bg-muted/30 rounded-xl border">
+          <div className="space-y-3">
+            <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground ml-1">На кого разделить?</Label>
+            <div className="grid grid-cols-2 gap-3 p-4 bg-muted/20 rounded-2xl border border-dashed">
               {participants.map(p => (
-                <div key={p.id} className="flex items-center space-x-3 bg-white/50 p-2 rounded-lg border border-transparent hover:border-primary/20 transition-colors">
+                <div key={p.id} className="flex items-center space-x-3 bg-white p-3 rounded-xl border shadow-sm hover:border-primary/50 transition-all cursor-pointer group">
                   <Checkbox 
                     id={`p-${p.id}`} 
                     checked={splitWith.includes(p.id)} 
                     onCheckedChange={() => toggleParticipant(p.id)}
                     disabled={isReadOnly || isParsing}
+                    className="h-5 w-5 rounded-md"
                   />
-                  <Label htmlFor={`p-${p.id}`} className="cursor-pointer flex-1 text-sm font-medium">{p.name}</Label>
+                  <Label htmlFor={`p-${p.id}`} className="cursor-pointer flex-1 text-sm font-bold group-hover:text-primary transition-colors">
+                    {p.name}
+                  </Label>
                 </div>
               ))}
             </div>
-            <p className="text-[10px] text-muted-foreground italic px-1">
-              * Сумма будет разделена поровну между выбранными участниками.
-            </p>
           </div>
 
           <div className="space-y-2">
-            <Label>Добавить чек (фото или PDF)</Label>
+            <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground ml-1">Чек (необязательно)</Label>
             <div className="flex items-center gap-4">
               <Button 
                 type="button" 
                 variant="outline" 
                 onClick={() => document.getElementById('receipt-upload')?.click()}
                 disabled={isReadOnly || isParsing}
-                className="w-full h-24 border-dashed border-2 rounded-2xl flex flex-col gap-2 hover:bg-muted/50 transition-all"
+                className="w-full h-24 border-dashed border-2 rounded-2xl flex flex-col gap-2 hover:bg-muted/50 hover:border-primary/50 transition-all bg-muted/5"
               >
                 {receipt ? (
                   <>
                     <FileText className="h-8 w-8 text-primary" />
-                    <span className="text-xs truncate max-w-[200px] font-medium">{receipt.fileName}</span>
+                    <span className="text-xs truncate max-w-[200px] font-bold text-primary">{receipt.fileName}</span>
                   </>
                 ) : (
                   <>
                     <Upload className="h-8 w-8 text-muted-foreground" />
-                    <span className="text-sm">Загрузить и распознать через ИИ</span>
+                    <span className="text-sm font-medium">Загрузить и распознать через ИИ</span>
                   </>
                 )}
               </Button>
@@ -241,15 +245,15 @@ export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, on
           </div>
 
           {isReadOnly && (
-            <p className="text-xs text-destructive font-semibold bg-destructive/5 p-3 rounded-lg border border-destructive/20">
-              Этот расход был создан другим пользователем. Только плательщик или администратор поездки могут внести изменения.
+            <p className="text-xs text-destructive font-bold bg-destructive/5 p-4 rounded-2xl border border-destructive/20 text-center">
+              Только плательщик или администратор могут вносить изменения.
             </p>
           )}
 
-          <div className="flex justify-end gap-3 pt-4 border-t">
-            <Button type="button" variant="ghost" onClick={onCancel} className="rounded-xl">Отмена</Button>
+          <div className="flex flex-col xs:flex-row justify-end gap-3 pt-6 border-t">
+            <Button type="button" variant="ghost" onClick={onCancel} className="h-14 rounded-2xl text-lg font-bold order-2 xs:order-1 px-8">Отмена</Button>
             {!isReadOnly && (
-              <Button type="submit" className="bg-primary hover:bg-primary/90 min-w-[140px] rounded-xl shadow-lg">
+              <Button type="submit" className="bg-primary hover:bg-primary/90 h-14 rounded-2xl text-lg font-bold px-12 shadow-xl shadow-primary/20 order-1 xs:order-2">
                 {initialData ? 'Обновить данные' : 'Сохранить расход'}
               </Button>
             )}
