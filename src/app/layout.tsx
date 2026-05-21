@@ -5,13 +5,13 @@ import { FirebaseClientProvider } from '@/firebase';
 import { Toaster } from '@/components/ui/toaster';
 
 export const metadata: Metadata = {
-  title: 'Учет расходов',
+  title: 'NomadSplit',
   description: 'Умный совместный учет расходов для путешественников',
   manifest: '/manifest.json',
   appleWebApp: {
     capable: true,
     statusBarStyle: 'black-translucent',
-    title: 'Расходы',
+    title: 'NomadSplit',
   },
   formatDetection: {
     telephone: false,
@@ -42,6 +42,7 @@ export default function RootLayout({
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <meta name="theme-color" content="#4F46E5" />
+        <link rel="icon" href="https://placehold.co/32x32/4F46E5/white?text=NS" />
       </head>
       <body className="font-body antialiased bg-background overscroll-none select-none touch-pan-y overflow-hidden h-screen w-full fixed">
         <FirebaseClientProvider>
