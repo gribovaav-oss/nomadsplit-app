@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { 
   Plus, 
   Plane, 
-  ChevronRight, 
+  ChevronLeft, 
   Calendar, 
   Users, 
   Search,
@@ -19,7 +19,9 @@ import {
   AlertTriangle,
   X,
   Shield,
-  User
+  User,
+  ArrowLeft,
+  MapPin
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -38,7 +40,6 @@ import {
   DialogHeader,
   DialogTitle,
   DialogFooter,
-  DialogDescription,
 } from "@/components/ui/dialog";
 import {
   AlertDialog,
@@ -100,10 +101,16 @@ export default function NomadSplitApp() {
     if (storedTrips.length === 0) {
       setTrips([INITIAL_TRIP]);
       saveTrips([INITIAL_TRIP]);
+      // По умолчанию открываем список, если поездок больше одной, или саму поездку если одна
       setActiveTripId(INITIAL_TRIP.id);
     } else {
       setTrips(storedTrips);
-      setActiveTripId(storedTrips[0].id);
+      // Если только одна поездка — открываем её, иначе — список всех поездок
+      if (storedTrips.length === 1) {
+        setActiveTripId(storedTrips[0].id);
+      } else {
+        setActiveTripId(null);
+      }
     }
 
     setExpenses(storedExpenses);
@@ -216,11 +223,7 @@ export default function NomadSplitApp() {
     setExpenses(updatedExpenses);
     saveExpenses(updatedExpenses);
     
-    if (updatedTrips.length > 0) {
-      setActiveTripId(updatedTrips[0].id);
-    } else {
-      setActiveTripId(null);
-    }
+    setActiveTripId(null);
     setShowDeleteConfirm(false);
     setShowEditTrip(false);
   };
@@ -323,11 +326,11 @@ export default function NomadSplitApp() {
       <aside className={`bg-white border-r transition-all duration-300 z-[100] fixed inset-y-0 left-0 shadow-2xl ${isSidebarOpen ? 'w-full xs:w-72' : 'w-0 -translate-x-full'}`}>
         <div className="flex flex-col h-full p-6">
           <div className="flex items-center justify-between mb-8">
-            <div className="flex items-center gap-3">
-              <div className="h-10 w-10 rounded-xl bg-primary flex items-center justify-center shadow-lg shadow-primary/20">
+            <div className="flex items-center gap-3" onClick={() => setActiveTripId(null)}>
+              <div className="h-10 w-10 rounded-xl bg-primary flex items-center justify-center shadow-lg shadow-primary/20 cursor-pointer">
                 <Plane className="text-white h-6 w-6" />
               </div>
-              <h1 className="text-xl font-headline font-bold text-primary">NomadSplit</h1>
+              <h1 className="text-xl font-headline font-bold text-primary cursor-pointer">NomadSplit</h1>
             </div>
             <Button variant="ghost" size="icon" className="h-12 w-12 rounded-2xl" onClick={() => setIsSidebarOpen(false)}>
               <X className="h-6 w-6" />
@@ -339,6 +342,16 @@ export default function NomadSplitApp() {
               <div>
                 <h2 className="text-xs font-black text-muted-foreground uppercase tracking-widest mb-4 ml-2">ВАШИ ПОЕЗДКИ</h2>
                 <div className="space-y-2">
+                  <button
+                    onClick={() => {
+                      setActiveTripId(null);
+                      setIsSidebarOpen(false);
+                    }}
+                    className={`w-full flex items-center gap-3 px-4 py-4 rounded-2xl transition-all ${activeTripId === null ? 'bg-primary/10 text-primary shadow-sm' : 'hover:bg-muted text-muted-foreground'}`}
+                  >
+                    <MapPin className={`h-5 w-5 ${activeTripId === null ? 'text-primary' : 'text-muted-foreground/50'}`} />
+                    <span className="text-sm font-bold truncate flex-1 text-left">Все путешествия</span>
+                  </button>
                   {trips.map(trip => (
                     <button
                       key={trip.id}
@@ -390,44 +403,59 @@ export default function NomadSplitApp() {
       <main className="flex-1 flex flex-col h-full bg-background relative">
         <header className="h-20 bg-white/80 backdrop-blur-lg border-b flex items-center justify-between px-6 shrink-0 z-40 sticky top-0">
           <div className="flex items-center gap-4">
-            <Button variant="ghost" size="icon" className="h-12 w-12 rounded-2xl bg-muted/50 hover:bg-muted" onClick={() => setIsSidebarOpen(true)}>
-              <Menu className="h-6 w-6" />
-            </Button>
+            {activeTripId ? (
+              <Button variant="ghost" size="icon" className="h-12 w-12 rounded-2xl bg-muted/50 hover:bg-muted" onClick={() => setActiveTripId(null)}>
+                <ArrowLeft className="h-6 w-6" />
+              </Button>
+            ) : (
+              <Button variant="ghost" size="icon" className="h-12 w-12 rounded-2xl bg-muted/50 hover:bg-muted" onClick={() => setIsSidebarOpen(true)}>
+                <Menu className="h-6 w-6" />
+              </Button>
+            )}
             
-            {/* Название приложения и логотип */}
-            <div className="hidden sm:flex items-center gap-2 mr-4">
+            <div className="hidden sm:flex items-center gap-2 mr-4 cursor-pointer" onClick={() => setActiveTripId(null)}>
               <div className="h-8 w-8 rounded-lg bg-primary flex items-center justify-center shadow-md">
                 <Plane className="text-white h-4 w-4" />
               </div>
               <span className="font-headline font-black text-primary text-lg tracking-tight">NomadSplit</span>
             </div>
 
-            {/* Разделитель */}
             <div className="hidden sm:block h-6 w-px bg-border mx-2" />
 
             <div className="flex flex-col">
-              <span className="text-[9px] font-black text-muted-foreground uppercase tracking-[0.2em] mb-0.5">Путешествие</span>
-              <span className="font-bold text-foreground truncate max-w-[140px] xs:max-w-xs">{activeTrip?.name || '...'}</span>
+              <span className="text-[9px] font-black text-muted-foreground uppercase tracking-[0.2em] mb-0.5">
+                {activeTripId ? 'Путешествие' : 'Главная'}
+              </span>
+              <span className="font-bold text-foreground truncate max-w-[140px] xs:max-w-xs">
+                {activeTripId ? (activeTrip?.name || '...') : 'Мои поездки'}
+              </span>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
-            <div className="hidden sm:flex items-center gap-2 px-4 py-2 bg-muted rounded-full text-xs font-bold shadow-sm">
-              <UserCircle className="h-4 w-4 text-primary" />
-              <select 
-                className="bg-transparent border-none font-bold text-primary focus:ring-0 cursor-pointer p-0"
-                value={currentUser.id}
-                onChange={(e) => switchUser(e.target.value)}
-              >
-                {activeTrip?.participants.map(p => (
-                  <option key={p.id} value={p.id}>{p.id === activeTrip.ownerId ? `${p.name} (Админ)` : p.name}</option>
-                ))}
-              </select>
-            </div>
-            {activeTrip && (
+            {activeTripId && (
+              <div className="hidden sm:flex items-center gap-2 px-4 py-2 bg-muted rounded-full text-xs font-bold shadow-sm mr-2">
+                <UserCircle className="h-4 w-4 text-primary" />
+                <select 
+                  className="bg-transparent border-none font-bold text-primary focus:ring-0 cursor-pointer p-0"
+                  value={currentUser.id}
+                  onChange={(e) => switchUser(e.target.value)}
+                >
+                  {activeTrip?.participants.map(p => (
+                    <option key={p.id} value={p.id}>{p.id === activeTrip.ownerId ? `${p.name} (Админ)` : p.name}</option>
+                  ))}
+                </select>
+              </div>
+            )}
+            {activeTripId ? (
               <Button className="bg-primary hover:bg-primary/90 text-white shadow-xl shadow-primary/20 rounded-2xl h-12 w-12 sm:w-auto sm:px-6 shrink-0" onClick={() => {setEditingExpense(undefined); setShowAddExpense(true)}}>
                 <Plus className="h-6 w-6 sm:mr-2" />
                 <span className="hidden sm:inline font-bold">Расход</span>
+              </Button>
+            ) : (
+              <Button className="bg-primary hover:bg-primary/90 text-white shadow-xl shadow-primary/20 rounded-2xl h-12 w-12 sm:w-auto sm:px-6 shrink-0" onClick={() => setShowAddTrip(true)}>
+                <Plus className="h-6 w-6 sm:mr-2" />
+                <span className="hidden sm:inline font-bold">Новая поездка</span>
               </Button>
             )}
           </div>
@@ -435,123 +463,174 @@ export default function NomadSplitApp() {
 
         <ScrollArea className="flex-1">
           <div className="max-w-4xl mx-auto p-6 md:p-10">
-            {activeTrip ? (
-              <Tabs defaultValue="expenses" className="space-y-10">
-                <div className="flex flex-col gap-6">
-                  <div className="flex items-start justify-between gap-4">
-                    <div className="flex-1">
-                      <div className="flex items-center gap-3 mb-3">
-                        <h2 className="text-3xl font-headline font-black text-foreground">{activeTrip.name}</h2>
-                        {isOwner && (
-                          <Button 
-                            variant="ghost" 
-                            size="icon" 
-                            className="h-10 w-10 text-muted-foreground hover:text-primary bg-white shadow-sm border rounded-2xl"
-                            onClick={() => setShowEditTrip(true)}
-                          >
-                            <Settings className="h-5 w-5" />
-                          </Button>
-                        )}
-                      </div>
-                      <div className="flex flex-wrap items-center gap-3 text-sm">
-                        <div className="flex items-center gap-2 bg-white px-4 py-2 rounded-2xl border shadow-sm font-bold text-muted-foreground">
-                          <Calendar className="h-4 w-4 text-primary" />
-                          {activeTrip.startDate} — {activeTrip.endDate}
+            {activeTripId ? (
+              activeTrip ? (
+                <Tabs defaultValue="expenses" className="space-y-10">
+                  <div className="flex flex-col gap-6">
+                    <div className="flex items-start justify-between gap-4">
+                      <div className="flex-1">
+                        <div className="flex items-center gap-3 mb-3">
+                          <h2 className="text-3xl font-headline font-black text-foreground">{activeTrip.name}</h2>
+                          {isOwner && (
+                            <Button 
+                              variant="ghost" 
+                              size="icon" 
+                              className="h-10 w-10 text-muted-foreground hover:text-primary bg-white shadow-sm border rounded-2xl"
+                              onClick={() => setShowEditTrip(true)}
+                            >
+                              <Settings className="h-5 w-5" />
+                            </Button>
+                          )}
                         </div>
-                        <button 
-                          onClick={() => setShowManageParticipants(true)}
-                          className="flex items-center gap-2 bg-white px-4 py-2 rounded-2xl border shadow-sm hover:bg-muted transition-colors font-bold text-muted-foreground group"
-                        >
-                          <Users className="h-4 w-4 text-accent" />
-                          {activeTrip.participants.length} чел.
-                          {isOwner && <Plus className="h-3 w-3" />}
-                        </button>
+                        <div className="flex flex-wrap items-center gap-3 text-sm">
+                          <div className="flex items-center gap-2 bg-white px-4 py-2 rounded-2xl border shadow-sm font-bold text-muted-foreground">
+                            <Calendar className="h-4 w-4 text-primary" />
+                            {activeTrip.startDate} — {activeTrip.endDate}
+                          </div>
+                          <button 
+                            onClick={() => setShowManageParticipants(true)}
+                            className="flex items-center gap-2 bg-white px-4 py-2 rounded-2xl border shadow-sm hover:bg-muted transition-colors font-bold text-muted-foreground group"
+                          >
+                            <Users className="h-4 w-4 text-accent" />
+                            {activeTrip.participants.length} чел.
+                            {isOwner && <Plus className="h-3 w-3" />}
+                          </button>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                  <TabsList className="bg-muted p-1.5 rounded-[1.5rem] h-14 w-full grid grid-cols-2">
-                    <TabsTrigger value="expenses" className="rounded-[1.2rem] flex items-center justify-center gap-2 data-[state=active]:bg-white data-[state=active]:shadow-xl font-bold transition-all h-full">
-                      <Receipt className="h-5 w-5" /> Расходы
-                    </TabsTrigger>
-                    <TabsTrigger value="settle" className="rounded-[1.2rem] flex items-center justify-center gap-2 data-[state=active]:bg-white data-[state=active]:shadow-xl font-bold transition-all h-full">
-                      <LayoutDashboard className="h-5 w-5" /> Расчеты
-                    </TabsTrigger>
-                  </TabsList>
-                </div>
-
-                <TabsContent value="expenses" className="space-y-6 m-0 animate-in fade-in duration-300">
-                  <div className="relative">
-                    <Search className="absolute left-5 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-                    <Input 
-                      placeholder="Найти по названию..." 
-                      className="pl-14 bg-white border-none shadow-sm h-16 rounded-2xl text-lg font-medium"
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                    />
+                    <TabsList className="bg-muted p-1.5 rounded-[1.5rem] h-14 w-full grid grid-cols-2">
+                      <TabsTrigger value="expenses" className="rounded-[1.2rem] flex items-center justify-center gap-2 data-[state=active]:bg-white data-[state=active]:shadow-xl font-bold transition-all h-full">
+                        <Receipt className="h-5 w-5" /> Расходы
+                      </TabsTrigger>
+                      <TabsTrigger value="settle" className="rounded-[1.2rem] flex items-center justify-center gap-2 data-[state=active]:bg-white data-[state=active]:shadow-xl font-bold transition-all h-full">
+                        <LayoutDashboard className="h-5 w-5" /> Расчеты
+                      </TabsTrigger>
+                    </TabsList>
                   </div>
 
-                  <div className="grid grid-cols-1 gap-4">
-                    {filteredExpenses.length === 0 ? (
-                      <Card className="border-none shadow-sm py-20 text-center bg-white/50 backdrop-blur-sm rounded-[3rem]">
-                        <CardContent>
-                          <div className="mx-auto h-24 w-24 bg-muted rounded-full flex items-center justify-center mb-6">
-                            <Receipt className="h-12 w-12 text-muted-foreground/50" />
-                          </div>
-                          <h3 className="text-2xl font-black mb-3 font-headline">Расходов пока нет</h3>
-                          <p className="text-muted-foreground mb-10 max-w-xs mx-auto">Нажмите кнопку «Добавить», чтобы зафиксировать вашу первую трату в путешествии.</p>
-                          <Button onClick={() => setShowAddExpense(true)} className="bg-accent hover:bg-accent/90 rounded-2xl px-12 h-16 text-lg font-bold shadow-xl shadow-accent/20">Добавить расход</Button>
-                        </CardContent>
-                      </Card>
-                    ) : (
-                      filteredExpenses.map(expense => (
-                        <Card key={expense.id} className="group border-none shadow-sm hover:shadow-xl transition-all rounded-[2rem] bg-white overflow-hidden active:scale-[0.99] touch-none" onClick={() => {setEditingExpense(expense); setShowAddExpense(true)}}>
-                          <CardContent className="p-6 flex items-center justify-between gap-4">
-                            <div className="flex items-center gap-5 flex-1 min-w-0">
-                              <div className="h-16 w-16 rounded-2xl bg-primary/5 flex items-center justify-center text-primary font-black text-2xl shrink-0">
-                                {expense.description[0].toUpperCase()}
-                              </div>
-                              <div className="min-w-0">
-                                <h4 className="font-black text-foreground truncate text-xl">{expense.description}</h4>
-                                <p className="text-xs text-muted-foreground flex items-center gap-2 mt-1.5 font-bold">
-                                  <span>{expense.date}</span>
-                                  <span>•</span>
-                                  <span className="truncate">Платил: {activeTrip.participants.find(p => p.id === expense.paidBy)?.name}</span>
-                                </p>
-                              </div>
+                  <TabsContent value="expenses" className="space-y-6 m-0 animate-in fade-in duration-300">
+                    <div className="relative">
+                      <Search className="absolute left-5 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                      <Input 
+                        placeholder="Найти по названию..." 
+                        className="pl-14 bg-white border-none shadow-sm h-16 rounded-2xl text-lg font-medium"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-4">
+                      {filteredExpenses.length === 0 ? (
+                        <Card className="border-none shadow-sm py-20 text-center bg-white/50 backdrop-blur-sm rounded-[3rem]">
+                          <CardContent>
+                            <div className="mx-auto h-24 w-24 bg-muted rounded-full flex items-center justify-center mb-6">
+                              <Receipt className="h-12 w-12 text-muted-foreground/50" />
                             </div>
-                            
-                            <div className="text-right shrink-0">
-                              <div className="text-2xl font-black text-primary leading-tight">{expense.amount.toLocaleString()} {expense.currency}</div>
-                              <div className="flex items-center justify-end gap-3 mt-3">
-                                {(isOwner || expense.paidBy === currentUser.id) && (
-                                  <>
-                                    <button onClick={(e) => {e.stopPropagation(); setEditingExpense(expense); setShowAddExpense(true)}} className="h-10 w-10 flex items-center justify-center text-muted-foreground hover:text-accent bg-muted/40 rounded-full"><Settings className="h-4 w-4" /></button>
-                                    <button onClick={(e) => {e.stopPropagation(); handleDeleteExpense(expense.id)}} className="h-10 w-10 flex items-center justify-center text-muted-foreground hover:text-destructive bg-muted/40 rounded-full"><Trash2 className="h-4 w-4" /></button>
-                                  </>
-                                )}
-                              </div>
-                            </div>
+                            <h3 className="text-2xl font-black mb-3 font-headline">Расходов пока нет</h3>
+                            <p className="text-muted-foreground mb-10 max-w-xs mx-auto">Нажмите кнопку «Добавить», чтобы зафиксировать вашу первую трату в путешествии.</p>
+                            <Button onClick={() => setShowAddExpense(true)} className="bg-accent hover:bg-accent/90 rounded-2xl px-12 h-16 text-lg font-bold shadow-xl shadow-accent/20">Добавить расход</Button>
                           </CardContent>
                         </Card>
-                      ))
-                    )}
-                  </div>
-                </TabsContent>
+                      ) : (
+                        filteredExpenses.map(expense => (
+                          <Card key={expense.id} className="group border-none shadow-sm hover:shadow-xl transition-all rounded-[2rem] bg-white overflow-hidden active:scale-[0.99] touch-none" onClick={() => {setEditingExpense(expense); setShowAddExpense(true)}}>
+                            <CardContent className="p-6 flex items-center justify-between gap-4">
+                              <div className="flex items-center gap-5 flex-1 min-w-0">
+                                <div className="h-16 w-16 rounded-2xl bg-primary/5 flex items-center justify-center text-primary font-black text-2xl shrink-0">
+                                  {expense.description[0].toUpperCase()}
+                                </div>
+                                <div className="min-w-0">
+                                  <h4 className="font-black text-foreground truncate text-xl">{expense.description}</h4>
+                                  <p className="text-xs text-muted-foreground flex items-center gap-2 mt-1.5 font-bold">
+                                    <span>{expense.date}</span>
+                                    <span>•</span>
+                                    <span className="truncate">Платил: {activeTrip.participants.find(p => p.id === expense.paidBy)?.name}</span>
+                                  </p>
+                                </div>
+                              </div>
+                              
+                              <div className="text-right shrink-0">
+                                <div className="text-2xl font-black text-primary leading-tight">{expense.amount.toLocaleString()} {expense.currency}</div>
+                                <div className="flex items-center justify-end gap-3 mt-3">
+                                  {(isOwner || expense.paidBy === currentUser.id) && (
+                                    <>
+                                      <button onClick={(e) => {e.stopPropagation(); setEditingExpense(expense); setShowAddExpense(true)}} className="h-10 w-10 flex items-center justify-center text-muted-foreground hover:text-accent bg-muted/40 rounded-full"><Settings className="h-4 w-4" /></button>
+                                      <button onClick={(e) => {e.stopPropagation(); handleDeleteExpense(expense.id)}} className="h-10 w-10 flex items-center justify-center text-muted-foreground hover:text-destructive bg-muted/40 rounded-full"><Trash2 className="h-4 w-4" /></button>
+                                    </>
+                                  )}
+                                </div>
+                              </div>
+                            </CardContent>
+                          </Card>
+                        ))
+                      )}
+                    </div>
+                  </TabsContent>
 
-                <TabsContent value="settle" className="m-0 animate-in fade-in duration-300">
-                  <SettlementDashboard trip={activeTrip} expenses={tripExpenses} />
-                </TabsContent>
-              </Tabs>
+                  <TabsContent value="settle" className="m-0 animate-in fade-in duration-300">
+                    <SettlementDashboard trip={activeTrip} expenses={tripExpenses} />
+                  </TabsContent>
+                </Tabs>
+              ) : null
             ) : (
-              <div className="flex flex-col items-center justify-center py-24 text-center animate-in zoom-in-95 duration-700">
-                <div className="h-36 w-36 bg-primary/10 rounded-[2.5rem] flex items-center justify-center mb-12 shadow-2xl shadow-primary/10">
-                  <Plane className="h-16 w-16 text-primary" />
+              <div className="space-y-10 animate-in fade-in duration-700">
+                <div className="flex flex-col items-start gap-4 mb-10">
+                  <h2 className="text-4xl font-headline font-black text-foreground">Мои путешествия</h2>
+                  <p className="text-muted-foreground text-lg font-medium">Куда отправимся в следующий раз?</p>
                 </div>
-                <h2 className="text-5xl font-headline font-black mb-5 tracking-tight">Начните учет</h2>
-                <p className="text-muted-foreground mb-12 max-w-sm mx-auto text-xl leading-relaxed">Создайте поездку, чтобы удобно делить общие траты с друзьями в путешествии.</p>
-                <Button size="lg" onClick={() => setShowAddTrip(true)} className="bg-primary hover:bg-primary/90 rounded-[2.5rem] px-16 h-20 text-2xl font-black shadow-2xl shadow-primary/30">
-                  <Plus className="h-8 w-8 mr-4" /> Новая поездка
-                </Button>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  {trips.length > 0 ? (
+                    trips.map(trip => (
+                      <Card 
+                        key={trip.id} 
+                        className="group border-none shadow-sm hover:shadow-2xl transition-all rounded-[2.5rem] bg-white overflow-hidden cursor-pointer active:scale-[0.98] border-2 border-transparent hover:border-primary/10"
+                        onClick={() => setActiveTripId(trip.id)}
+                      >
+                        <CardContent className="p-8">
+                          <div className="flex justify-between items-start mb-6">
+                            <div className="h-16 w-16 rounded-[1.5rem] bg-primary/5 flex items-center justify-center text-primary shadow-inner">
+                              <MapPin className="h-8 w-8" />
+                            </div>
+                            {trip.ownerId === currentUser.id && (
+                              <Badge className="bg-primary/10 text-primary border-none text-[8px] font-black uppercase px-3 py-1.5 tracking-[0.2em] rounded-full">Админ</Badge>
+                            )}
+                          </div>
+                          <h3 className="text-2xl font-black mb-2 truncate font-headline">{trip.name}</h3>
+                          <div className="flex flex-col gap-3 text-sm font-bold text-muted-foreground">
+                            <div className="flex items-center gap-2">
+                              <Calendar className="h-4 w-4 text-primary/60" />
+                              {trip.startDate} — {trip.endDate}
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <Users className="h-4 w-4 text-accent/60" />
+                              {trip.participants.length} участников
+                            </div>
+                          </div>
+                          <div className="mt-8 pt-6 border-t flex items-center justify-between">
+                            <span className="text-xs font-black text-primary uppercase tracking-widest">Открыть детали</span>
+                            <div className="h-8 w-8 rounded-full bg-muted flex items-center justify-center group-hover:bg-primary group-hover:text-white transition-all">
+                              <ChevronRight className="h-5 w-5" />
+                            </div>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    ))
+                  ) : null}
+
+                  <Card 
+                    className="group border-2 border-dashed border-muted-foreground/20 hover:border-accent/40 transition-all rounded-[2.5rem] bg-muted/5 cursor-pointer flex items-center justify-center py-12"
+                    onClick={() => setShowAddTrip(true)}
+                  >
+                    <CardContent className="text-center p-8">
+                      <div className="mx-auto h-20 w-20 bg-accent/10 rounded-full flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
+                        <Plus className="h-10 w-10 text-accent" />
+                      </div>
+                      <h3 className="text-xl font-black mb-2 font-headline">Новая поездка</h3>
+                      <p className="text-muted-foreground text-sm font-medium">Добавьте свое новое приключение</p>
+                    </CardContent>
+                  </Card>
+                </div>
               </div>
             )}
           </div>
