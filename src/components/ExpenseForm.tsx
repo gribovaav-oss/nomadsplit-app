@@ -8,11 +8,13 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Participant, Expense, Receipt } from '@/lib/types';
-import { FileText, Loader2, Sparkles, Upload } from 'lucide-react';
+import { FileText, Loader2, Sparkles, Upload, AlertCircle } from 'lucide-react';
 import { parseReceipt } from '@/ai/flows/ai-receipt-parser';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 interface ExpenseFormProps {
   tripId: string;
+  tripOwnerId: string;
   participants: Participant[];
   currentUser: Participant;
   onSave: (expense: Partial<Expense>) => void;
@@ -20,7 +22,7 @@ interface ExpenseFormProps {
   initialData?: Expense;
 }
 
-export function ExpenseForm({ tripId, participants, currentUser, onSave, onCancel, initialData }: ExpenseFormProps) {
+export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, onSave, onCancel, initialData }: ExpenseFormProps) {
   const [description, setDescription] = useState(initialData?.description || '');
   const [amount, setAmount] = useState(initialData?.amount?.toString() || '');
   const [currency, setCurrency] = useState(initialData?.currency || 'RUB');
@@ -44,7 +46,6 @@ export function ExpenseForm({ tripId, participants, currentUser, onSave, onCance
         fileType: file.type
       });
 
-      // AI Parsing
       setIsParsing(true);
       try {
         const result = await parseReceipt({ receiptDataUri: dataUri });
@@ -81,11 +82,13 @@ export function ExpenseForm({ tripId, participants, currentUser, onSave, onCance
     );
   };
 
-  // Only the owner or the person who paid can edit an existing expense
-  const isReadOnly = initialData && initialData.paidBy !== currentUser.id;
+  // Administrator (trip owner) or the person who paid can edit
+  const isOwner = currentUser.id === tripOwnerId;
+  const isPayer = initialData && initialData.paidBy === currentUser.id;
+  const isReadOnly = initialData && !isOwner && !isPayer;
 
   return (
-    <Card className="w-full max-w-xl mx-auto border-none shadow-2xl bg-white/80 backdrop-blur-md">
+    <Card className="w-full max-w-xl mx-auto border-none shadow-2xl bg-white/90 backdrop-blur-md">
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           {initialData ? 'Редактировать расход' : 'Новый расход'}
@@ -95,6 +98,16 @@ export function ExpenseForm({ tripId, participants, currentUser, onSave, onCance
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit} className="space-y-6">
+          {isOwner && initialData && !isPayer && (
+            <Alert className="bg-primary/5 border-primary/20">
+              <AlertCircle className="h-4 w-4 text-primary" />
+              <AlertTitle>Права администратора</AlertTitle>
+              <AlertDescription>
+                Вы редактируете чужой расход как создатель поездки.
+              </AlertDescription>
+            </Alert>
+          )}
+
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="desc">Описание</Label>
@@ -211,7 +224,7 @@ export function ExpenseForm({ tripId, participants, currentUser, onSave, onCance
           </div>
 
           {isReadOnly && (
-            <p className="text-sm text-destructive font-medium">Только плательщик может изменить этот расход.</p>
+            <p className="text-sm text-destructive font-medium">Только плательщик или администратор могут изменить этот расход.</p>
           )}
 
           <div className="flex justify-end gap-3 pt-4">

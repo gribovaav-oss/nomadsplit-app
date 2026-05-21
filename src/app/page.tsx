@@ -16,7 +16,8 @@ import {
   X,
   UserCircle,
   UserPlus,
-  Trash2
+  Trash2,
+  ShieldCheck
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -44,14 +45,13 @@ const MOCK_CURRENT_USER: Participant = {
 };
 
 const INITIAL_TRIP: Trip = {
-  id: 'trip-initial',
-  name: 'Летний тур по Европе',
+  id: 'trip-1',
+  name: 'Поездка #1',
   startDate: '2024-06-01',
   endDate: '2024-06-15',
   participants: [
     { id: 'user-1', name: 'Алекс Номад', email: 'alex@example.com' },
-    { id: 'user-2', name: 'Саша Пекарь', email: 'sasha@example.com' },
-    { id: 'user-3', name: 'Кейси Исследователь', email: 'casey@example.com' }
+    { id: 'user-2', name: 'Саша Пекарь', email: 'sasha@example.com' }
   ],
   ownerId: 'user-1'
 };
@@ -67,11 +67,9 @@ export default function NomadSplitApp() {
   const [currentUser, setCurrentUser] = useState<Participant | null>(null);
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
 
-  // New Participant State
   const [newParticipantName, setNewParticipantName] = useState('');
   const [newParticipantEmail, setNewParticipantEmail] = useState('');
 
-  // Load Initial Data
   useEffect(() => {
     const storedTrips = getStoredTrips();
     const storedExpenses = getStoredExpenses();
@@ -98,6 +96,7 @@ export default function NomadSplitApp() {
 
   const activeTrip = trips.find(t => t.id === activeTripId);
   const tripExpenses = expenses.filter(e => e.tripId === activeTripId);
+  const isOwner = activeTrip && currentUser && activeTrip.ownerId === currentUser.id;
 
   const handleAddTrip = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -146,7 +145,6 @@ export default function NomadSplitApp() {
   const handleRemoveParticipant = (participantId: string) => {
     if (!activeTrip || participantId === currentUser?.id) return;
     
-    // Check if participant has expenses
     const hasExpenses = expenses.some(e => e.paidBy === participantId || e.splitWith.includes(participantId));
     if (hasExpenses) {
       alert("Нельзя удалить участника, у которого есть связанные расходы.");
@@ -188,6 +186,15 @@ export default function NomadSplitApp() {
   };
 
   const handleDeleteExpense = (id: string) => {
+    const expenseToDelete = expenses.find(e => e.id === id);
+    if (!expenseToDelete) return;
+
+    const canDelete = isOwner || expenseToDelete.paidBy === currentUser?.id;
+    if (!canDelete) {
+      alert("Только администратор или плательщик может удалить этот расход.");
+      return;
+    }
+
     const updated = expenses.filter(e => e.id !== id);
     setExpenses(updated);
     saveExpenses(updated);
@@ -205,7 +212,6 @@ export default function NomadSplitApp() {
 
   return (
     <div className="flex h-screen overflow-hidden bg-background">
-      {/* Sidebar Navigation */}
       <aside className={`bg-white border-r transition-all duration-300 z-50 fixed inset-y-0 lg:relative ${isSidebarOpen ? 'w-72 translate-x-0' : 'w-0 -translate-x-full lg:w-20 lg:translate-x-0'}`}>
         <div className="flex flex-col h-full p-4">
           <div className="flex items-center gap-3 mb-8 px-2 overflow-hidden">
@@ -217,7 +223,7 @@ export default function NomadSplitApp() {
 
           <div className="flex-1 space-y-6">
             <div>
-              {isSidebarOpen && <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-widest px-2 mb-3">Ваши поездки</h2>}
+              {isSidebarOpen && <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-widest px-2 mb-3">ВАШИ ПОЕЗДКИ</h2>}
               <div className="space-y-1">
                 {trips.map(trip => (
                   <button
@@ -226,7 +232,12 @@ export default function NomadSplitApp() {
                     className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all ${activeTripId === trip.id ? 'bg-primary/10 text-primary' : 'hover:bg-muted text-muted-foreground'}`}
                   >
                     <div className={`h-2 w-2 rounded-full shrink-0 ${activeTripId === trip.id ? 'bg-primary' : 'bg-muted-foreground/30'}`} />
-                    {isSidebarOpen && <span className="text-sm font-medium truncate">{trip.name}</span>}
+                    {isSidebarOpen && (
+                      <div className="flex flex-1 items-center justify-between min-w-0">
+                        <span className="text-sm font-medium truncate">{trip.name}</span>
+                        {trip.ownerId === currentUser.id && <ShieldCheck className="h-3 w-3 text-primary" />}
+                      </div>
+                    )}
                   </button>
                 ))}
                 <button 
@@ -252,23 +263,11 @@ export default function NomadSplitApp() {
                 </div>
               )}
             </div>
-            {isSidebarOpen && (
-              <div className="flex flex-col gap-1 px-1">
-                <Button variant="ghost" size="sm" className="justify-start text-muted-foreground" onClick={() => {}}>
-                  <Settings className="h-4 w-4 mr-2" /> Настройки
-                </Button>
-                <Button variant="ghost" size="sm" className="justify-start text-destructive" onClick={() => {}}>
-                  <LogOut className="h-4 w-4 mr-2" /> Выйти
-                </Button>
-              </div>
-            )}
           </div>
         </div>
       </aside>
 
-      {/* Main Content */}
       <main className="flex-1 flex flex-col h-full relative overflow-hidden">
-        {/* Header */}
         <header className="h-16 border-b bg-white flex items-center justify-between px-6 shrink-0">
           <div className="flex items-center gap-4">
             <Button variant="ghost" size="icon" className="lg:hidden" onClick={() => setIsSidebarOpen(!isSidebarOpen)}>
@@ -282,19 +281,18 @@ export default function NomadSplitApp() {
           </div>
 
           <div className="flex items-center gap-3">
-             {/* Simulating Share/User Switch */}
             <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 bg-muted rounded-full text-xs font-medium">
               <UserCircle className="h-4 w-4" />
               Переключить:
-              {activeTrip?.participants.map(p => (
-                <button 
-                  key={p.id} 
-                  onClick={() => switchUser(p.id)}
-                  className={`hover:text-primary transition-colors ${currentUser.id === p.id ? 'text-primary font-bold underline' : ''}`}
-                >
-                  {p.name.split(' ')[0]}
-                </button>
-              ))}
+              <select 
+                className="bg-transparent border-none font-bold text-primary focus:ring-0 cursor-pointer"
+                value={currentUser.id}
+                onChange={(e) => switchUser(e.target.value)}
+              >
+                {activeTrip?.participants.map(p => (
+                  <option key={p.id} value={p.id}>{p.id === activeTrip.ownerId ? `${p.name} (Админ)` : p.name}</option>
+                ))}
+              </select>
             </div>
             <Button className="bg-primary hover:bg-primary/90 text-white shadow-lg" onClick={() => {setEditingExpense(undefined); setShowAddExpense(true)}}>
               <Plus className="h-4 w-4 mr-2" /> Добавить расход
@@ -302,7 +300,6 @@ export default function NomadSplitApp() {
           </div>
         </header>
 
-        {/* Content Area */}
         <ScrollArea className="flex-1">
           <div className="max-w-6xl mx-auto p-4 md:p-8">
             {activeTrip ? (
@@ -321,7 +318,7 @@ export default function NomadSplitApp() {
                       >
                         <Users className="h-4 w-4 text-accent group-hover:scale-110 transition-transform" />
                         {activeTrip.participants.length} участников
-                        <Plus className="h-3 w-3 text-muted-foreground" />
+                        {isOwner && <Plus className="h-3 w-3 text-muted-foreground" />}
                       </button>
                     </div>
                   </div>
@@ -345,14 +342,14 @@ export default function NomadSplitApp() {
 
                   <div className="grid grid-cols-1 gap-4">
                     {tripExpenses.length === 0 ? (
-                      <Card className="border-none shadow-sm py-20 text-center">
+                      <Card className="border-none shadow-sm py-20 text-center bg-white/50 backdrop-blur-sm">
                         <CardContent>
                           <div className="mx-auto h-16 w-16 bg-muted rounded-full flex items-center justify-center mb-4">
                             <Receipt className="h-8 w-8 text-muted-foreground" />
                           </div>
-                          <h3 className="text-lg font-semibold mb-2">Расходов пока нет</h3>
+                          <h3 className="text-lg font-semibold mb-2 font-headline">Расходов пока нет</h3>
                           <p className="text-muted-foreground mb-6">Добавьте свой первый расход в путешествии!</p>
-                          <Button onClick={() => setShowAddExpense(true)} className="bg-accent">Добавить расход</Button>
+                          <Button onClick={() => setShowAddExpense(true)} className="bg-accent hover:bg-accent/90">Добавить расход</Button>
                         </CardContent>
                       </Card>
                     ) : (
@@ -387,8 +384,12 @@ export default function NomadSplitApp() {
                               <div>
                                 <div className="text-lg font-bold text-primary">{expense.amount.toFixed(2)} {expense.currency}</div>
                                 <div className="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                                  <button onClick={() => {setEditingExpense(expense); setShowAddExpense(true)}} className="text-xs text-muted-foreground hover:text-accent font-medium">Ред.</button>
-                                  <button onClick={() => handleDeleteExpense(expense.id)} className="text-xs text-muted-foreground hover:text-destructive font-medium">Удалить</button>
+                                  {(isOwner || expense.paidBy === currentUser.id) && (
+                                    <>
+                                      <button onClick={() => {setEditingExpense(expense); setShowAddExpense(true)}} className="text-xs text-muted-foreground hover:text-accent font-medium">Ред.</button>
+                                      <button onClick={() => handleDeleteExpense(expense.id)} className="text-xs text-muted-foreground hover:text-destructive font-medium">Удалить</button>
+                                    </>
+                                  )}
                                 </div>
                               </div>
                             </div>
@@ -412,7 +413,6 @@ export default function NomadSplitApp() {
         </ScrollArea>
       </main>
 
-      {/* Manage Participants Dialog */}
       <Dialog open={showManageParticipants} onOpenChange={setShowManageParticipants}>
         <DialogContent className="max-w-md">
           <DialogHeader>
@@ -422,33 +422,27 @@ export default function NomadSplitApp() {
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-6">
-            <form onSubmit={handleAddParticipant} className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="part-name">Имя участника</Label>
-                <div className="flex gap-2">
-                  <Input 
-                    id="part-name" 
-                    placeholder="Напр. Иван Иванов" 
-                    value={newParticipantName}
-                    onChange={(e) => setNewParticipantName(e.target.value)}
-                    required
-                  />
-                  <Button type="submit" className="bg-accent shrink-0">
-                    <UserPlus className="h-4 w-4 mr-2" /> Добавить
-                  </Button>
+            {isOwner ? (
+              <form onSubmit={handleAddParticipant} className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="part-name">Имя участника</Label>
+                  <div className="flex gap-2">
+                    <Input 
+                      id="part-name" 
+                      placeholder="Напр. Иван Иванов" 
+                      value={newParticipantName}
+                      onChange={(e) => setNewParticipantName(e.target.value)}
+                      required
+                    />
+                    <Button type="submit" className="bg-accent shrink-0">
+                      <UserPlus className="h-4 w-4 mr-2" /> Добавить
+                    </Button>
+                  </div>
                 </div>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="part-email">Email (необязательно)</Label>
-                <Input 
-                  id="part-email" 
-                  type="email" 
-                  placeholder="ivan@example.com"
-                  value={newParticipantEmail}
-                  onChange={(e) => setNewParticipantEmail(e.target.value)}
-                />
-              </div>
-            </form>
+              </form>
+            ) : (
+              <p className="text-sm text-muted-foreground">Только администратор может добавлять участников.</p>
+            )}
 
             <div className="space-y-3">
               <Label>Текущие участники</Label>
@@ -461,11 +455,14 @@ export default function NomadSplitApp() {
                           {p.name[0]}
                         </div>
                         <div className="min-w-0">
-                          <p className="text-sm font-semibold truncate">{p.name} {p.id === currentUser.id ? '(Вы)' : ''}</p>
+                          <p className="text-sm font-semibold truncate">
+                            {p.name} {p.id === currentUser.id ? '(Вы)' : ''}
+                            {p.id === activeTrip.ownerId && <Badge variant="secondary" className="ml-2 scale-75">Админ</Badge>}
+                          </p>
                           <p className="text-xs text-muted-foreground truncate">{p.email}</p>
                         </div>
                       </div>
-                      {p.id !== currentUser.id && (
+                      {isOwner && p.id !== currentUser.id && (
                         <Button 
                           variant="ghost" 
                           size="icon" 
@@ -487,12 +484,12 @@ export default function NomadSplitApp() {
         </DialogContent>
       </Dialog>
 
-      {/* Expense Modal Overlay */}
       {(showAddExpense || editingExpense) && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm animate-in fade-in duration-300">
           <div className="w-full max-w-xl animate-in zoom-in-95 duration-300">
             <ExpenseForm 
               tripId={activeTripId!}
+              tripOwnerId={activeTrip!.ownerId}
               participants={activeTrip!.participants}
               currentUser={currentUser}
               onSave={handleSaveExpense}
@@ -503,7 +500,6 @@ export default function NomadSplitApp() {
         </div>
       )}
 
-      {/* Trip Modal Overlay */}
       {showAddTrip && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm animate-in fade-in duration-300">
           <Card className="w-full max-w-md border-none shadow-2xl bg-white animate-in zoom-in-95 duration-300">
@@ -513,7 +509,7 @@ export default function NomadSplitApp() {
                 <div className="space-y-4">
                   <div className="space-y-2">
                     <Label htmlFor="trip-name">Название поездки</Label>
-                    <Input id="trip-name" name="name" placeholder="Напр. Отпуск в Париже" required />
+                    <Input id="trip-name" name="name" placeholder="Напр. Поездка #1" required />
                   </div>
                   <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-2">
