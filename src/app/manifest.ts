@@ -20,6 +20,7 @@ export default function manifest(): MetadataRoute.Manifest {
         src: 'https://placehold.co/512x512/4F46E5/white?text=NS',
         sizes: '512x512',
         type: 'image/png',
+        purpose: 'any',
       },
     ],
   }
