@@ -8,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Participant, Expense, Receipt } from '@/lib/types';
-import { FileText, Loader2, Sparkles, Upload, ShieldCheck, Calendar as CalendarIcon, Tag, Wallet, User } from 'lucide-react';
+import { FileText, Loader2, Sparkles, Upload, ShieldCheck, Calendar as CalendarIcon, Tag, Wallet, User, Shield } from 'lucide-react';
 import { parseReceipt } from '@/ai/flows/ai-receipt-parser';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
@@ -96,7 +96,7 @@ export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, on
   const selectedPayer = participants.find(p => p.id === paidBy);
 
   return (
-    <Card className="w-full max-w-xl mx-auto border-none shadow-2xl bg-white/95 backdrop-blur-md overflow-hidden rounded-[2.5rem]">
+    <Card className="w-full max-w-xl mx-auto border-none shadow-2xl bg-white overflow-hidden rounded-[2.5rem]">
       <CardHeader className="bg-primary/5 pb-8 pt-8">
         <CardTitle className="flex items-center gap-3 text-2xl font-headline font-bold text-primary">
           <div className="h-12 w-12 rounded-2xl bg-primary flex items-center justify-center text-white shadow-lg shadow-primary/20">
@@ -104,7 +104,7 @@ export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, on
           </div>
           <div>
             <p>{initialData ? 'Редактировать расход' : 'Новый расход'}</p>
-            <p className="text-xs font-medium text-muted-foreground mt-1">Введите детали траты для всей группы</p>
+            <p className="text-xs font-medium text-muted-foreground mt-1">Детали траты для группы</p>
           </div>
           {isParsing && <Loader2 className="animate-spin h-5 w-5 text-primary ml-auto" />}
         </CardTitle>
@@ -116,7 +116,7 @@ export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, on
               <ShieldCheck className="h-5 w-5 text-primary" />
               <AlertTitle className="font-bold text-primary">Режим администратора</AlertTitle>
               <AlertDescription className="text-xs text-primary/80">
-                Вы можете указать любого участника в качестве плательщика и изменить любые детали расхода.
+                Вы можете указать любого участника в качестве плательщика и изменить любые детали.
               </AlertDescription>
             </Alert>
           )}
@@ -153,14 +153,14 @@ export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, on
                   placeholder="0.00"
                 />
                 <Select value={currency} onValueChange={setCurrency} disabled={isReadOnly || isParsing}>
-                  <SelectTrigger className="w-28 h-16 rounded-2xl font-black text-primary border-muted bg-muted/5 hover:bg-white transition-all">
+                  <SelectTrigger className="w-28 h-16 rounded-2xl font-black text-primary border-muted bg-muted/5">
                     <SelectValue placeholder="RUB" />
                   </SelectTrigger>
                   <SelectContent className="rounded-2xl">
-                    <SelectItem value="RUB" className="font-bold rounded-xl">RUB</SelectItem>
-                    <SelectItem value="USD" className="font-bold rounded-xl">USD</SelectItem>
-                    <SelectItem value="EUR" className="font-bold rounded-xl">EUR</SelectItem>
-                    <SelectItem value="THB" className="font-bold rounded-xl">THB</SelectItem>
+                    <SelectItem value="RUB" className="font-bold">RUB</SelectItem>
+                    <SelectItem value="USD" className="font-bold">USD</SelectItem>
+                    <SelectItem value="EUR" className="font-bold">EUR</SelectItem>
+                    <SelectItem value="THB" className="font-bold">THB</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -173,7 +173,7 @@ export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, on
                 <User className="h-3 w-3" /> Кто оплатил?
               </Label>
               <Select value={paidBy} onValueChange={setPaidBy} disabled={isReadOnly || isParsing}>
-                <SelectTrigger className="h-16 rounded-2xl px-5 border-primary/20 bg-primary/5 hover:bg-white transition-all font-bold text-primary flex items-center gap-3">
+                <SelectTrigger className="h-16 rounded-2xl px-5 border-primary/20 bg-primary/5 font-bold text-primary flex items-center gap-3">
                   {selectedPayer ? (
                     <div className="flex items-center gap-3">
                       <div className="h-8 w-8 rounded-full bg-primary flex items-center justify-center text-white text-[10px] font-black shrink-0">
@@ -182,13 +182,13 @@ export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, on
                       <span className="truncate">{selectedPayer.name}</span>
                     </div>
                   ) : (
-                    <SelectValue placeholder="Выберите плательщика" />
+                    <SelectValue placeholder="Кто платил?" />
                   )}
                 </SelectTrigger>
                 <SelectContent className="rounded-[1.5rem] max-h-[300px] border-none shadow-2xl p-2">
                   {participants.map(p => (
-                    <SelectItem key={p.id} value={p.id} className="h-14 rounded-xl cursor-pointer hover:bg-muted mb-1 last:mb-0">
-                      <div className="flex items-center gap-3 py-1">
+                    <SelectItem key={p.id} value={p.id} className="h-14 rounded-xl cursor-pointer mb-1 last:mb-0">
+                      <div className="flex items-center gap-3">
                         <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center text-xs font-black text-primary shrink-0">
                           {p.name[0]}
                         </div>
@@ -197,7 +197,9 @@ export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, on
                             {p.name} {p.id === currentUser.id ? '(Вы)' : ''}
                           </span>
                           {p.id === tripOwnerId && (
-                            <span className="text-[8px] text-primary font-black uppercase tracking-tighter">Админ</span>
+                            <span className="text-[8px] text-primary font-black uppercase tracking-tighter flex items-center gap-1">
+                              <Shield className="h-2 w-2" /> Админ
+                            </span>
                           )}
                         </div>
                       </div>
@@ -223,13 +225,13 @@ export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, on
 
           <div className="space-y-4">
             <Label className="text-xs font-black uppercase tracking-widest text-muted-foreground ml-1 flex items-center gap-2">
-              <Checkbox className="h-3 w-3 invisible" /> На кого разделить?
+               На кого разделить?
             </Label>
             <div className="grid grid-cols-2 gap-3 p-5 bg-muted/30 rounded-[2rem] border-2 border-dashed border-muted">
               {participants.map(p => (
                 <div 
                   key={p.id} 
-                  className={`flex items-center space-x-3 p-3 rounded-2xl border-2 transition-all cursor-pointer group ${splitWith.includes(p.id) ? 'bg-white border-primary shadow-sm' : 'bg-transparent border-transparent opacity-60'}`}
+                  className={`flex items-center space-x-3 p-3 rounded-2xl border-2 transition-all cursor-pointer ${splitWith.includes(p.id) ? 'bg-white border-primary shadow-sm' : 'bg-transparent border-transparent opacity-60'}`}
                   onClick={() => !isReadOnly && !isParsing && toggleParticipant(p.id)}
                 >
                   <Checkbox 
@@ -238,11 +240,10 @@ export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, on
                     onCheckedChange={() => toggleParticipant(p.id)}
                     disabled={isReadOnly || isParsing}
                     className="h-5 w-5 rounded-lg"
-                    onClick={(e) => e.stopPropagation()}
                   />
                   <Label 
                     htmlFor={`p-${p.id}`} 
-                    className="cursor-pointer flex-1 text-sm font-bold truncate group-hover:text-primary transition-colors"
+                    className="cursor-pointer flex-1 text-sm font-bold truncate"
                   >
                     {p.name}
                   </Label>
@@ -252,35 +253,33 @@ export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, on
           </div>
 
           <div className="space-y-3">
-            <Label className="text-xs font-black uppercase tracking-widest text-muted-foreground ml-1">Скан чека (ИИ-распознавание)</Label>
-            <div className="flex items-center gap-4">
-              <Button 
-                type="button" 
-                variant="outline" 
-                onClick={() => document.getElementById('receipt-upload')?.click()}
-                disabled={isReadOnly || isParsing}
-                className="w-full h-28 border-dashed border-2 rounded-3xl flex flex-col gap-3 hover:bg-white hover:border-primary transition-all bg-muted/20"
-              >
-                {receipt ? (
-                  <>
-                    <FileText className="h-10 w-10 text-primary" />
-                    <span className="text-xs truncate max-w-[240px] font-bold text-primary">{receipt.fileName}</span>
-                  </>
-                ) : (
-                  <>
-                    <Upload className="h-10 w-10 text-muted-foreground opacity-50" />
-                    <span className="text-sm font-bold text-muted-foreground">Загрузить и просканировать</span>
-                  </>
-                )}
-              </Button>
-              <input 
-                id="receipt-upload" 
-                type="file" 
-                className="hidden" 
-                accept="image/*,application/pdf" 
-                onChange={handleFileUpload}
-              />
-            </div>
+            <Label className="text-xs font-black uppercase tracking-widest text-muted-foreground ml-1">Чек (ИИ-сканирование)</Label>
+            <Button 
+              type="button" 
+              variant="outline" 
+              onClick={() => document.getElementById('receipt-upload')?.click()}
+              disabled={isReadOnly || isParsing}
+              className="w-full h-28 border-dashed border-2 rounded-3xl flex flex-col gap-3 hover:bg-white hover:border-primary transition-all bg-muted/20"
+            >
+              {receipt ? (
+                <>
+                  <FileText className="h-10 w-10 text-primary" />
+                  <span className="text-xs truncate max-w-[240px] font-bold text-primary">{receipt.fileName}</span>
+                </>
+              ) : (
+                <>
+                  <Upload className="h-10 w-10 text-muted-foreground opacity-50" />
+                  <span className="text-sm font-bold text-muted-foreground">Загрузить и просканировать</span>
+                </>
+              )}
+            </Button>
+            <input 
+              id="receipt-upload" 
+              type="file" 
+              className="hidden" 
+              accept="image/*,application/pdf" 
+              onChange={handleFileUpload}
+            />
           </div>
 
           <div className="flex flex-col xs:flex-row justify-end gap-3 pt-8 border-t">
