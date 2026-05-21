@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
@@ -19,7 +20,8 @@ import {
   User,
   ArrowLeft,
   MapPin,
-  Share2
+  Share2,
+  Download
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -118,6 +120,26 @@ export default function NomadSplitApp() {
   const handleUpdateProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     setShowProfileSettings(false);
+  };
+
+  const handleExportData = () => {
+    const data = {
+      trips,
+      activeTrip: activeTrip || null,
+      expenses: tripExpenses
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `nomadsplit-backup-${new Date().toISOString().split('T')[0]}.json`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    toast({
+      title: "Данные экспортированы",
+      description: "Файл JSON сохранен на ваше устройство.",
+    });
   };
 
   const handleAddTrip = (e: React.FormEvent<HTMLFormElement>) => {
@@ -626,7 +648,7 @@ export default function NomadSplitApp() {
               Ваш профиль
             </DialogTitle>
           </DialogHeader>
-          <form onSubmit={handleUpdateProfile} className="space-y-10 py-4">
+          <form onSubmit={handleUpdateProfile} className="space-y-6 py-4">
             <div className="space-y-4">
               <Label className="text-xs font-black uppercase tracking-[0.2em] text-muted-foreground ml-4">Имя в приложении</Label>
               <Input 
@@ -640,7 +662,21 @@ export default function NomadSplitApp() {
               <Label className="text-xs font-black uppercase tracking-[0.2em] text-muted-foreground ml-4">Email (ID)</Label>
               <Input value={currentUser.email} disabled className="h-16 rounded-[1.5rem] px-8 bg-muted/50 opacity-60 font-medium border-none" />
             </div>
-            <DialogFooter className="gap-4">
+
+            <div className="pt-4 space-y-4">
+               <Label className="text-xs font-black uppercase tracking-[0.2em] text-muted-foreground ml-4">Инструменты</Label>
+               <Button 
+                 type="button" 
+                 variant="outline" 
+                 onClick={handleExportData} 
+                 className="w-full h-14 rounded-2xl flex items-center justify-center gap-2 border-dashed"
+               >
+                 <Download className="h-5 w-5" />
+                 Скачать данные (JSON)
+               </Button>
+            </div>
+
+            <DialogFooter className="gap-4 pt-6">
               <Button type="button" variant="ghost" onClick={() => setShowProfileSettings(false)} className="h-16 rounded-[1.5rem] flex-1 text-lg font-bold">Отмена</Button>
               <Button type="submit" className="bg-primary h-16 rounded-[1.5rem] flex-1 text-lg font-black shadow-xl shadow-primary/20">Сохранить</Button>
             </DialogFooter>
@@ -776,14 +812,15 @@ export default function NomadSplitApp() {
               <AlertTriangle className="h-12 w-12" />
             </div>
             <AlertDialogTitle className="text-3xl font-black mb-2">Удаляем?</AlertDialogTitle>
+            <AlertDialogAction className="sr-only" onClick={handleDeleteTrip}>Да, удалить</AlertDialogAction>
             <AlertDialogDescription className="text-lg leading-relaxed font-bold">
               Поездка <strong>{activeTrip?.name}</strong> будет стерта навсегда.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="flex flex-col gap-4 mt-10">
-            <AlertDialogAction onClick={handleDeleteTrip} className="bg-destructive hover:bg-destructive/90 rounded-[1.5rem] h-16 text-xl font-black w-full">
+            <Button onClick={handleDeleteTrip} className="bg-destructive hover:bg-destructive/90 rounded-[1.5rem] h-16 text-xl font-black w-full">
               Да, удалить
-            </AlertDialogAction>
+            </Button>
             <AlertDialogCancel className="rounded-[1.5rem] h-16 text-xl font-bold w-full border-none bg-muted/50">Отмена</AlertDialogCancel>
           </AlertDialogFooter>
         </AlertDialogContent>
