@@ -3,7 +3,6 @@
 import React, { useState, useEffect } from 'react';
 import { 
   Plus, 
-  Plane, 
   ChevronLeft, 
   ChevronRight,
   Calendar, 
@@ -22,7 +21,8 @@ import {
   Shield,
   User,
   ArrowLeft,
-  MapPin
+  MapPin,
+  Share2
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -53,6 +53,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { useToast } from "@/hooks/use-toast";
 
 const MOCK_CURRENT_USER: Participant = {
   id: 'user-1',
@@ -73,6 +74,7 @@ const INITIAL_TRIP: Trip = {
 };
 
 export default function NomadSplitApp() {
+  const { toast } = useToast();
   const [trips, setTrips] = useState<Trip[]>([]);
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [activeTripId, setActiveTripId] = useState<string | null>(null);
@@ -317,6 +319,30 @@ export default function NomadSplitApp() {
     }
   };
 
+  const handleShare = async () => {
+    if (!activeTrip) return;
+    
+    const shareData = {
+      title: activeTrip.name,
+      text: `Присоединяйся к моей поездке "${activeTrip.name}" в NomadSplit!`,
+      url: window.location.href,
+    };
+
+    try {
+      if (navigator.share) {
+        await navigator.share(shareData);
+      } else {
+        await navigator.clipboard.writeText(window.location.href);
+        toast({
+          title: "Ссылка скопирована",
+          description: "Отправьте её друзьям!",
+        });
+      }
+    } catch (err) {
+      console.error('Ошибка при попытке поделиться:', err);
+    }
+  };
+
   if (!currentUser) return null;
 
   return (
@@ -455,16 +481,26 @@ export default function NomadSplitApp() {
                       <div className="flex-1">
                         <div className="flex items-center gap-3 mb-3">
                           <h2 className="text-3xl font-headline font-black text-foreground">{activeTrip.name}</h2>
-                          {isOwner && (
+                          <div className="flex gap-2">
                             <Button 
                               variant="ghost" 
                               size="icon" 
                               className="h-10 w-10 text-muted-foreground hover:text-primary bg-white shadow-sm border rounded-2xl"
-                              onClick={() => setShowEditTrip(true)}
+                              onClick={handleShare}
                             >
-                              <Settings className="h-5 w-5" />
+                              <Share2 className="h-5 w-5" />
                             </Button>
-                          )}
+                            {isOwner && (
+                              <Button 
+                                variant="ghost" 
+                                size="icon" 
+                                className="h-10 w-10 text-muted-foreground hover:text-primary bg-white shadow-sm border rounded-2xl"
+                                onClick={() => setShowEditTrip(true)}
+                              >
+                                <Settings className="h-5 w-5" />
+                              </Button>
+                            )}
+                          </div>
                         </div>
                         <div className="flex flex-wrap items-center gap-3 text-sm">
                           <div className="flex items-center gap-2 bg-white px-4 py-2 rounded-2xl border shadow-sm font-bold text-muted-foreground">
