@@ -5,6 +5,7 @@ import {
   Plus, 
   Plane, 
   ChevronLeft, 
+  ChevronRight,
   Calendar, 
   Users, 
   Search,
@@ -400,7 +401,7 @@ export default function NomadSplitApp() {
 
       <main className="flex-1 flex flex-col h-full bg-background relative">
         <header className="h-20 bg-white/80 backdrop-blur-lg border-b flex items-center justify-between px-6 shrink-0 z-40 sticky top-0">
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-4 flex-1 min-w-0">
             {activeTripId ? (
               <Button variant="ghost" size="icon" className="h-12 w-12 rounded-2xl bg-muted/50 hover:bg-muted" onClick={() => setActiveTripId(null)}>
                 <ArrowLeft className="h-6 w-6" />
@@ -411,11 +412,13 @@ export default function NomadSplitApp() {
               </Button>
             )}
             
-            <div className="flex flex-col ml-2">
+            <div className="h-8 w-px bg-border mx-2 hidden xs:block" />
+
+            <div className="flex flex-col ml-2 overflow-hidden">
               <span className="text-[9px] font-black text-muted-foreground uppercase tracking-[0.2em] mb-0.5">
                 {activeTripId ? 'Путешествие' : 'Главная'}
               </span>
-              <span className="font-bold text-foreground truncate max-w-[140px] xs:max-w-xs">
+              <span className="font-bold text-foreground truncate">
                 {activeTripId ? (activeTrip?.name || '...') : 'Мои поездки'}
               </span>
             </div>
