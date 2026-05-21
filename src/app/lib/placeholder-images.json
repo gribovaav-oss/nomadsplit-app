@@ -1,0 +1,17 @@
+
+{
+  "placeholderImages": [
+    {
+      "id": "hero-travel",
+      "description": "A group of friends traveling together in a modern city",
+      "imageUrl": "https://picsum.photos/seed/travel/1200/800",
+      "imageHint": "travel friends"
+    },
+    {
+      "id": "receipt-placeholder",
+      "description": "A sample receipt image",
+      "imageUrl": "https://picsum.photos/seed/receipt/400/600",
+      "imageHint": "receipt document"
+    }
+  ]
+}
