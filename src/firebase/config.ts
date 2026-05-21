@@ -1,10 +1,10 @@
 'use client';
 
 export const firebaseConfig = {
-  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || "dummy-key",
-  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || "nomadsplit.firebaseapp.com",
-  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || "nomadsplit",
-  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET || "nomadsplit.appspot.com",
-  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID || "000000000000",
-  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID || "1:000000000000:web:000000000000"
+  apiKey: "AIzaSyCCeDK8rmH73uVXfPZaNknoH8mg2gczZxQ",
+  authDomain: "studio-9950342601-eda62.firebaseapp.com",
+  projectId: "studio-9950342601-eda62",
+  storageBucket: "studio-9950342601-eda62.firebasestorage.app",
+  messagingSenderId: "753773696570",
+  appId: "1:753773696570:web:b962ce4c9dec131564c703" // Используем предоставленный ID, адаптированный под Web
 };
