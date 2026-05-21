@@ -389,11 +389,11 @@ export default function NomadSplitApp() {
 
       <main className="flex-1 flex flex-col h-full bg-background relative">
         <header className="h-20 bg-white/80 backdrop-blur-lg border-b flex items-center justify-between px-6 shrink-0 z-40 sticky top-0">
-          <div className="flex items-center gap-4">
-            <Button variant="ghost" size="icon" className="h-12 w-12 rounded-2xl bg-muted/50 hover:bg-muted" onClick={() => setIsSidebarOpen(true)}>
+          <div className="flex items-center">
+            <Button variant="ghost" size="icon" className="h-12 w-12 rounded-2xl bg-muted/50 hover:bg-muted mr-6" onClick={() => setIsSidebarOpen(true)}>
               <Menu className="h-6 w-6" />
             </Button>
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 ml-4">
               <div className="hidden xs:flex h-10 w-10 rounded-xl bg-primary flex items-center justify-center shadow-lg shadow-primary/20">
                 <Plane className="text-white h-5 w-5" />
               </div>
