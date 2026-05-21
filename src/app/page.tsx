@@ -324,16 +324,7 @@ export default function NomadSplitApp() {
       {/* Боковая панель */}
       <aside className={`bg-white border-r transition-all duration-300 z-[100] fixed inset-y-0 left-0 shadow-2xl ${isSidebarOpen ? 'w-full xs:w-72' : 'w-0 -translate-x-full'}`}>
         <div className="flex flex-col h-full p-6">
-          <div className="flex items-center justify-between mb-8">
-            <div className="flex flex-col gap-1" onClick={() => {setActiveTripId(null); setIsSidebarOpen(false)}}>
-              <div className="flex items-center gap-3">
-                <div className="h-10 w-10 rounded-xl bg-primary flex items-center justify-center shadow-lg shadow-primary/20 cursor-pointer">
-                  <Plane className="text-white h-6 w-6" />
-                </div>
-                <h1 className="text-xl font-headline font-bold text-primary cursor-pointer leading-tight">NomadSplit</h1>
-              </div>
-              <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest ml-13 leading-none">Умный учет расходов</p>
-            </div>
+          <div className="flex items-center justify-end mb-8">
             <Button variant="ghost" size="icon" className="h-12 w-12 rounded-2xl" onClick={() => setIsSidebarOpen(false)}>
               <X className="h-6 w-6" />
             </Button>
@@ -415,9 +406,7 @@ export default function NomadSplitApp() {
               </Button>
             )}
             
-            <div className="h-8 w-px bg-border mx-2 hidden xs:block" />
-
-            <div className="flex flex-col ml-4 overflow-hidden">
+            <div className="flex flex-col ml-2 overflow-hidden">
               <span className="text-[9px] font-black text-muted-foreground uppercase tracking-[0.2em] mb-0.5">
                 {activeTripId ? 'Путешествие' : 'Главная'}
               </span>
