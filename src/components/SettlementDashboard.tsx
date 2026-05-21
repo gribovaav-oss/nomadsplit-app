@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Trip, Expense, Participant } from '@/lib/types';
+import { Trip, Expense } from '@/lib/types';
 import { calculateSettlements } from '@/app/lib/settlement';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';

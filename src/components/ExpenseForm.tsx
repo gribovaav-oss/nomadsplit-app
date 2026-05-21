@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -82,7 +82,6 @@ export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, on
     );
   };
 
-  // Administrator (trip owner) or the person who paid can edit
   const isOwner = currentUser.id === tripOwnerId;
   const isPayer = initialData && initialData.paidBy === currentUser.id;
   const isReadOnly = initialData && !isOwner && !isPayer;
