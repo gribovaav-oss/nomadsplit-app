@@ -15,7 +15,7 @@ interface SettlementDashboardProps {
 export function SettlementDashboard({ trip, expenses }: SettlementDashboardProps) {
   const settlements = calculateSettlements(trip.participants, expenses);
   const totalSpent = expenses.reduce((sum, e) => sum + e.amount, 0);
-  const currency = expenses[0]?.currency || 'USD';
+  const currency = expenses[0]?.currency || 'RUB';
 
   const getUserName = (id: string) => trip.participants.find(p => p.id === id)?.name || 'Неизвестно';
 

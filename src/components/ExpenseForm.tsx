@@ -23,7 +23,7 @@ interface ExpenseFormProps {
 export function ExpenseForm({ tripId, participants, currentUser, onSave, onCancel, initialData }: ExpenseFormProps) {
   const [description, setDescription] = useState(initialData?.description || '');
   const [amount, setAmount] = useState(initialData?.amount?.toString() || '');
-  const [currency, setCurrency] = useState(initialData?.currency || 'USD');
+  const [currency, setCurrency] = useState(initialData?.currency || 'RUB');
   const [paidBy, setPaidBy] = useState(initialData?.paidBy || currentUser.id);
   const [splitWith, setSplitWith] = useState<string[]>(initialData?.splitWith || participants.map(p => p.id));
   const [date, setDate] = useState(initialData?.date || new Date().toISOString().split('T')[0]);
@@ -122,12 +122,12 @@ export function ExpenseForm({ tripId, participants, currentUser, onSave, onCance
                 />
                 <Select value={currency} onValueChange={setCurrency} disabled={isReadOnly || isParsing}>
                   <SelectTrigger className="w-24">
-                    <SelectValue placeholder="USD" />
+                    <SelectValue placeholder="RUB" />
                   </SelectTrigger>
                   <SelectContent>
+                    <SelectItem value="RUB">RUB</SelectItem>
                     <SelectItem value="USD">USD</SelectItem>
                     <SelectItem value="EUR">EUR</SelectItem>
-                    <SelectItem value="RUB">RUB</SelectItem>
                     <SelectItem value="THB">THB</SelectItem>
                   </SelectContent>
                 </Select>

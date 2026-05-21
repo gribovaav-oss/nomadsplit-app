@@ -1,4 +1,3 @@
-
 import { Expense, Participant, Settlement } from '@/lib/types';
 
 export function calculateSettlements(participants: Participant[], expenses: Expense[]): Settlement[] {
@@ -46,7 +45,7 @@ export function calculateSettlements(participants: Participant[], expenses: Expe
       from: debtor.id,
       to: creditor.id,
       amount: settlementAmount,
-      currency: expenses[0]?.currency || 'USD'
+      currency: expenses[0]?.currency || 'RUB'
     });
 
     debtor.balance -= settlementAmount;
