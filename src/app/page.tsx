@@ -18,7 +18,8 @@ import {
   Settings,
   AlertTriangle,
   X,
-  Shield
+  Shield,
+  User
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -78,9 +79,13 @@ export default function NomadSplitApp() {
   const [showEditTrip, setShowEditTrip] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [showManageParticipants, setShowManageParticipants] = useState(false);
+  const [showProfileSettings, setShowProfileSettings] = useState(false);
   const [editingExpense, setEditingExpense] = useState<Expense | undefined>();
   const [currentUser, setCurrentUser] = useState<Participant | null>(null);
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+
+  // Состояния для профиля
+  const [editingUserName, setEditingUserName] = useState('');
 
   // Состояния для формы создания поездки
   const [newTripParticipants, setNewTripParticipants] = useState<Participant[]>([]);
@@ -111,15 +116,39 @@ export default function NomadSplitApp() {
       setCurrentUser(user);
       saveUser(user);
       setTempAdminId(user.id);
+      setEditingUserName(user.name);
     } else {
       setCurrentUser(storedUser);
       setTempAdminId(storedUser.id);
+      setEditingUserName(storedUser.name);
     }
   }, []);
 
   const activeTrip = trips.find(t => t.id === activeTripId);
   const tripExpenses = expenses.filter(e => e.tripId === activeTripId);
   const isOwner = activeTrip && currentUser && activeTrip.ownerId === currentUser.id;
+
+  const handleUpdateProfile = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!currentUser || !editingUserName.trim()) return;
+
+    const newName = editingUserName.trim();
+    const updatedUser = { ...currentUser, name: newName };
+    setCurrentUser(updatedUser);
+    saveUser(updatedUser);
+
+    // Обновляем имя пользователя во всех поездках для консистентности
+    const updatedTrips = trips.map(trip => ({
+      ...trip,
+      participants: trip.participants.map(p => 
+        p.id === currentUser.id ? { ...p, name: newName } : p
+      )
+    }));
+    setTrips(updatedTrips);
+    saveTrips(updatedTrips);
+    
+    setShowProfileSettings(false);
+  };
 
   const handleAddTrip = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -286,6 +315,7 @@ export default function NomadSplitApp() {
     if (participant) {
       setCurrentUser(participant);
       saveUser(participant);
+      setEditingUserName(participant.name);
     }
   };
 
@@ -334,17 +364,26 @@ export default function NomadSplitApp() {
           </div>
 
           <div className="pt-4 border-t">
-            <div className="flex items-center gap-3 px-3 py-2 mb-2 bg-muted/40 rounded-xl">
+            <button 
+              onClick={() => {
+                setEditingUserName(currentUser.name);
+                setShowProfileSettings(true);
+              }}
+              className="w-full flex items-center gap-3 px-3 py-2 mb-2 bg-muted/40 hover:bg-muted/60 transition-colors rounded-xl text-left group"
+            >
               <div className="h-8 w-8 rounded-full bg-accent flex items-center justify-center text-white shrink-0">
                 {currentUser.name[0]}
               </div>
               {isSidebarOpen && (
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-semibold truncate">{currentUser.name}</p>
+                  <p className="text-sm font-semibold truncate flex items-center justify-between">
+                    {currentUser.name}
+                    <Settings className="h-3 w-3 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
+                  </p>
                   <p className="text-xs text-muted-foreground truncate">{currentUser.email}</p>
                 </div>
               )}
-            </div>
+            </button>
           </div>
         </div>
       </aside>
@@ -513,6 +552,39 @@ export default function NomadSplitApp() {
           </div>
         </ScrollArea>
       </main>
+
+      {/* Диалог настроек профиля */}
+      <Dialog open={showProfileSettings} onOpenChange={setShowProfileSettings}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <User className="h-5 w-5 text-primary" />
+              Настройки профиля
+            </DialogTitle>
+            <DialogDescription>Измените данные вашего аккаунта.</DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleUpdateProfile} className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label htmlFor="profile-name">Ваше имя</Label>
+              <Input 
+                id="profile-name" 
+                value={editingUserName} 
+                onChange={(e) => setEditingUserName(e.target.value)} 
+                required 
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="profile-email">Email</Label>
+              <Input id="profile-email" value={currentUser.email} disabled className="bg-muted/50" />
+              <p className="text-[10px] text-muted-foreground">Email нельзя изменить в этой версии.</p>
+            </div>
+            <DialogFooter className="pt-4">
+              <Button type="button" variant="ghost" onClick={() => setShowProfileSettings(false)}>Отмена</Button>
+              <Button type="submit" className="bg-primary">Сохранить</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
 
       {/* Диалог управления участниками */}
       <Dialog open={showManageParticipants} onOpenChange={setShowManageParticipants}>
