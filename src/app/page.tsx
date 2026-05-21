@@ -791,7 +791,7 @@ export default function NomadSplitApp() {
 
       {(showAddExpense || editingExpense) && (
         <div className="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/70 backdrop-blur-xl animate-in fade-in duration-300">
-          <div className="w-full max-w-2xl animate-in slide-in-from-bottom-1/2 duration-500 h-[95vh] sm:h-auto overflow-y-auto no-scrollbar rounded-t-[3.5rem] sm:rounded-[3.5rem] bg-white">
+          <div className="w-full max-w-lg animate-in slide-in-from-bottom-1/2 duration-500 h-[95vh] sm:h-auto overflow-y-auto no-scrollbar rounded-t-[3.5rem] sm:rounded-[3rem] bg-white">
             <ExpenseForm 
               tripId={activeTripId!}
               tripOwnerId={activeTrip?.ownerId || ''}
@@ -807,77 +807,77 @@ export default function NomadSplitApp() {
 
       {showAddTrip && (
         <div className="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/70 backdrop-blur-xl animate-in fade-in duration-300">
-          <Card className="w-full max-w-xl animate-in slide-in-from-bottom-1/2 duration-500 h-[95vh] sm:h-auto overflow-y-auto no-scrollbar rounded-t-[3.5rem] sm:rounded-[3.5rem] bg-white border-none shadow-2xl">
+          <Card className="w-full max-w-md animate-in slide-in-from-bottom-1/2 duration-500 h-[95vh] sm:h-auto overflow-y-auto no-scrollbar rounded-t-[3rem] sm:rounded-[3rem] bg-white border-none shadow-2xl">
             <form onSubmit={handleAddTrip} className="flex flex-col h-full">
-              <div className="p-10 sm:p-12 flex-1">
-                <div className="flex items-center justify-between mb-12">
-                  <h3 className="text-4xl font-headline font-black text-primary">Новая поездка</h3>
-                  <Button variant="ghost" size="icon" className="h-14 w-14 rounded-[1.5rem] bg-muted/50" onClick={() => setShowAddTrip(false)}>
-                    <X className="h-8 w-8" />
+              <div className="p-6 sm:p-8 flex-1">
+                <div className="flex items-center justify-between mb-8">
+                  <h3 className="text-3xl font-headline font-black text-primary">Новая поездка</h3>
+                  <Button variant="ghost" size="icon" className="h-10 w-10 rounded-xl bg-muted/50" onClick={() => setShowAddTrip(false)}>
+                    <X className="h-6 w-6" />
                   </Button>
                 </div>
                 
-                <div className="space-y-12">
-                  <div className="space-y-8">
-                    <div className="space-y-4">
-                      <Label className="text-xs font-black uppercase text-muted-foreground tracking-[0.2em] ml-6">Как назовем?</Label>
-                      <Input name="name" placeholder="Напр. Отпуск на Бали" required className="h-20 rounded-[2rem] text-2xl font-black px-10 shadow-sm border-none bg-muted/20 focus:bg-white" />
+                <div className="space-y-6">
+                  <div className="space-y-4">
+                    <div className="space-y-2">
+                      <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest ml-4">Как назовем?</Label>
+                      <Input name="name" placeholder="Напр. Отпуск на Бали" required className="h-14 rounded-2xl text-lg font-black px-6 shadow-sm border-none bg-muted/20 focus:bg-white" />
                     </div>
-                    <div className="grid grid-cols-2 gap-5">
-                      <div className="space-y-4">
-                        <Label className="text-xs font-black uppercase text-muted-foreground tracking-[0.2em] ml-6">Начало</Label>
-                        <Input name="start" type="date" required className="h-20 rounded-[2rem] px-8 font-black shadow-sm border-none bg-muted/20" />
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest ml-4">Начало</Label>
+                        <Input name="start" type="date" required className="h-14 rounded-2xl px-4 font-black shadow-sm border-none bg-muted/20" />
                       </div>
-                      <div className="space-y-4">
-                        <Label className="text-xs font-black uppercase text-muted-foreground tracking-[0.2em] ml-6">Конец</Label>
-                        <Input name="end" type="date" required className="h-20 rounded-[2rem] px-8 font-black shadow-sm border-none bg-muted/20" />
+                      <div className="space-y-2">
+                        <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest ml-4">Конец</Label>
+                        <Input name="end" type="date" required className="h-14 rounded-2xl px-4 font-black shadow-sm border-none bg-muted/20" />
                       </div>
                     </div>
                   </div>
 
-                  <div className="space-y-8">
-                    <Label className="text-xs font-black uppercase text-muted-foreground tracking-[0.2em] ml-6">Кто едет с вами?</Label>
-                    <div className="flex gap-4">
+                  <div className="space-y-4">
+                    <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest ml-4">Кто едет с вами?</Label>
+                    <div className="flex gap-2">
                       <Input 
                         placeholder="Имя друга" 
                         value={tempPartName}
                         onChange={(e) => setTempPartName(e.target.value)}
                         onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addTempParticipant())}
-                        className="h-20 rounded-[2rem] px-10 text-xl font-bold border-none bg-muted/20"
+                        className="h-14 rounded-2xl px-6 text-lg font-bold border-none bg-muted/20"
                       />
-                      <Button type="button" onClick={addTempParticipant} className="h-20 w-20 rounded-[2rem] shrink-0 bg-accent shadow-2xl shadow-accent/20">
-                        <Plus className="h-10 w-10" />
+                      <Button type="button" onClick={addTempParticipant} className="h-14 w-14 rounded-2xl shrink-0 bg-accent shadow-lg shadow-accent/20">
+                        <Plus className="h-6 w-6" />
                       </Button>
                     </div>
 
-                    <ScrollArea className="max-h-[240px] border-4 border-dashed rounded-[3rem] bg-muted/10 p-4">
-                      <div className="space-y-4">
-                        <div className="flex items-center justify-between p-5 bg-white rounded-[2rem] shadow-sm border-2 border-primary/20">
-                          <div className="flex items-center gap-5">
-                            <div className="h-12 w-12 rounded-full bg-primary text-white text-sm flex items-center justify-center font-black shadow-lg">
+                    <ScrollArea className="max-h-[160px] border-2 border-dashed rounded-[2rem] bg-muted/10 p-2">
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between p-3 bg-white rounded-xl shadow-sm border border-primary/20">
+                          <div className="flex items-center gap-3">
+                            <div className="h-8 w-8 rounded-full bg-primary text-white text-[10px] flex items-center justify-center font-black">
                               {currentUser.name[0]}
                             </div>
-                            <span className="text-lg font-black">{currentUser.name} (Вы)</span>
+                            <span className="text-sm font-black">{currentUser.name} (Вы)</span>
                           </div>
-                          <ShieldCheck className="h-7 w-7 text-primary" />
+                          <ShieldCheck className="h-5 w-5 text-primary" />
                         </div>
 
                         {newTripParticipants.map(p => (
-                          <div key={p.id} className="flex items-center justify-between p-5 bg-white rounded-[2rem] shadow-sm border-2 animate-in slide-in-from-right-4 duration-300">
-                            <div className="flex items-center gap-5">
-                              <div className="h-12 w-12 rounded-full bg-accent text-white text-sm flex items-center justify-center font-black shadow-lg">
+                          <div key={p.id} className="flex items-center justify-between p-3 bg-white rounded-xl shadow-sm border animate-in slide-in-from-right-4 duration-300">
+                            <div className="flex items-center gap-3">
+                              <div className="h-8 w-8 rounded-full bg-accent text-white text-[10px] flex items-center justify-center font-black">
                                 {p.name[0]}
                               </div>
-                              <span className="text-lg font-black">{p.name}</span>
+                              <span className="text-sm font-black">{p.name}</span>
                             </div>
                             <Button 
                               type="button" 
                               variant="ghost" 
                               size="icon" 
-                              className="h-12 w-12 text-muted-foreground hover:text-destructive bg-muted/30 rounded-full"
+                              className="h-8 w-8 text-muted-foreground hover:text-destructive bg-muted/30 rounded-full"
                               onClick={() => removeTempParticipant(p.id)}
                             >
-                              <X className="h-6 w-6" />
+                              <X className="h-4 w-4" />
                             </Button>
                           </div>
                         ))}
@@ -885,21 +885,21 @@ export default function NomadSplitApp() {
                     </ScrollArea>
                   </div>
 
-                  <div className="space-y-6">
-                    <Label className="text-xs font-black uppercase text-muted-foreground tracking-[0.2em] ml-6">Главный администратор</Label>
+                  <div className="space-y-4">
+                    <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest ml-4">Администратор</Label>
                     <RadioGroup 
                       value={tempAdminId} 
                       onValueChange={setTempAdminId}
-                      className="grid grid-cols-1 xs:grid-cols-2 gap-4"
+                      className="grid grid-cols-2 gap-2"
                     >
-                      <div className={`flex items-center space-x-4 p-5 rounded-[2rem] cursor-pointer border-4 transition-all ${tempAdminId === currentUser.id ? 'bg-primary/5 border-primary shadow-inner' : 'bg-white border-muted'}`}>
-                        <RadioGroupItem value={currentUser.id} id={`new-admin-${currentUser.id}`} className="h-6 w-6" />
-                        <Label htmlFor={`new-admin-${currentUser.id}`} className="flex-1 cursor-pointer truncate text-base font-black">{currentUser.name}</Label>
+                      <div className={`flex items-center space-x-2 p-3 rounded-xl cursor-pointer border-2 transition-all ${tempAdminId === currentUser.id ? 'bg-primary/5 border-primary shadow-inner' : 'bg-white border-muted'}`}>
+                        <RadioGroupItem value={currentUser.id} id={`new-admin-${currentUser.id}`} className="h-4 w-4" />
+                        <Label htmlFor={`new-admin-${currentUser.id}`} className="flex-1 cursor-pointer truncate text-xs font-black">{currentUser.name}</Label>
                       </div>
                       {newTripParticipants.map(p => (
-                        <div key={p.id} className={`flex items-center space-x-4 p-5 rounded-[2rem] cursor-pointer border-4 transition-all ${tempAdminId === p.id ? 'bg-primary/5 border-primary shadow-inner' : 'bg-white border-muted'}`}>
-                          <RadioGroupItem value={p.id} id={`new-admin-${p.id}`} className="h-6 w-6" />
-                          <Label htmlFor={`new-admin-${p.id}`} className="flex-1 cursor-pointer truncate text-base font-black">{p.name}</Label>
+                        <div key={p.id} className={`flex items-center space-x-2 p-3 rounded-xl cursor-pointer border-2 transition-all ${tempAdminId === p.id ? 'bg-primary/5 border-primary shadow-inner' : 'bg-white border-muted'}`}>
+                          <RadioGroupItem value={p.id} id={`new-admin-${p.id}`} className="h-4 w-4" />
+                          <Label htmlFor={`new-admin-${p.id}`} className="flex-1 cursor-pointer truncate text-xs font-black">{p.name}</Label>
                         </div>
                       ))}
                     </RadioGroup>
@@ -907,9 +907,9 @@ export default function NomadSplitApp() {
                 </div>
               </div>
 
-              <div className="p-12 bg-muted/30 flex flex-col xs:flex-row justify-end gap-5 sticky bottom-0">
-                <Button type="button" variant="ghost" onClick={() => setShowAddTrip(false)} className="h-20 rounded-[2rem] text-2xl font-bold order-2 xs:order-1 px-12">Отмена</Button>
-                <Button type="submit" className="bg-primary h-20 rounded-[2rem] text-2xl font-black px-20 shadow-2xl shadow-primary/30 order-1 xs:order-2">Создать</Button>
+              <div className="p-6 bg-muted/30 flex justify-end gap-3 sticky bottom-0">
+                <Button type="button" variant="ghost" onClick={() => setShowAddTrip(false)} className="h-14 rounded-2xl text-lg font-bold px-8">Отмена</Button>
+                <Button type="submit" className="bg-primary h-14 rounded-2xl text-lg font-black px-12 shadow-xl shadow-primary/30">Создать</Button>
               </div>
             </form>
           </Card>
