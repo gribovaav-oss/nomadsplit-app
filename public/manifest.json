@@ -1,19 +1,21 @@
+
 {
   "name": "NomadSplit — Учет расходов",
   "short_name": "NomadSplit",
-  "description": "Умный совместный учет расходов в путешествиях",
+  "description": "Умный совместный учет расходов для путешественников",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#F8FAFC",
+  "background_color": "#ffffff",
   "theme_color": "#4F46E5",
   "icons": [
     {
-      "src": "https://picsum.photos/seed/nomad-icon/192/192",
+      "src": "https://picsum.photos/seed/nomad/192/192",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any maskable"
     },
     {
-      "src": "https://picsum.photos/seed/nomad-icon/512/512",
+      "src": "https://picsum.photos/seed/nomad/512/512",
       "sizes": "512x512",
       "type": "image/png"
     }
