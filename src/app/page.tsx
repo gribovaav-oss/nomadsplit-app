@@ -14,7 +14,9 @@ import {
   Settings,
   Menu,
   X,
-  UserCircle
+  UserCircle,
+  UserPlus,
+  Trash2
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -27,6 +29,13 @@ import { getStoredTrips, saveTrips, getStoredExpenses, saveExpenses, getStoredUs
 import { ExpenseForm } from '@/components/ExpenseForm';
 import { SettlementDashboard } from '@/components/SettlementDashboard';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
 
 const MOCK_CURRENT_USER: Participant = {
   id: 'user-1',
@@ -53,9 +62,14 @@ export default function NomadSplitApp() {
   const [activeTripId, setActiveTripId] = useState<string | null>(null);
   const [showAddExpense, setShowAddExpense] = useState(false);
   const [showAddTrip, setShowAddTrip] = useState(false);
+  const [showManageParticipants, setShowManageParticipants] = useState(false);
   const [editingExpense, setEditingExpense] = useState<Expense | undefined>();
   const [currentUser, setCurrentUser] = useState<Participant | null>(null);
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+
+  // New Participant State
+  const [newParticipantName, setNewParticipantName] = useState('');
+  const [newParticipantEmail, setNewParticipantEmail] = useState('');
 
   // Load Initial Data
   useEffect(() => {
@@ -101,6 +115,56 @@ export default function NomadSplitApp() {
     saveTrips(updated);
     setActiveTripId(newTrip.id);
     setShowAddTrip(false);
+  };
+
+  const handleAddParticipant = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!activeTrip || !newParticipantName) return;
+
+    const newParticipant: Participant = {
+      id: Math.random().toString(36).substr(2, 9),
+      name: newParticipantName,
+      email: newParticipantEmail || `${newParticipantName.toLowerCase().replace(/\s+/g, '.')}@example.com`
+    };
+
+    const updatedTrips = trips.map(t => {
+      if (t.id === activeTrip.id) {
+        return {
+          ...t,
+          participants: [...t.participants, newParticipant]
+        };
+      }
+      return t;
+    });
+
+    setTrips(updatedTrips);
+    saveTrips(updatedTrips);
+    setNewParticipantName('');
+    setNewParticipantEmail('');
+  };
+
+  const handleRemoveParticipant = (participantId: string) => {
+    if (!activeTrip || participantId === currentUser?.id) return;
+    
+    // Check if participant has expenses
+    const hasExpenses = expenses.some(e => e.paidBy === participantId || e.splitWith.includes(participantId));
+    if (hasExpenses) {
+      alert("Нельзя удалить участника, у которого есть связанные расходы.");
+      return;
+    }
+
+    const updatedTrips = trips.map(t => {
+      if (t.id === activeTrip.id) {
+        return {
+          ...t,
+          participants: t.participants.filter(p => p.id !== participantId)
+        };
+      }
+      return t;
+    });
+
+    setTrips(updatedTrips);
+    saveTrips(updatedTrips);
   };
 
   const handleSaveExpense = (expenseData: Partial<Expense>) => {
@@ -251,10 +315,14 @@ export default function NomadSplitApp() {
                         <Calendar className="h-4 w-4 text-primary" />
                         {activeTrip.startDate} — {activeTrip.endDate}
                       </div>
-                      <div className="flex items-center gap-1.5 bg-white px-3 py-1 rounded-full border shadow-sm">
-                        <Users className="h-4 w-4 text-accent" />
+                      <button 
+                        onClick={() => setShowManageParticipants(true)}
+                        className="flex items-center gap-1.5 bg-white px-3 py-1 rounded-full border shadow-sm hover:bg-muted transition-colors group"
+                      >
+                        <Users className="h-4 w-4 text-accent group-hover:scale-110 transition-transform" />
                         {activeTrip.participants.length} участников
-                      </div>
+                        <Plus className="h-3 w-3 text-muted-foreground" />
+                      </button>
                     </div>
                   </div>
                   <TabsList className="bg-muted p-1 rounded-xl h-11 w-full md:w-auto">
@@ -311,7 +379,7 @@ export default function NomadSplitApp() {
                                 <div className="flex -space-x-2">
                                   {expense.splitWith.map(pid => (
                                     <div key={pid} className="h-6 w-6 rounded-full border-2 border-white bg-secondary flex items-center justify-center text-[10px] font-bold" title={activeTrip.participants.find(p => p.id === pid)?.name}>
-                                      {activeTrip.participants.find(p => p.id === pid)?.name[0]}
+                                      {activeTrip.participants.find(p => p.id === pid)?.name[0] || '?'}
                                     </div>
                                   ))}
                                 </div>
@@ -343,6 +411,81 @@ export default function NomadSplitApp() {
           </div>
         </ScrollArea>
       </main>
+
+      {/* Manage Participants Dialog */}
+      <Dialog open={showManageParticipants} onOpenChange={setShowManageParticipants}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Users className="h-5 w-5 text-primary" />
+              Участники поездки
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-6">
+            <form onSubmit={handleAddParticipant} className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="part-name">Имя участника</Label>
+                <div className="flex gap-2">
+                  <Input 
+                    id="part-name" 
+                    placeholder="Напр. Иван Иванов" 
+                    value={newParticipantName}
+                    onChange={(e) => setNewParticipantName(e.target.value)}
+                    required
+                  />
+                  <Button type="submit" className="bg-accent shrink-0">
+                    <UserPlus className="h-4 w-4 mr-2" /> Добавить
+                  </Button>
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="part-email">Email (необязательно)</Label>
+                <Input 
+                  id="part-email" 
+                  type="email" 
+                  placeholder="ivan@example.com"
+                  value={newParticipantEmail}
+                  onChange={(e) => setNewParticipantEmail(e.target.value)}
+                />
+              </div>
+            </form>
+
+            <div className="space-y-3">
+              <Label>Текущие участники</Label>
+              <ScrollArea className="h-[200px] pr-4">
+                <div className="space-y-2">
+                  {activeTrip?.participants.map(p => (
+                    <div key={p.id} className="flex items-center justify-between p-3 bg-muted/30 rounded-xl">
+                      <div className="flex items-center gap-3 overflow-hidden">
+                        <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold shrink-0">
+                          {p.name[0]}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold truncate">{p.name} {p.id === currentUser.id ? '(Вы)' : ''}</p>
+                          <p className="text-xs text-muted-foreground truncate">{p.email}</p>
+                        </div>
+                      </div>
+                      {p.id !== currentUser.id && (
+                        <Button 
+                          variant="ghost" 
+                          size="icon" 
+                          className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                          onClick={() => handleRemoveParticipant(p.id)}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </ScrollArea>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button onClick={() => setShowManageParticipants(false)}>Готово</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Expense Modal Overlay */}
       {(showAddExpense || editingExpense) && (
