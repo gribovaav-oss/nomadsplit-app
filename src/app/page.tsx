@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
@@ -21,7 +20,8 @@ import {
   ArrowLeft,
   MapPin,
   Share2,
-  Download
+  Download,
+  Smartphone
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -72,6 +72,7 @@ export default function NomadSplitApp() {
   const [editingExpense, setEditingExpense] = useState<Expense | undefined>();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
 
   const [editingUserName, setEditingUserName] = useState('');
   const [newTripParticipants, setNewTripParticipants] = useState<Participant[]>([]);
@@ -79,6 +80,31 @@ export default function NomadSplitApp() {
   const [tempAdminId, setTempAdminId] = useState<string>('');
   const [newParticipantName, setNewParticipantName] = useState('');
   const [newParticipantEmail, setNewParticipantEmail] = useState('');
+
+  // PWA Install Prompt handling
+  useEffect(() => {
+    const handler = (e: any) => {
+      e.preventDefault();
+      setDeferredPrompt(e);
+    };
+    window.addEventListener('beforeinstallprompt', handler);
+    return () => window.removeEventListener('beforeinstallprompt', handler);
+  }, []);
+
+  const handleInstallApp = async () => {
+    if (!deferredPrompt) {
+      toast({
+        title: "Установка",
+        description: "Нажмите на три точки в браузере и выберите 'Установить приложение'.",
+      });
+      return;
+    }
+    deferredPrompt.prompt();
+    const { outcome } = await deferredPrompt.userChoice;
+    if (outcome === 'accepted') {
+      setDeferredPrompt(null);
+    }
+  };
 
   const tripsQuery = useMemo(() => db ? collection(db, 'trips') : null, [db]);
   const { data: trips = [] } = useCollection<Trip>(tripsQuery);
@@ -385,6 +411,19 @@ export default function NomadSplitApp() {
                   </button>
                 </div>
               </div>
+
+              {deferredPrompt && (
+                <div className="pt-6 border-t">
+                  <Button 
+                    variant="outline" 
+                    onClick={handleInstallApp}
+                    className="w-full h-14 rounded-2xl flex items-center justify-center gap-2 border-dashed border-primary/40 text-primary font-bold"
+                  >
+                    <Smartphone className="h-5 w-5" />
+                    Установить на телефон
+                  </Button>
+                </div>
+              )}
             </div>
           </ScrollArea>
 
@@ -665,15 +704,27 @@ export default function NomadSplitApp() {
 
             <div className="pt-4 space-y-4">
                <Label className="text-xs font-black uppercase tracking-[0.2em] text-muted-foreground ml-4">Инструменты</Label>
-               <Button 
-                 type="button" 
-                 variant="outline" 
-                 onClick={handleExportData} 
-                 className="w-full h-14 rounded-2xl flex items-center justify-center gap-2 border-dashed"
-               >
-                 <Download className="h-5 w-5" />
-                 Скачать данные (JSON)
-               </Button>
+               <div className="grid grid-cols-1 gap-3">
+                 <Button 
+                   type="button" 
+                   variant="outline" 
+                   onClick={handleExportData} 
+                   className="w-full h-14 rounded-2xl flex items-center justify-center gap-2 border-dashed"
+                 >
+                   <Download className="h-5 w-5" />
+                   Скачать данные (JSON)
+                 </Button>
+                 {deferredPrompt && (
+                   <Button 
+                     type="button" 
+                     onClick={handleInstallApp} 
+                     className="w-full h-14 rounded-2xl flex items-center justify-center gap-2 bg-accent shadow-lg shadow-accent/20"
+                   >
+                     <Smartphone className="h-5 w-5" />
+                     Установить как приложение
+                   </Button>
+                 )}
+               </div>
             </div>
 
             <DialogFooter className="gap-4 pt-6">

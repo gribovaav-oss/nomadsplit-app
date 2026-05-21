@@ -4,13 +4,13 @@ import { FirebaseClientProvider } from '@/firebase';
 import { Toaster } from '@/components/ui/toaster';
 
 export const metadata: Metadata = {
-  title: 'NomadSplit — Учет расходов',
+  title: 'Учет расходов',
   description: 'Умный совместный учет расходов для путешественников',
   manifest: '/manifest.json',
   appleWebApp: {
     capable: true,
     statusBarStyle: 'black-translucent',
-    title: 'NomadSplit',
+    title: 'Расходы',
   },
   formatDetection: {
     telephone: false,
