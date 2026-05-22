@@ -55,6 +55,7 @@ import {
   handleSaveExpense, 
   handleDeleteTrip,
   useFirebaseAuth,
+  updateTrip,
 } from '@/firebase';
 import { collection, query, orderBy } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
@@ -68,6 +69,8 @@ export default function NomadSplitApp() {
   const [activeTripId, setActiveTripId] = useState<string | null>(null);
   const [showAddExpense, setShowAddExpense] = useState(false);
   const [showAddTrip, setShowAddTrip] = useState(false);
+  const [showEditTrip, setShowEditTrip] = useState(false);
+  const [tripToEdit, setTripToEdit] = useState<Trip | null>(null);
   const [showProfileSettings, setShowProfileSettings] = useState(false);
   const [editingExpense, setEditingExpense] = useState<Expense | undefined>();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
@@ -77,12 +80,6 @@ export default function NomadSplitApp() {
   const [newTripParticipants, setNewTripParticipants] = useState<Participant[]>([]);
   const [tempParticipantName, setTempParticipantName] = useState('');
   const [selectedOwnerId, setSelectedOwnerId] = useState<string>('');
-
-  // Swipe logic
-  const [swipingTripId, setSwipingTripId] = useState<string | null>(null);
-  const [swipeOffset, setSwipeOffset] = useState(0);
-  const touchStartX = useRef(0);
-  const isSwiping = useRef(false);
 
   const tripsQuery = useMemo(() => db ? collection(db, 'trips') : null, [db]);
   const { data: trips = [] } = useCollection<Trip>(tripsQuery);
@@ -106,12 +103,6 @@ export default function NomadSplitApp() {
     return null;
   }, [authUser]);
 
-  useEffect(() => {
-    if (currentUser && !selectedOwnerId && showAddTrip) {
-      setSelectedOwnerId(currentUser.id);
-    }
-  }, [currentUser, showAddTrip, selectedOwnerId]);
-
   const onSaveExpenseHandler = (expenseData: Partial<Expense>) => {
     if (!activeTripId || !db) return;
     handleSaveExpense(
@@ -132,75 +123,30 @@ export default function NomadSplitApp() {
     handleDeleteTrip(db, tripToDelete, toast, () => {
       if (activeTripId === tripToDelete) setActiveTripId(null);
       setTripToDelete(null);
-      setSwipingTripId(null);
-      setSwipeOffset(0);
+      setShowEditTrip(false);
     });
   };
 
-  const addTempParticipant = () => {
-    if (!tempParticipantName.trim()) return;
-    const newP: Participant = {
-      id: `p_${Math.random().toString(36).substr(2, 9)}`,
-      name: tempParticipantName.trim()
-    };
-    setNewTripParticipants([...newTripParticipants, newP]);
-    setTempParticipantName('');
-  };
-
-  const removeTempParticipant = (id: string) => {
-    setNewTripParticipants(newTripParticipants.filter(p => p.id !== id));
-    if (selectedOwnerId === id) setSelectedOwnerId(currentUser?.id || '');
-  };
-
-  const allPossibleAdmins = useMemo(() => {
-    if (!currentUser) return [];
-    return [currentUser, ...newTripParticipants];
-  }, [currentUser, newTripParticipants]);
-
-  const handleTouchStart = (e: React.TouchEvent, trip: Trip) => {
-    if (trip.ownerId !== currentUser?.id) return;
-    touchStartX.current = e.touches[0].clientX;
-    setSwipingTripId(trip.id);
-    isSwiping.current = false;
-  };
-
-  const handleTouchMove = (e: React.TouchEvent) => {
-    if (!swipingTripId) return;
-    const currentX = e.touches[0].clientX;
-    const diff = currentX - touchStartX.current;
+  const handleEditTripSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!db || !tripToEdit) return;
     
-    if (Math.abs(diff) > 10) {
-      isSwiping.current = true;
-    }
+    const formData = new FormData(e.currentTarget);
+    const name = formData.get('name') as string;
+    const start = formData.get('start') as string;
+    const end = formData.get('end') as string;
 
-    if (diff < 0) {
-      setSwipeOffset(Math.max(diff, -100));
-    } else {
-      setSwipeOffset(0);
-    }
-  };
-
-  const handleTouchEnd = () => {
-    if (swipeOffset < -50) {
-      setSwipeOffset(-80);
-    } else {
-      setSwipeOffset(0);
-      setSwipingTripId(null);
-    }
-  };
-
-  const handleCardClick = (trip: Trip) => {
-    if (isSwiping.current || swipeOffset !== 0) {
-      if (swipeOffset === 0) setSwipingTripId(null);
-      return;
-    }
-    setActiveTripId(trip.id);
-  };
-
-  const goBack = () => {
-    setActiveTripId(null);
-    setSwipingTripId(null);
-    setSwipeOffset(0);
+    updateTrip(db, tripToEdit.id, {
+      name,
+      startDate: start,
+      endDate: end
+    }).then(() => {
+      setShowEditTrip(false);
+      setTripToEdit(null);
+      toast({ title: "Поездка обновлена" });
+    }).catch(() => {
+      toast({ title: "Ошибка обновления", variant: "destructive" });
+    });
   };
 
   if (authLoading) {
@@ -244,7 +190,7 @@ export default function NomadSplitApp() {
           <ScrollArea className="flex-1">
             <div className="space-y-1">
               <button
-                onClick={() => { goBack(); setIsSidebarOpen(false); }}
+                onClick={() => { setActiveTripId(null); setIsSidebarOpen(false); }}
                 className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all ${activeTripId === null ? 'bg-primary text-white shadow-lg shadow-primary/20' : 'hover:bg-muted text-muted-foreground'}`}
               >
                 <MapPin className="h-5 w-5" />
@@ -272,7 +218,7 @@ export default function NomadSplitApp() {
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-bold truncate">{currentUser.name}</p>
-                <p className="text-[10px] text-muted-foreground font-bold">Настройки</p>
+                <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">Настройки</p>
               </div>
               <Settings className="h-4 w-4 text-muted-foreground" />
             </button>
@@ -284,7 +230,7 @@ export default function NomadSplitApp() {
         <header className="h-16 bg-white border-b flex items-center px-4 sticky top-0 safe-top z-40">
           <div className="w-12 flex justify-start">
             {activeTripId ? (
-              <Button variant="ghost" size="icon" className="h-10 w-10 rounded-xl p-0" onClick={goBack}>
+              <Button variant="ghost" size="icon" className="h-10 w-10 rounded-xl p-0" onClick={() => setActiveTripId(null)}>
                 <ArrowLeft className="h-6 w-6" />
               </Button>
             ) : (
@@ -382,60 +328,48 @@ export default function NomadSplitApp() {
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                 {trips.map((trip: Trip) => (
-                  <div key={trip.id} className="relative overflow-hidden rounded-[2.5rem] touch-pan-y">
-                    {trip.ownerId === currentUser.id && (
-                      <div className="absolute inset-y-0 right-0 w-24 flex items-center justify-center bg-destructive text-white z-0">
-                        <Button 
-                          variant="ghost" 
-                          size="icon" 
-                          className="h-full w-full text-white hover:bg-destructive"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setTripToDelete(trip.id);
-                          }}
-                        >
-                          <Trash2 className="h-8 w-8" />
-                        </Button>
-                      </div>
-                    )}
-                    
-                    <Card 
-                      className={cn(
-                        "border-none shadow-xl rounded-[2.5rem] bg-white cursor-pointer group relative overflow-hidden z-10",
-                        swipingTripId === trip.id ? "transition-none" : "transition-transform duration-300"
-                      )}
-                      style={{ 
-                        transform: swipingTripId === trip.id ? `translateX(${swipeOffset}px)` : 'translateX(0px)' 
-                      }}
-                      onTouchStart={(e) => handleTouchStart(e, trip)}
-                      onTouchMove={handleTouchMove}
-                      onTouchEnd={handleTouchEnd}
-                      onClick={() => handleCardClick(trip)}
-                    >
-                      <CardContent className="p-8">
-                        <div className="h-16 w-16 rounded-2xl bg-primary/5 flex items-center justify-center text-primary mb-6 group-hover:bg-primary group-hover:text-white transition-all duration-300">
+                  <Card 
+                    key={trip.id}
+                    className="border-none shadow-xl rounded-[2.5rem] bg-white cursor-pointer group relative overflow-hidden transition-all duration-300 hover:shadow-2xl"
+                    onClick={() => setActiveTripId(trip.id)}
+                  >
+                    <CardContent className="p-8">
+                      <div className="flex justify-between items-start mb-4">
+                        <div className="h-16 w-16 rounded-2xl bg-primary/5 flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-white transition-all duration-300">
                           <MapPin className="h-8 w-8" />
                         </div>
-                        <h3 className="text-2xl font-black text-primary mb-2 truncate">{trip.name}</h3>
-                        <div className="flex items-center gap-2 text-muted-foreground text-xs font-bold">
-                          <Calendar className="h-3.5 w-3.5" />
-                          <span>{trip.startDate} — {trip.endDate}</span>
-                        </div>
-                        <div className="mt-6 flex -space-x-2">
-                          {trip.participants?.slice(0, 4).map((p, i) => (
-                            <div key={i} title={p.name} className="h-8 w-8 rounded-full border-2 border-white bg-primary/20 flex items-center justify-center text-[8px] font-black text-primary">
-                              {p.name ? p.name[0] : '?'}
-                            </div>
-                          ))}
-                          {(trip.participants?.length || 0) > 4 && (
-                            <div className="h-8 w-8 rounded-full border-2 border-white bg-muted flex items-center justify-center text-[8px] font-black text-muted-foreground">
-                              +{(trip.participants?.length || 0) - 4}
-                            </div>
-                          )}
-                        </div>
-                      </CardContent>
-                    </Card>
-                  </div>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="rounded-xl h-10 w-10 text-muted-foreground hover:text-primary hover:bg-primary/5"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setTripToEdit(trip);
+                            setShowEditTrip(true);
+                          }}
+                        >
+                          <Settings className="h-6 w-6" />
+                        </Button>
+                      </div>
+                      <h3 className="text-2xl font-black text-primary mb-2 truncate">{trip.name}</h3>
+                      <div className="flex items-center gap-2 text-muted-foreground text-xs font-bold">
+                        <Calendar className="h-3.5 w-3.5" />
+                        <span>{trip.startDate} — {trip.endDate}</span>
+                      </div>
+                      <div className="mt-6 flex -space-x-2">
+                        {trip.participants?.slice(0, 4).map((p, i) => (
+                          <div key={i} title={p.name} className="h-8 w-8 rounded-full border-2 border-white bg-primary/20 flex items-center justify-center text-[8px] font-black text-primary">
+                            {p.name ? p.name[0] : '?'}
+                          </div>
+                        ))}
+                        {(trip.participants?.length || 0) > 4 && (
+                          <div className="h-8 w-8 rounded-full border-2 border-white bg-muted flex items-center justify-center text-[8px] font-black text-muted-foreground">
+                            +{(trip.participants?.length || 0) - 4}
+                          </div>
+                        )}
+                      </div>
+                    </CardContent>
+                  </Card>
                 ))}
                 <Card 
                   className="border-2 border-dashed border-primary/20 bg-primary/5 rounded-[2.5rem] cursor-pointer flex flex-col items-center justify-center py-16 group hover:bg-primary/[0.08] transition-all" 
@@ -457,24 +391,24 @@ export default function NomadSplitApp() {
           <AlertDialogHeader>
             <AlertDialogTitle className="text-xl font-black text-center">Удалить поездку?</AlertDialogTitle>
             <AlertDialogDescription className="text-muted-foreground font-medium text-center">
-              Это действие необратимо. Все расходы будут удалены.
+              Это действие необратимо. Все расходы будут удалены навсегда.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="gap-2 mt-4 flex-row sm:justify-center">
-            <AlertDialogCancel className="rounded-2xl h-12 flex-1 font-bold bg-muted border-none">Отмена</AlertDialogCancel>
             <AlertDialogAction 
               onClick={confirmDeleteTrip}
-              className="rounded-2xl h-12 flex-1 font-bold bg-destructive text-white"
+              className="rounded-2xl h-12 flex-1 font-bold bg-destructive text-white hover:bg-destructive/90"
             >
-              Удалить
+              Да, уверен
             </AlertDialogAction>
+            <AlertDialogCancel className="rounded-2xl h-12 flex-1 font-bold bg-muted border-none">Отмена</AlertDialogCancel>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
 
       <Dialog open={showProfileSettings} onOpenChange={setShowProfileSettings}>
         <DialogContent className="max-w-sm rounded-[3rem] p-10 border-none">
-          <DialogHeader><DialogTitle className="text-2xl font-black text-primary mb-6 text-center">Настройки</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle className="text-2xl font-black text-primary mb-6 text-center">Профиль</DialogTitle></DialogHeader>
           <div className="space-y-4">
              <Button onClick={() => {
                 const archiveData = { exportDate: new Date().toISOString(), trips: trips };
@@ -482,10 +416,10 @@ export default function NomadSplitApp() {
                 const url = URL.createObjectURL(blob);
                 const link = document.createElement('a');
                 link.href = url;
-                link.download = `backup.json`;
+                link.download = `nomadsplit-backup.json`;
                 link.click();
                 toast({ title: "Архив создан" });
-             }} className="w-full h-14 rounded-2xl bg-accent text-white font-bold"><FileArchive className="h-5 w-5 mr-3" /> Архив</Button>
+             }} className="w-full h-14 rounded-2xl bg-accent text-white font-bold"><FileArchive className="h-5 w-5 mr-3" /> Скачать архив</Button>
              <Button variant="destructive" onClick={() => handleLogout(auth, toast, setShowProfileSettings, setActiveTripId)} className="w-full h-14 rounded-2xl font-bold"><LogOut className="h-5 w-5 mr-3" /> Выйти</Button>
           </div>
         </DialogContent>
@@ -517,17 +451,71 @@ export default function NomadSplitApp() {
                  setNewTripParticipants([]);
               }, setShowAddTrip, setNewTripParticipants, toast);
             }} className="space-y-6">
-              <h3 className="text-2xl font-black text-primary text-center">Новая поездка</h3>
+              <h3 className="text-2xl font-black text-primary text-center">Создать поездку</h3>
               <div className="space-y-4">
-                <Input name="name" placeholder="Куда едем?" required className="h-12 rounded-xl bg-muted/40 border-none font-bold" />
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-bold text-muted-foreground uppercase ml-1">Название</Label>
+                  <Input name="name" placeholder="Например: Отпуск в Таиланде" required className="h-12 rounded-xl bg-muted/40 border-none font-bold" />
+                </div>
                 <div className="grid grid-cols-2 gap-4">
-                  <Input name="start" type="date" required className="h-12 rounded-xl bg-muted/40 border-none font-bold" />
-                  <Input name="end" type="date" required className="h-12 rounded-xl bg-muted/40 border-none font-bold" />
+                  <div className="space-y-1.5">
+                    <Label className="text-xs font-bold text-muted-foreground uppercase ml-1">Начало</Label>
+                    <Input name="start" type="date" required className="h-12 rounded-xl bg-muted/40 border-none font-bold" />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-xs font-bold text-muted-foreground uppercase ml-1">Конец</Label>
+                    <Input name="end" type="date" required className="h-12 rounded-xl bg-muted/40 border-none font-bold" />
+                  </div>
                 </div>
               </div>
               <div className="flex gap-4 pt-4 border-t">
                 <Button type="button" variant="ghost" onClick={() => setShowAddTrip(false)} className="flex-1 h-12 rounded-xl font-bold">Отмена</Button>
-                <Button type="submit" className="flex-1 h-12 rounded-xl bg-primary text-white font-bold">Создать</Button>
+                <Button type="submit" className="flex-1 h-12 rounded-xl bg-primary text-white font-bold shadow-lg shadow-primary/20">Создать</Button>
+              </div>
+            </form>
+          </Card>
+        </div>
+      )}
+
+      {showEditTrip && tripToEdit && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto">
+          <Card className="w-full max-w-md bg-white rounded-[3rem] p-8 border-none shadow-2xl">
+            <form onSubmit={handleEditTripSubmit} className="space-y-6">
+              <div className="flex justify-between items-center">
+                <h3 className="text-2xl font-black text-primary">Настройки поездки</h3>
+                <Button variant="ghost" size="icon" className="rounded-full" onClick={() => setShowEditTrip(false)}><X className="h-5 w-5" /></Button>
+              </div>
+              <div className="space-y-4">
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-bold text-muted-foreground uppercase ml-1">Название</Label>
+                  <Input name="name" defaultValue={tripToEdit.name} required className="h-12 rounded-xl bg-muted/40 border-none font-bold" />
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-1.5">
+                    <Label className="text-xs font-bold text-muted-foreground uppercase ml-1">Начало</Label>
+                    <Input name="start" type="date" defaultValue={tripToEdit.startDate} required className="h-12 rounded-xl bg-muted/40 border-none font-bold" />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-xs font-bold text-muted-foreground uppercase ml-1">Конец</Label>
+                    <Input name="end" type="date" defaultValue={tripToEdit.endDate} required className="h-12 rounded-xl bg-muted/40 border-none font-bold" />
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-3 pt-6 border-t">
+                <Button type="submit" className="w-full h-12 rounded-xl bg-primary text-white font-bold shadow-lg shadow-primary/20">Сохранить изменения</Button>
+                
+                {tripToEdit.ownerId === currentUser.id && (
+                  <Button 
+                    type="button" 
+                    variant="ghost" 
+                    className="w-full h-12 rounded-xl text-destructive hover:bg-destructive/5 font-bold"
+                    onClick={() => setTripToDelete(tripToEdit.id)}
+                  >
+                    <Trash2 className="h-4 w-4 mr-2" />
+                    Удалить поездку
+                  </Button>
+                )}
               </div>
             </form>
           </Card>

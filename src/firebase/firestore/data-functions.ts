@@ -108,7 +108,7 @@ export const handleDeleteTrip = (
   
   deleteDoc(tripRef)
     .then(() => {
-      toast({ title: "Удалено" });
+      toast({ title: "Поездка удалена" });
       onSuccess();
     })
     .catch((err) => {
@@ -149,7 +149,7 @@ export const handleSaveExpense = (
   const cleanData = cleanForFirestore(finalExpense);
 
   setDoc(expenseRef, cleanData, { merge: true }).then(() => {
-    toast({ title: "Сохранено" });
+    toast({ title: "Расход сохранен" });
     onSuccess();
   }).catch((err) => {
     errorEmitter.emit('permission-error', new FirestorePermissionError({
