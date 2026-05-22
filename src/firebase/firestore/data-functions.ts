@@ -1,6 +1,6 @@
 'use client';
 
-import { doc, setDoc, updateDoc, collection, serverTimestamp } from 'firebase/firestore';
+import { doc, setDoc, updateDoc } from 'firebase/firestore';
 import { Trip, Expense } from '@/lib/types';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
@@ -9,12 +9,11 @@ export const updateTrip = async (db: any, tripId: string, data: Partial<Trip>) =
   if (!db || !tripId) return;
   const tripRef = doc(db, 'trips', tripId);
   updateDoc(tripRef, data).catch(async (err) => {
-    const permissionError = new FirestorePermissionError({
+    errorEmitter.emit('permission-error', new FirestorePermissionError({
       path: tripRef.path,
       operation: 'update',
       requestResourceData: data,
-    });
-    errorEmitter.emit('permission-error', permissionError);
+    }));
   });
 };
 
@@ -41,7 +40,7 @@ export const handleAddTrip = async (
     return;
   }
 
-  const tripId = `trip_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`;
+  const tripId = `trip_${Date.now()}`;
   const newTrip: Trip = {
     id: tripId,
     name,
@@ -59,12 +58,11 @@ export const handleAddTrip = async (
     setNewTripParticipants([]);
     toast({ title: "Поездка создана!" });
   }).catch(async (err) => {
-    const permissionError = new FirestorePermissionError({
+    errorEmitter.emit('permission-error', new FirestorePermissionError({
       path: tripRef.path,
       operation: 'create',
       requestResourceData: newTrip,
-    });
-    errorEmitter.emit('permission-error', permissionError);
+    }));
     toast({ title: "Ошибка создания", description: err.message, variant: "destructive" });
   });
 };
@@ -79,7 +77,7 @@ export const handleSaveExpense = async (
 ) => {
   if (!db || !activeTripId) return;
 
-  const expenseId = editingExpenseId || `exp_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`;
+  const expenseId = editingExpenseId || `exp_${Date.now()}`;
   const finalExpense = {
     ...expenseData,
     id: expenseId,
@@ -93,12 +91,11 @@ export const handleSaveExpense = async (
     toast({ title: editingExpenseId ? "Обновлено" : "Расход добавлен" });
     onSuccess();
   }).catch(async (err) => {
-    const permissionError = new FirestorePermissionError({
+    errorEmitter.emit('permission-error', new FirestorePermissionError({
       path: expenseRef.path,
       operation: 'write',
       requestResourceData: finalExpense,
-    });
-    errorEmitter.emit('permission-error', permissionError);
+    }));
     toast({ title: "Ошибка сохранения", description: err.message, variant: "destructive" });
   });
 };

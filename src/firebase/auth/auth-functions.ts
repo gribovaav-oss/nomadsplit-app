@@ -26,28 +26,21 @@ export async function signInWithGoogle(auth: Auth) {
     const currentDomain = typeof window !== 'undefined' ? window.location.hostname : 'этот домен';
 
     if (error.code === 'auth/unauthorized-domain') {
-      throw new Error(`Домен ${currentDomain} не авторизован. Скопируйте именно его и добавьте в консоль Firebase (Authentication > Settings > Authorized Domains).`);
+      throw new Error(`Домен ${currentDomain} не авторизован в консоли Firebase (Authentication > Settings > Authorized Domains).`);
     }
     
     if (error.code === 'auth/popup-blocked') {
-      throw new Error('Всплывающее окно заблокировано. Пожалуйста, разрешите всплывающие окна для этого сайта.');
+      throw new Error('Всплывающее окно заблокировано браузером.');
     }
 
     if (error.code === 'auth/cancelled-popup-request') {
       return null;
     }
-
-    if (error.code === 'auth/operation-not-allowed') {
-      throw new Error('Метод входа через Google не включен в консоли Firebase (Authentication > Sign-in method).');
-    }
     
-    throw new Error(error.message || 'Произошла ошибка при входе.');
+    throw new Error(error.message || 'Ошибка авторизации.');
   }
 }
 
-/**
- * Выход из системы
- */
 export async function logout(auth: Auth) {
   try {
     await signOut(auth);
@@ -80,7 +73,7 @@ export const handleLogout = async (auth: Auth, toast: any, setShowProfileSetting
     await logout(auth);
     if (setShowProfileSettings) setShowProfileSettings(false);
     if (setActiveTripId) setActiveTripId(null);
-    toast({ title: "Вы вышли из аккаунта" });
+    toast({ title: "Вы вышли из системы" });
   } catch (error) {
     toast({ title: "Ошибка выхода", variant: "destructive" });
   }
