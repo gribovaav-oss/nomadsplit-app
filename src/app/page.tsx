@@ -16,7 +16,9 @@ import {
   Download,
   Smartphone,
   FileArchive,
-  Receipt as ReceiptIcon
+  Receipt as ReceiptIcon,
+  LogIn,
+  LogOut
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -36,13 +38,14 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
-import { useFirestore, useCollection, useUser } from '@/firebase';
+import { useFirestore, useCollection, useUser, useAuth, signInWithGoogle, logout } from '@/firebase';
 import { collection, doc, setDoc, query, orderBy } from 'firebase/firestore';
 
 export default function NomadSplitApp() {
   const { toast } = useToast();
   const db = useFirestore();
-  const { user: authUser } = useUser();
+  const auth = useAuth();
+  const { user: authUser, loading: authLoading } = useUser();
   
   const [activeTripId, setActiveTripId] = useState<string | null>(null);
   const [showAddExpense, setShowAddExpense] = useState(false);
@@ -97,8 +100,28 @@ export default function NomadSplitApp() {
     if (authUser) {
       return { id: authUser.uid, name: authUser.displayName || 'Пользователь', email: authUser.email || '' };
     }
-    return { id: 'temp-user', name: 'Гость', email: 'guest@example.com' };
+    return null;
   }, [authUser]);
+
+  const handleLogin = async () => {
+    try {
+      await signInWithGoogle(auth);
+      toast({ title: "Добро пожаловать!" });
+    } catch (error) {
+      toast({ title: "Ошибка входа", variant: "destructive" });
+    }
+  };
+
+  const handleLogout = async () => {
+    try {
+      await logout(auth);
+      setShowProfileSettings(false);
+      setActiveTripId(null);
+      toast({ title: "Вы вышли из аккаунта" });
+    } catch (error) {
+      toast({ title: "Ошибка выхода", variant: "destructive" });
+    }
+  };
 
   const handleExportData = () => {
     const data = {
@@ -120,7 +143,7 @@ export default function NomadSplitApp() {
 
   const handleAddTrip = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!db) return;
+    if (!db || !currentUser) return;
     const formData = new FormData(e.currentTarget);
     const tripId = Math.random().toString(36).substr(2, 9);
     const newTrip: Trip = {
@@ -160,6 +183,42 @@ export default function NomadSplitApp() {
       toast({ title: "Ошибка сохранения", variant: "destructive" });
     }
   };
+
+  if (authLoading) {
+    return (
+      <div className="h-screen w-full flex items-center justify-center bg-background">
+        <div className="flex flex-col items-center gap-4">
+          <div className="h-12 w-12 bg-primary rounded-2xl animate-pulse" />
+          <p className="text-sm font-bold text-muted-foreground animate-pulse">Загрузка...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!currentUser) {
+    return (
+      <div className="h-screen w-full flex flex-col items-center justify-center bg-background p-6">
+        <div className="w-full max-w-sm space-y-8 text-center">
+          <div className="space-y-2">
+            <div className="h-20 w-20 bg-primary rounded-[2rem] flex items-center justify-center text-white font-black text-3xl mx-auto shadow-2xl shadow-primary/30">NS</div>
+            <h1 className="text-4xl font-black tracking-tight text-foreground">NomadSplit</h1>
+            <p className="text-muted-foreground font-medium">Умный учет совместных расходов для ваших путешествий</p>
+          </div>
+          <Card className="border-none shadow-xl rounded-[2.5rem] p-8 bg-white">
+            <Button 
+              onClick={handleLogin}
+              className="w-full h-16 rounded-2xl bg-primary hover:bg-primary/90 text-white font-black text-lg shadow-xl shadow-primary/20 flex items-center justify-center gap-3"
+            >
+              <LogIn className="h-6 w-6" /> Войти через Google
+            </Button>
+            <p className="mt-6 text-[10px] text-muted-foreground uppercase font-bold tracking-widest leading-relaxed">
+              Авторизуйтесь, чтобы синхронизировать данные между устройствами
+            </p>
+          </Card>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex h-screen overflow-hidden bg-background">
@@ -407,12 +466,19 @@ export default function NomadSplitApp() {
           </DialogHeader>
           <div className="space-y-6 py-4">
              <div className="pt-4 space-y-3">
-               <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Архив проекта</p>
+               <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Данные</p>
                <Button onClick={handleExportData} className="w-full h-12 rounded-xl bg-accent hover:bg-accent/90 flex items-center justify-center gap-2 font-bold text-white shadow-lg shadow-accent/20">
                  <FileArchive className="h-4 w-4" /> Скачать JSON архив
                </Button>
                <Button onClick={handleInstallApp} className="w-full h-12 rounded-xl bg-primary hover:bg-primary/90 flex items-center justify-center gap-2 font-bold text-white shadow-lg shadow-primary/20">
                  <Smartphone className="h-4 w-4" /> Установить NomadSplit
+               </Button>
+               <Button 
+                variant="destructive"
+                onClick={handleLogout} 
+                className="w-full h-12 rounded-xl flex items-center justify-center gap-2 font-bold shadow-lg shadow-destructive/20"
+               >
+                 <LogOut className="h-4 w-4" /> Выйти
                </Button>
              </div>
           </div>

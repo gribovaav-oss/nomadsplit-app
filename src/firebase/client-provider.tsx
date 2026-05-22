@@ -4,9 +4,6 @@ import React, { ReactNode, useMemo, useEffect, useState } from 'react';
 import { initializeApp, getApps, FirebaseApp } from 'firebase/app';
 import { 
   getFirestore,
-  initializeFirestore, 
-  persistentLocalCache, 
-  persistentMultipleTabManager,
 } from 'firebase/firestore';
 import { getAuth } from 'firebase/auth';
 import { FirebaseProvider } from './provider';
@@ -23,20 +20,10 @@ export const FirebaseClientProvider: React.FC<{ children: ReactNode }> = ({ chil
       app = getApps()[0];
     }
 
-    let db;
-    try {
-      // Пытаемся инициализировать Firestore с расширенными оффлайн-настройками для Android
-      db = initializeFirestore(app, {
-        localCache: persistentLocalCache({
-          tabManager: persistentMultipleTabManager()
-        })
-      });
-    } catch (e: any) {
-      // Если Firestore уже инициализирован (например, при HMR), используем существующий экземпляр
-      db = getFirestore(app);
-    }
-    
+    // Используем простой getFirestore для предотвращения конфликтов initializeFirestore
+    const db = getFirestore(app);
     const auth = getAuth(app);
+    
     return { app, db, auth };
   }, []);
 
