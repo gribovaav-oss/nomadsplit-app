@@ -1,7 +1,8 @@
+
 'use client';
 
 import { doc, setDoc, updateDoc, deleteDoc, serverTimestamp } from 'firebase/firestore';
-import { Trip, Expense } from '@/lib/types';
+import { Trip, Expense, Participant } from '@/lib/types';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 
@@ -21,7 +22,7 @@ export const handleAddTrip = async (
   e: React.FormEvent<HTMLFormElement>, 
   db: any, 
   currentUser: any, 
-  newTripParticipants: any, 
+  additionalParticipants: Participant[], 
   setActiveTripId: (id: string) => void, 
   setShowAddTrip: (show: boolean) => void, 
   setNewTripParticipants: (participants: any) => void, 
@@ -41,12 +42,16 @@ export const handleAddTrip = async (
   }
 
   const tripId = `trip_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`;
+  
+  // Combine currentUser with additional participants
+  const participantsList = [currentUser, ...additionalParticipants];
+
   const newTrip: Trip = {
     id: tripId,
     name,
     startDate: start,
     endDate: end,
-    participants: [currentUser, ...newTripParticipants],
+    participants: participantsList,
     ownerId: currentUser.id,
     currency: 'RUB'
   };
@@ -79,7 +84,6 @@ export const handleSaveExpense = async (
 
   const expenseId = editingExpenseId || `exp_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`;
   
-  // Убеждаемся, что все поля на месте
   const finalExpense = {
     id: expenseId,
     tripId: activeTripId,
@@ -127,3 +131,4 @@ export const handleDeleteExpense = async (
     }));
   });
 };
+
