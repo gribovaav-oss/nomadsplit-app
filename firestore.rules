@@ -2,7 +2,6 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     
-    // Проверка, является ли пользователь владельцем или участником поездки
     function isTripMember(tripData) {
       return request.auth != null && (
         tripData.ownerId == request.auth.uid || 
@@ -11,17 +10,11 @@ service cloud.firestore {
     }
 
     match /trips/{tripId} {
-      // Создавать может любой авторизованный
       allow create: if request.auth != null;
-      
-      // Читать и обновлять (включая добавление участников) могут все члены группы
       allow read, update: if request.auth != null && isTripMember(resource.data);
-      
-      // Удалять может ТОЛЬКО владелец (администратор)
       allow delete: if request.auth != null && resource.data.ownerId == request.auth.uid;
       
       match /expenses/{expenseId} {
-        // Участники имеют полный доступ к расходам своей поездки
         allow read, write: if request.auth != null && isTripMember(get(/databases/$(database)/documents/trips/$(tripId)).data);
       }
     }

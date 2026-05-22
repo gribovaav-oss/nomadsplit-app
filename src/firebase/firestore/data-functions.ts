@@ -5,10 +5,6 @@ import { Trip, Expense, Participant } from '@/lib/types';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 
-/**
- * Очистка объекта для корректного сохранения в Firestore.
- * Удаляет undefined и гарантирует правильные типы данных.
- */
 const cleanForFirestore = (obj: any) => {
   if (obj === null || typeof obj !== 'object') return obj;
   
@@ -16,7 +12,10 @@ const cleanForFirestore = (obj: any) => {
   
   Object.keys(obj).forEach(key => {
     const value = obj[key];
-    if (value === undefined) return;
+    if (value === undefined) {
+      clean[key] = null;
+      return;
+    }
     
     if (key === 'amount') {
       clean[key] = Number(value) || 0;
@@ -94,7 +93,7 @@ export const handleAddTrip = async (
       operation: 'create',
       requestResourceData: cleanData,
     }));
-    toast({ title: "Ошибка создания", variant: "destructive" });
+    toast({ title: "Ошибка доступа", variant: "destructive" });
   });
 };
 
@@ -109,7 +108,7 @@ export const handleDeleteTrip = (
   
   deleteDoc(tripRef)
     .then(() => {
-      toast({ title: "Поездка удалена" });
+      toast({ title: "Удалено" });
       onSuccess();
     })
     .catch((err) => {
@@ -146,16 +145,11 @@ export const handleSaveExpense = (
     receipt: expenseData.receipt || null
   };
 
-  if (!finalExpense.paidBy) {
-    toast({ title: "Выберите плательщика", variant: "destructive" });
-    return;
-  }
-
   const expenseRef = doc(db, 'trips', activeTripId, 'expenses', expenseId);
   const cleanData = cleanForFirestore(finalExpense);
 
   setDoc(expenseRef, cleanData, { merge: true }).then(() => {
-    toast({ title: editingExpenseId ? "Сохранено" : "Добавлено" });
+    toast({ title: "Сохранено" });
     onSuccess();
   }).catch((err) => {
     errorEmitter.emit('permission-error', new FirestorePermissionError({
@@ -163,6 +157,6 @@ export const handleSaveExpense = (
       operation: 'write',
       requestResourceData: cleanData,
     }));
-    toast({ title: "Ошибка соединения", description: "Убедитесь, что вы участник поездки", variant: "destructive" });
+    toast({ title: "Ошибка", description: "Нет прав для записи расхода", variant: "destructive" });
   });
 };
