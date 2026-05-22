@@ -43,7 +43,7 @@ export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, on
 
   // Update SplitWith if participants change and splitWith is full
   useEffect(() => {
-    if (!initialData && splitWith.length < participants.length) {
+    if (!initialData && participants.length > 0 && splitWith.length === 0) {
       setSplitWith(participants.map(p => p.id));
     }
   }, [participants, initialData, splitWith.length]);
