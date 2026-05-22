@@ -4,23 +4,27 @@ import {
   GoogleAuthProvider, 
   signInWithPopup, 
   signOut, 
+  setPersistence,
+  browserLocalPersistence,
   type Auth 
 } from 'firebase/auth';
 
 /**
- * Вход через Google с расширенной диагностикой
+ * Вход через Google с настройкой сохранения сессии для предотвращения ошибок состояния
  */
 export async function signInWithGoogle(auth: Auth) {
-  const provider = new GoogleAuthProvider();
-  provider.setCustomParameters({
-    prompt: 'select_account'
-  });
-  
   try {
+    // Устанавливаем сохранение в local storage, чтобы избежать проблем с сессией в некоторых браузерах
+    await setPersistence(auth, browserLocalPersistence);
+    
+    const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({
+      prompt: 'select_account'
+    });
+    
     const result = await signInWithPopup(auth, provider);
     return result.user;
   } catch (error: any) {
-    // Если пользователь сам закрыл окно, просто возвращаем null без ошибки
     if (error.code === 'auth/popup-closed-by-user') {
       return null;
     }
@@ -30,14 +34,14 @@ export async function signInWithGoogle(auth: Auth) {
     const currentDomain = typeof window !== 'undefined' ? window.location.hostname : 'этот домен';
 
     if (error.code === 'auth/unauthorized-domain') {
-      throw new Error(`Домен ${currentDomain} не авторизован в консоли Firebase (Authentication > Settings > Authorized Domains).`);
+      throw new Error(`Домен ${currentDomain} не авторизован в консоли Firebase.`);
     }
     
     if (error.code === 'auth/popup-blocked') {
-      throw new Error('Всплывающее окно заблокировано браузером. Пожалуйста, разрешите всплывающие окна для этого сайта.');
+      throw new Error('Всплывающее окно заблокировано. Пожалуйста, разрешите всплывающие окна.');
     }
 
-    throw new Error(error.message || 'Ошибка авторизации.');
+    throw new Error('Ошибка авторизации. Попробуйте обновить страницу или использовать другой браузер.');
   }
 }
 
