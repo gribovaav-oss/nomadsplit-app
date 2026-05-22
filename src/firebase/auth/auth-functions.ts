@@ -8,7 +8,7 @@ import {
 } from 'firebase/auth';
 
 /**
- * Вход через Google
+ * Вход через Google с расширенной обработкой ошибок для доменов
  */
 export async function signInWithGoogle(auth: Auth) {
   const provider = new GoogleAuthProvider();
@@ -20,14 +20,18 @@ export async function signInWithGoogle(auth: Auth) {
     const result = await signInWithPopup(auth, provider);
     return result.user;
   } catch (error: any) {
-    console.error("Ошибка при входе через Google:", error);
+    console.error("Firebase Auth Error:", error.code, error.message);
     
     if (error.code === 'auth/unauthorized-domain') {
-      throw new Error('Этот домен не разрешен для авторизации. Пожалуйста, добавьте текущий URL в Firebase Console > Authentication > Settings > Authorized Domains.');
+      throw new Error('Домен не авторизован в Firebase Console. Пожалуйста, убедитесь, что текущий URL добавлен в раздел Authentication > Settings > Authorized Domains.');
     }
     
     if (error.code === 'auth/popup-blocked') {
-      throw new Error('Всплывающее окно заблокировано. Пожалуйста, разрешите всплывающие окна для этого сайта.');
+      throw new Error('Всплывающее окно заблокировано. Пожалуйста, разрешите всплывающие окна в браузере.');
+    }
+
+    if (error.code === 'auth/cancelled-popup-request') {
+      return null; // Пользователь просто закрыл окно
     }
     
     throw error;
@@ -35,28 +39,30 @@ export async function signInWithGoogle(auth: Auth) {
 }
 
 /**
- * Выход из аккаунта
+ * Выход из системы
  */
 export async function logout(auth: Auth) {
   try {
     await signOut(auth);
   } catch (error) {
-    console.error("Ошибка при выходе:", error);
+    console.error("Logout Error:", error);
     throw error;
   }
 }
 
 export const handleLogin = async (auth: Auth, toast: any) => {
   try {
-    await signInWithGoogle(auth);
-    toast({ 
-      title: "Успешный вход", 
-      description: "Добро пожаловать в NomadSplit!" 
-    });
+    const user = await signInWithGoogle(auth);
+    if (user) {
+      toast({ 
+        title: "Успешный вход", 
+        description: `Добро пожаловать, ${user.displayName}!` 
+      });
+    }
   } catch (error: any) {
     toast({ 
       title: "Ошибка входа", 
-      description: error.message || "Не удалось войти через Google",
+      description: error.message,
       variant: "destructive" 
     });
   }

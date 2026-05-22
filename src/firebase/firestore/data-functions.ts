@@ -1,13 +1,21 @@
-
 'use client';
 
-import { doc, setDoc, updateDoc } from 'firebase/firestore';
+import { doc, setDoc, updateDoc, collection } from 'firebase/firestore';
 import { Trip, Expense } from '@/lib/types';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
 
 export const updateTrip = async (db: any, tripId: string, data: Partial<Trip>) => {
   if (!db || !tripId) return;
   const tripRef = doc(db, 'trips', tripId);
-  await updateDoc(tripRef, data);
+  updateDoc(tripRef, data).catch(async (err) => {
+    const permissionError = new FirestorePermissionError({
+      path: tripRef.path,
+      operation: 'update',
+      requestResourceData: data,
+    });
+    errorEmitter.emit('permission-error', permissionError);
+  });
 };
 
 export const handleAddTrip = async (
@@ -33,7 +41,8 @@ export const handleAddTrip = async (
     return;
   }
 
-  const tripId = Date.now().toString(36) + Math.random().toString(36).substr(2, 5);
+  // Используем временную метку для стабильного ID на клиенте
+  const tripId = `trip_${Date.now()}`;
   const newTrip: Trip = {
     id: tripId,
     name,
@@ -44,16 +53,21 @@ export const handleAddTrip = async (
     currency: 'RUB'
   };
 
-  try {
-    await setDoc(doc(db, 'trips', tripId), newTrip);
+  const tripRef = doc(db, 'trips', tripId);
+  setDoc(tripRef, newTrip).then(() => {
     setActiveTripId(tripId);
     setShowAddTrip(false);
     setNewTripParticipants([]);
     toast({ title: "Поездка создана!" });
-  } catch (err) {
-    console.error(err);
+  }).catch(async (err) => {
+    const permissionError = new FirestorePermissionError({
+      path: tripRef.path,
+      operation: 'create',
+      requestResourceData: newTrip,
+    });
+    errorEmitter.emit('permission-error', permissionError);
     toast({ title: "Ошибка создания", variant: "destructive" });
-  }
+  });
 };
 
 export const handleSaveExpense = async (
@@ -66,22 +80,26 @@ export const handleSaveExpense = async (
 ) => {
   if (!db || !activeTripId) return;
 
-  try {
-    const expenseId = editingExpenseId || (Date.now().toString(36) + Math.random().toString(36).substr(2, 5));
-    const finalExpense = {
-      ...expenseData,
-      id: expenseId,
-      tripId: activeTripId,
-      createdAt: expenseData.createdAt || new Date().toISOString()
-    };
+  const expenseId = editingExpenseId || `exp_${Date.now()}`;
+  const finalExpense = {
+    ...expenseData,
+    id: expenseId,
+    tripId: activeTripId,
+    createdAt: expenseData.createdAt || new Date().toISOString()
+  };
 
-    const expenseRef = doc(db, 'trips', activeTripId, 'expenses', expenseId);
-    await setDoc(expenseRef, finalExpense, { merge: true });
-    
-    toast({ title: editingExpenseId ? "Обновлено" : "Добавлено" });
+  const expenseRef = doc(db, 'trips', activeTripId, 'expenses', expenseId);
+  
+  setDoc(expenseRef, finalExpense, { merge: true }).then(() => {
+    toast({ title: editingExpenseId ? "Обновлено" : "Расход добавлен" });
     onSuccess();
-  } catch (err) {
-    console.error(err);
+  }).catch(async (err) => {
+    const permissionError = new FirestorePermissionError({
+      path: expenseRef.path,
+      operation: 'write',
+      requestResourceData: finalExpense,
+    });
+    errorEmitter.emit('permission-error', permissionError);
     toast({ title: "Ошибка сохранения", variant: "destructive" });
-  }
+  });
 };

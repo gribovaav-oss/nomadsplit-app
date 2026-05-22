@@ -66,6 +66,7 @@ export default function NomadSplitApp() {
   const [newTripParticipants, setNewTripParticipants] = useState<Participant[]>([]);
   const [isLoggingIn, setIsLoggingIn] = useState(false);
 
+  // PWA установка
   useEffect(() => {
     const handler = (e: any) => {
       e.preventDefault();
@@ -79,7 +80,7 @@ export default function NomadSplitApp() {
     if (!deferredPrompt) {
       toast({
         title: "Установка",
-        description: "Используйте меню 'Добавить на главный экран' в вашем браузере.",
+        description: "Используйте меню 'Добавить на главный экран' в вашем браузере Chrome.",
       });
       return;
     }
@@ -90,16 +91,18 @@ export default function NomadSplitApp() {
     }
   };
 
+  // Загрузка поездок
   const tripsQuery = useMemo(() => db ? collection(db, 'trips') : null, [db]);
   const { data: trips = [] } = useCollection<Trip>(tripsQuery);
 
+  // Загрузка трат для активной поездки
   const expensesQuery = useMemo(() => {
     if (!db || !activeTripId) return null;
     return query(collection(db, 'trips', activeTripId, 'expenses'), orderBy('date', 'desc'));
   }, [db, activeTripId]);
   const { data: tripExpenses = [] } = useCollection<Expense>(expensesQuery);
 
-  const activeTrip = trips.find((t: Trip) => t.id === activeTripId);
+  const activeTrip = useMemo(() => trips.find((t: Trip) => t.id === activeTripId), [trips, activeTripId]);
   
   const currentUser = useMemo(() => {
     if (authUser) {
@@ -174,10 +177,6 @@ export default function NomadSplitApp() {
               </div>
             </div>
           </Card>
-          
-          <p className="text-xs text-muted-foreground/60 px-8">
-            Нажимая кнопку, вы соглашаетесь с условиями использования сервиса.
-          </p>
         </div>
       </div>
     );
@@ -185,6 +184,7 @@ export default function NomadSplitApp() {
 
   return (
     <div className="flex h-screen overflow-hidden bg-background">
+      {/* Sidebar */}
       <aside className={`bg-white border-r transition-all duration-300 z-[100] fixed inset-y-0 left-0 shadow-2xl ${isSidebarOpen ? 'w-72' : 'w-0 -translate-x-full'}`}>
         <div className="flex flex-col h-full p-6">
           <div className="flex items-center justify-between mb-8">
@@ -242,6 +242,7 @@ export default function NomadSplitApp() {
         </div>
       </aside>
 
+      {/* Main Content */}
       <main className="flex-1 flex flex-col h-full bg-background relative">
         <header className="h-20 bg-white/90 backdrop-blur-xl border-b flex items-center justify-between px-6 z-40 sticky top-0 safe-top">
           <div className="flex items-center gap-4">
@@ -254,7 +255,7 @@ export default function NomadSplitApp() {
                 <Menu />
               </Button>
             )}
-            <div className="flex flex-col">
+            <div className="flex flex-col min-w-0">
               <span className="text-[9px] font-black text-muted-foreground uppercase tracking-widest">
                 {activeTripId ? 'ДЕТАЛИ ПОЕЗДКИ' : 'NOMADSPLIT'}
               </span>
@@ -290,7 +291,7 @@ export default function NomadSplitApp() {
                     <TabsTrigger value="settle" className="rounded-xl font-bold data-[state=active]:bg-white data-[state=active]:shadow-lg text-sm">Расчеты</TabsTrigger>
                   </TabsList>
 
-                  <TabsContent value="expenses" className="space-y-4">
+                  <TabsContent value="expenses" className="space-y-4 outline-none">
                     <div className="relative group">
                       <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
                       <Input 
@@ -330,7 +331,7 @@ export default function NomadSplitApp() {
                     </div>
                   </TabsContent>
 
-                  <TabsContent value="settle">
+                  <TabsContent value="settle" className="outline-none">
                     <SettlementDashboard 
                       trip={activeTrip} 
                       expenses={tripExpenses} 
@@ -374,6 +375,7 @@ export default function NomadSplitApp() {
         </ScrollArea>
       </main>
 
+      {/* Settings Modal */}
       <Dialog open={showProfileSettings} onOpenChange={setShowProfileSettings}>
         <DialogContent className="max-w-sm rounded-[3rem] p-10 border-none shadow-3xl">
           <DialogHeader><DialogTitle className="text-3xl font-black text-primary mb-6">Настройки</DialogTitle></DialogHeader>
@@ -390,7 +392,7 @@ export default function NomadSplitApp() {
                 document.body.removeChild(link);
                 toast({ title: "Архив создан" });
              }} className="w-full h-16 rounded-2xl bg-accent hover:bg-accent/90 flex items-center justify-center gap-3 font-black text-white shadow-xl shadow-accent/20 transition-transform active:scale-95">
-               <FileArchive className="h-6 w-6" /> Скачать архив JSON
+               <FileArchive className="h-6 w-6" /> Скачать JSON архив
              </Button>
              <Button onClick={handleInstallApp} className="w-full h-16 rounded-2xl bg-primary hover:bg-primary/90 flex items-center justify-center gap-3 font-black text-white shadow-xl shadow-primary/20 transition-transform active:scale-95">
                <Smartphone className="h-6 w-6" /> Установить на Android
@@ -404,6 +406,7 @@ export default function NomadSplitApp() {
         </DialogContent>
       </Dialog>
 
+      {/* Expense Form Modal */}
       {(showAddExpense || editingExpense) && (
         <div className="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/70 backdrop-blur-md animate-in fade-in duration-300">
           <div className="w-full max-w-md h-[92vh] sm:h-auto overflow-y-auto rounded-t-[4rem] sm:rounded-[3rem] bg-white shadow-3xl transform animate-in slide-in-from-bottom-20 duration-500">
@@ -420,6 +423,7 @@ export default function NomadSplitApp() {
         </div>
       )}
 
+      {/* Add Trip Modal */}
       {showAddTrip && (
         <div className="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/70 backdrop-blur-md animate-in fade-in duration-300">
           <Card className="w-full max-w-sm rounded-t-[4rem] sm:rounded-[3rem] bg-white border-none shadow-3xl p-10 transform animate-in slide-in-from-bottom-20 duration-500">
