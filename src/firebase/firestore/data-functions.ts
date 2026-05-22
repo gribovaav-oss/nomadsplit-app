@@ -79,27 +79,26 @@ export const handleDeleteTrip = (
   if (!db || !tripId) return;
   const tripRef = doc(db, 'trips', tripId);
   
+  // Non-blocking delete
   deleteDoc(tripRef)
     .then(() => {
       toast({ title: "Поездка удалена" });
       onSuccess();
     })
     .catch(async (err) => {
-      console.error("Delete Trip Error:", err);
-      // Эмитим ошибку для слушателя
       errorEmitter.emit('permission-error', new FirestorePermissionError({
         path: tripRef.path,
         operation: 'delete',
       }));
       toast({ 
         title: "Ошибка удаления", 
-        description: "У вас нет прав на удаление этой поездки или произошла системная ошибка.", 
+        description: "У вас нет прав на удаление этой поездки.", 
         variant: "destructive" 
       });
     });
 };
 
-export const handleSaveExpense = async (
+export const handleSaveExpense = (
   expenseData: Partial<Expense>, 
   db: any, 
   activeTripId: string, 
@@ -139,7 +138,7 @@ export const handleSaveExpense = async (
   });
 };
 
-export const handleDeleteExpense = async (
+export const handleDeleteExpense = (
   db: any,
   tripId: string,
   expenseId: string,

@@ -94,9 +94,9 @@ export default function NomadSplitApp() {
     return null;
   }, [authUser]);
 
-  const onSaveExpenseHandler = async (expenseData: Partial<Expense>) => {
-    if (!activeTripId) return;
-    await handleSaveExpense(
+  const onSaveExpenseHandler = (expenseData: Partial<Expense>) => {
+    if (!activeTripId || !db) return;
+    handleSaveExpense(
       expenseData, 
       db, 
       activeTripId, 
@@ -109,19 +109,19 @@ export default function NomadSplitApp() {
     );
   };
 
-  const onDeleteExpenseHandler = async (expenseId: string) => {
-    if (!activeTripId) return;
-    await handleDeleteExpense(db, activeTripId, expenseId, toast, () => {
+  const onDeleteExpenseHandler = (expenseId: string) => {
+    if (!activeTripId || !db) return;
+    handleDeleteExpense(db, activeTripId, expenseId, toast, () => {
       setShowAddExpense(false);
       setEditingExpense(undefined);
     });
   };
 
-  const onDeleteTripHandler = async (e: React.MouseEvent, tripId: string) => {
+  const onDeleteTripHandler = (e: React.MouseEvent, tripId: string) => {
     e.stopPropagation();
     if (!db) return;
-    if (confirm('Вы уверены, что хотите удалить эту поездку и все связанные данные?')) {
-      await handleDeleteTrip(db, tripId, toast, () => {
+    if (window.confirm('Вы уверены, что хотите удалить эту поездку и все связанные данные?')) {
+      handleDeleteTrip(db, tripId, toast, () => {
         if (activeTripId === tripId) setActiveTripId(null);
       });
     }
@@ -235,9 +235,9 @@ export default function NomadSplitApp() {
           </div>
           
           <div className="flex-1 flex flex-col items-center justify-center min-w-0 mx-4">
-            <span className="font-bold text-foreground truncate text-lg leading-tight text-center block w-full">
+            <h1 className="font-bold text-foreground truncate text-lg leading-tight text-center block w-full m-0">
               {activeTripId ? activeTrip?.name : 'Мои поездки'}
-            </span>
+            </h1>
           </div>
 
           <div className="flex items-center justify-end w-12 sm:w-auto">

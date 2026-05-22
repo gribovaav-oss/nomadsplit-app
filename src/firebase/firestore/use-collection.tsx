@@ -1,7 +1,9 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
-import { Query, DocumentData, onSnapshot, FirestoreDataConverter } from 'firebase/firestore';
+import { Query, DocumentData, onSnapshot, FirestoreDataConverter, query } from 'firebase/firestore';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
 
 // Firestore data converter
 const getConverter = <T,>(): FirestoreDataConverter<T> => ({
@@ -12,7 +14,7 @@ const getConverter = <T,>(): FirestoreDataConverter<T> => ({
   }
 });
 
-export function useCollection<T>(query: Query<T> | null) {
+export function useCollection<T>(queryRef: Query<T> | null) {
   const [data, setData] = useState<T[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<Error | null>(null);
@@ -20,30 +22,32 @@ export function useCollection<T>(query: Query<T> | null) {
   const converter = useMemo(() => getConverter<T>(), []);
 
   useEffect(() => {
-    if (!query) {
+    if (!queryRef) {
       setData([]);
       setLoading(false);
       return;
     }
 
-    const newQuery = query.withConverter(converter);
+    const newQuery = queryRef.withConverter(converter);
 
     const unsubscribe = onSnapshot(newQuery, (snapshot) => {
-      try {
-        const result = snapshot.docs.map(doc => doc.data());
-        setData(result);
-        setLoading(false);
-      } catch (e: any) {
-        setError(e);
-        setLoading(false);
-      }
-    }, (err) => {
+      const result = snapshot.docs.map(doc => doc.data());
+      setData(result);
+      setLoading(false);
+    }, async (err) => {
+      // Create and emit rich contextual error
+      const permissionError = new FirestorePermissionError({
+        path: 'collection', // Generic since we don't always have exact path from query object easily
+        operation: 'list',
+      });
+      errorEmitter.emit('permission-error', permissionError);
+      
       setError(err);
       setLoading(false);
     });
 
     return () => unsubscribe();
-  }, [query, converter]);
+  }, [queryRef, converter]);
 
   return { data, loading, error };
 }
