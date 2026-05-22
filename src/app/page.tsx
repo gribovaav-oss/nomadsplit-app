@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { 
   Plus, 
   Calendar, 
@@ -57,6 +57,7 @@ import {
   useFirebaseAuth,
 } from '@/firebase';
 import { collection, query, orderBy } from 'firebase/firestore';
+import { cn } from '@/lib/utils';
 
 export default function NomadSplitApp() {
   const { toast } = useToast();
@@ -76,6 +77,11 @@ export default function NomadSplitApp() {
   const [newTripParticipants, setNewTripParticipants] = useState<Participant[]>([]);
   const [tempParticipantName, setTempParticipantName] = useState('');
   const [selectedOwnerId, setSelectedOwnerId] = useState<string>('');
+
+  // Состояние для свайпа
+  const [swipingTripId, setSwipingTripId] = useState<string | null>(null);
+  const [swipeOffset, setSwipeOffset] = useState(0);
+  const touchStartX = useRef(0);
 
   const tripsQuery = useMemo(() => db ? collection(db, 'trips') : null, [db]);
   const { data: trips = [] } = useCollection<Trip>(tripsQuery);
@@ -125,6 +131,8 @@ export default function NomadSplitApp() {
     handleDeleteTrip(db, tripToDelete, toast, () => {
       if (activeTripId === tripToDelete) setActiveTripId(null);
       setTripToDelete(null);
+      setSwipingTripId(null);
+      setSwipeOffset(0);
     });
   };
 
@@ -147,6 +155,33 @@ export default function NomadSplitApp() {
     if (!currentUser) return [];
     return [currentUser, ...newTripParticipants];
   }, [currentUser, newTripParticipants]);
+
+  // Обработчики свайпа
+  const handleTouchStart = (e: React.TouchEvent, trip: Trip) => {
+    if (trip.ownerId !== currentUser?.id) return;
+    touchStartX.current = e.touches[0].clientX;
+    setSwipingTripId(trip.id);
+  };
+
+  const handleTouchMove = (e: React.TouchEvent) => {
+    if (!swipingTripId) return;
+    const currentX = e.touches[0].clientX;
+    const diff = currentX - touchStartX.current;
+    if (diff < 0) {
+      setSwipeOffset(Math.max(diff, -100));
+    } else {
+      setSwipeOffset(0);
+    }
+  };
+
+  const handleTouchEnd = () => {
+    if (swipeOffset < -50) {
+      setSwipeOffset(-80);
+    } else {
+      setSwipeOffset(0);
+      setSwipingTripId(null);
+    }
+  };
 
   if (authLoading) {
     return (
@@ -181,7 +216,6 @@ export default function NomadSplitApp() {
 
   return (
     <div className="flex h-screen overflow-hidden bg-background">
-      {/* Sidebar */}
       <aside className={`bg-white border-r transition-all duration-300 z-50 fixed inset-y-0 left-0 shadow-2xl ${isSidebarOpen ? 'w-72' : 'w-0 -translate-x-full'}`}>
         <div className="flex flex-col h-full p-6">
           <div className="flex items-center justify-end mb-8">
@@ -331,45 +365,59 @@ export default function NomadSplitApp() {
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                 {trips.map((trip: Trip) => (
-                  <Card key={trip.id} className="border-none shadow-xl rounded-[2.5rem] bg-white cursor-pointer group relative overflow-hidden" onClick={() => setActiveTripId(trip.id)}>
-                    <CardContent className="p-8">
-                      <div className="absolute top-4 right-4 z-20">
-                        {trip.ownerId === currentUser.id && (
-                          <Button 
-                            variant="ghost" 
-                            size="icon" 
-                            className="h-10 w-10 rounded-xl text-destructive hover:bg-destructive/10"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setTripToDelete(trip.id);
-                            }}
-                          >
-                            <Trash2 className="h-5 w-5" />
-                          </Button>
-                        )}
+                  <div key={trip.id} className="relative overflow-hidden rounded-[2.5rem]">
+                    {/* Кнопка удаления (фон для свайпа) */}
+                    {trip.ownerId === currentUser.id && (
+                      <div className="absolute inset-y-0 right-0 w-24 flex items-center justify-center bg-destructive text-white z-0">
+                        <Button 
+                          variant="ghost" 
+                          size="icon" 
+                          className="h-full w-full text-white hover:bg-destructive"
+                          onClick={() => setTripToDelete(trip.id)}
+                        >
+                          <Trash2 className="h-8 w-8" />
+                        </Button>
                       </div>
-                      <div className="h-16 w-16 rounded-2xl bg-primary/5 flex items-center justify-center text-primary mb-6 group-hover:bg-primary group-hover:text-white transition-all duration-300">
-                        <MapPin className="h-8 w-8" />
-                      </div>
-                      <h3 className="text-2xl font-black text-primary mb-2 truncate">{trip.name}</h3>
-                      <div className="flex items-center gap-2 text-muted-foreground text-xs font-bold">
-                        <Calendar className="h-3.5 w-3.5" />
-                        <span>{trip.startDate} — {trip.endDate}</span>
-                      </div>
-                      <div className="mt-6 flex -space-x-2">
-                        {trip.participants?.slice(0, 4).map((p, i) => (
-                          <div key={i} title={p.name} className="h-8 w-8 rounded-full border-2 border-white bg-primary/20 flex items-center justify-center text-[8px] font-black text-primary">
-                            {p.name ? p.name[0] : '?'}
-                          </div>
-                        ))}
-                        {(trip.participants?.length || 0) > 4 && (
-                          <div className="h-8 w-8 rounded-full border-2 border-white bg-muted flex items-center justify-center text-[8px] font-black text-muted-foreground">
-                            +{(trip.participants?.length || 0) - 4}
-                          </div>
-                        )}
-                      </div>
-                    </CardContent>
-                  </Card>
+                    )}
+                    
+                    {/* Сама карточка */}
+                    <Card 
+                      className={cn(
+                        "border-none shadow-xl rounded-[2.5rem] bg-white cursor-pointer group relative overflow-hidden z-10 transition-transform duration-200",
+                        swipingTripId === trip.id ? "transition-none" : ""
+                      )}
+                      style={{ 
+                        transform: swipingTripId === trip.id ? `translateX(${swipeOffset}px)` : 'translateX(0px)' 
+                      }}
+                      onTouchStart={(e) => handleTouchStart(e, trip)}
+                      onTouchMove={handleTouchMove}
+                      onTouchEnd={handleTouchEnd}
+                      onClick={() => swipeOffset === 0 && setActiveTripId(trip.id)}
+                    >
+                      <CardContent className="p-8">
+                        <div className="h-16 w-16 rounded-2xl bg-primary/5 flex items-center justify-center text-primary mb-6 group-hover:bg-primary group-hover:text-white transition-all duration-300">
+                          <MapPin className="h-8 w-8" />
+                        </div>
+                        <h3 className="text-2xl font-black text-primary mb-2 truncate">{trip.name}</h3>
+                        <div className="flex items-center gap-2 text-muted-foreground text-xs font-bold">
+                          <Calendar className="h-3.5 w-3.5" />
+                          <span>{trip.startDate} — {trip.endDate}</span>
+                        </div>
+                        <div className="mt-6 flex -space-x-2">
+                          {trip.participants?.slice(0, 4).map((p, i) => (
+                            <div key={i} title={p.name} className="h-8 w-8 rounded-full border-2 border-white bg-primary/20 flex items-center justify-center text-[8px] font-black text-primary">
+                              {p.name ? p.name[0] : '?'}
+                            </div>
+                          ))}
+                          {(trip.participants?.length || 0) > 4 && (
+                            <div className="h-8 w-8 rounded-full border-2 border-white bg-muted flex items-center justify-center text-[8px] font-black text-muted-foreground">
+                              +{(trip.participants?.length || 0) - 4}
+                            </div>
+                          )}
+                        </div>
+                      </CardContent>
+                    </Card>
+                  </div>
                 ))}
                 <Card 
                   className="border-2 border-dashed border-primary/20 bg-primary/5 rounded-[2.5rem] cursor-pointer flex flex-col items-center justify-center py-16 group hover:bg-primary/[0.08] transition-all" 
@@ -386,7 +434,6 @@ export default function NomadSplitApp() {
         </ScrollArea>
       </main>
 
-      {/* Confirmation Dialog for Deletion */}
       <AlertDialog open={!!tripToDelete} onOpenChange={(open) => !open && setTripToDelete(null)}>
         <AlertDialogContent className="rounded-[2.5rem] p-8 border-none">
           <AlertDialogHeader>
@@ -407,7 +454,6 @@ export default function NomadSplitApp() {
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* Profile Settings */}
       <Dialog open={showProfileSettings} onOpenChange={setShowProfileSettings}>
         <DialogContent className="max-w-sm rounded-[3rem] p-10 border-none">
           <DialogHeader><DialogTitle className="text-2xl font-black text-primary mb-6 text-center">Настройки</DialogTitle></DialogHeader>
@@ -431,7 +477,6 @@ export default function NomadSplitApp() {
         </DialogContent>
       </Dialog>
 
-      {/* Expense Form */}
       {(showAddExpense || editingExpense) && (
         <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm p-0 sm:p-4 overflow-hidden">
           <div className="w-full max-w-md bg-white rounded-t-[3rem] sm:rounded-[3rem] p-2 animate-in slide-in-from-bottom duration-300">
@@ -448,7 +493,6 @@ export default function NomadSplitApp() {
         </div>
       )}
 
-      {/* Add Trip Form */}
       {showAddTrip && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto">
           <Card className="w-full max-w-md bg-white rounded-[3rem] p-8 border-none shadow-2xl">
