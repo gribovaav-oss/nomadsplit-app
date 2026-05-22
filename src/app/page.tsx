@@ -82,6 +82,7 @@ export default function NomadSplitApp() {
   const [swipingTripId, setSwipingTripId] = useState<string | null>(null);
   const [swipeOffset, setSwipeOffset] = useState(0);
   const touchStartX = useRef(0);
+  const isSwiping = useRef(false);
 
   const tripsQuery = useMemo(() => db ? collection(db, 'trips') : null, [db]);
   const { data: trips = [] } = useCollection<Trip>(tripsQuery);
@@ -161,32 +162,50 @@ export default function NomadSplitApp() {
     if (trip.ownerId !== currentUser?.id) return;
     touchStartX.current = e.touches[0].clientX;
     setSwipingTripId(trip.id);
+    isSwiping.current = false;
   };
 
   const handleTouchMove = (e: React.TouchEvent) => {
     if (!swipingTripId) return;
     const currentX = e.touches[0].clientX;
     const diff = currentX - touchStartX.current;
+    
+    // Если сдвиг больше 10px, считаем это началом свайпа
+    if (Math.abs(diff) > 10) {
+      isSwiping.current = true;
+    }
+
     if (diff < 0) {
+      // Свайп влево (макс 100px)
       setSwipeOffset(Math.max(diff, -100));
     } else {
+      // Сброс при свайпе вправо
       setSwipeOffset(0);
     }
   };
 
   const handleTouchEnd = () => {
     if (swipeOffset < -50) {
-      setSwipeOffset(-80);
+      setSwipeOffset(-80); // Фиксируем открытую кнопку
     } else {
       setSwipeOffset(0);
       setSwipingTripId(null);
     }
   };
 
+  const handleCardClick = (trip: Trip) => {
+    // Если мы свайпали или кнопка открыта, не открываем поездку
+    if (isSwiping.current || swipeOffset !== 0) {
+      if (swipeOffset === 0) setSwipingTripId(null);
+      return;
+    }
+    setActiveTripId(trip.id);
+  };
+
   if (authLoading) {
     return (
       <div className="h-screen flex flex-col items-center justify-center bg-background gap-4 text-center">
-        <Loader2 className="h-10 w-10 text-primary animate-spin" />
+        <div className="h-10 w-10 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
         <p className="font-bold text-primary text-xs uppercase tracking-widest">Загрузка...</p>
       </div>
     );
@@ -365,7 +384,7 @@ export default function NomadSplitApp() {
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                 {trips.map((trip: Trip) => (
-                  <div key={trip.id} className="relative overflow-hidden rounded-[2.5rem]">
+                  <div key={trip.id} className="relative overflow-hidden rounded-[2.5rem] touch-pan-y">
                     {/* Кнопка удаления (фон для свайпа) */}
                     {trip.ownerId === currentUser.id && (
                       <div className="absolute inset-y-0 right-0 w-24 flex items-center justify-center bg-destructive text-white z-0">
@@ -373,7 +392,10 @@ export default function NomadSplitApp() {
                           variant="ghost" 
                           size="icon" 
                           className="h-full w-full text-white hover:bg-destructive"
-                          onClick={() => setTripToDelete(trip.id)}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setTripToDelete(trip.id);
+                          }}
                         >
                           <Trash2 className="h-8 w-8" />
                         </Button>
@@ -383,8 +405,8 @@ export default function NomadSplitApp() {
                     {/* Сама карточка */}
                     <Card 
                       className={cn(
-                        "border-none shadow-xl rounded-[2.5rem] bg-white cursor-pointer group relative overflow-hidden z-10 transition-transform duration-200",
-                        swipingTripId === trip.id ? "transition-none" : ""
+                        "border-none shadow-xl rounded-[2.5rem] bg-white cursor-pointer group relative overflow-hidden z-10",
+                        swipingTripId === trip.id ? "transition-none" : "transition-transform duration-300"
                       )}
                       style={{ 
                         transform: swipingTripId === trip.id ? `translateX(${swipeOffset}px)` : 'translateX(0px)' 
@@ -392,7 +414,7 @@ export default function NomadSplitApp() {
                       onTouchStart={(e) => handleTouchStart(e, trip)}
                       onTouchMove={handleTouchMove}
                       onTouchEnd={handleTouchEnd}
-                      onClick={() => swipeOffset === 0 && setActiveTripId(trip.id)}
+                      onClick={() => handleCardClick(trip)}
                     >
                       <CardContent className="p-8">
                         <div className="h-16 w-16 rounded-2xl bg-primary/5 flex items-center justify-center text-primary mb-6 group-hover:bg-primary group-hover:text-white transition-all duration-300">

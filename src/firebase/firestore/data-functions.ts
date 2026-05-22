@@ -10,11 +10,24 @@ import { FirestorePermissionError } from '@/firebase/errors';
  * Удаляет undefined и гарантирует правильные типы данных.
  */
 const cleanForFirestore = (obj: any) => {
-  return JSON.parse(JSON.stringify(obj, (key, value) => {
-    if (value === undefined) return null;
-    if (key === 'amount') return Number(value) || 0;
-    return value;
-  }));
+  if (obj === null || typeof obj !== 'object') return obj;
+  
+  const clean: any = Array.isArray(obj) ? [] : {};
+  
+  Object.keys(obj).forEach(key => {
+    const value = obj[key];
+    if (value === undefined) return;
+    
+    if (key === 'amount') {
+      clean[key] = Number(value) || 0;
+    } else if (value && typeof value === 'object') {
+      clean[key] = cleanForFirestore(value);
+    } else {
+      clean[key] = value;
+    }
+  });
+  
+  return clean;
 };
 
 export const updateTrip = (db: Firestore, tripId: string, data: Partial<Trip>) => {
