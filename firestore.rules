@@ -17,7 +17,7 @@ service cloud.firestore {
       // Читать и обновлять (включая добавление участников) могут все члены группы
       allow read, update: if request.auth != null && isTripMember(resource.data);
       
-      // Удалять может только владелец
+      // Удалять может ТОЛЬКО владелец (администратор)
       allow delete: if request.auth != null && resource.data.ownerId == request.auth.uid;
       
       match /expenses/{expenseId} {

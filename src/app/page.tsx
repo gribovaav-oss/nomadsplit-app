@@ -168,7 +168,7 @@ export default function NomadSplitApp() {
           <Card className="border-none shadow-2xl rounded-[3rem] p-10 bg-white overflow-hidden">
             <Button 
               onClick={() => handleLogin(auth, toast)}
-              className="w-full h-16 rounded-2xl bg-primary hover:bg-primary/90 text-white font-bold text-lg flex items-center justify-center p-0"
+              className="w-full h-16 rounded-2xl bg-primary hover:bg-primary/90 text-white font-bold text-lg flex items-center justify-center"
             >
               <LogIn className="h-6 w-6 mr-3" />
               Войти через Google
