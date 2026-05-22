@@ -227,8 +227,8 @@ export default function NomadSplitApp() {
       </aside>
 
       <main className="flex-1 flex flex-col h-full bg-background relative">
-        <header className="h-20 bg-white border-b flex items-center px-6 sticky top-0 safe-top z-10">
-          <div className="absolute left-6">
+        <header className="h-16 bg-white border-b flex items-center justify-center px-4 sticky top-0 safe-top z-40">
+          <div className="absolute left-4">
             {activeTripId ? (
               <Button variant="ghost" size="icon" className="h-10 w-10 rounded-xl" onClick={() => setActiveTripId(null)}>
                 <ArrowLeft className="h-6 w-6" />
@@ -240,18 +240,16 @@ export default function NomadSplitApp() {
             )}
           </div>
           
-          <div className="flex-1 flex justify-center items-center">
-            <h1 className="font-black text-foreground truncate text-lg uppercase tracking-tight text-center max-w-[200px]">
-              {activeTripId ? (activeTrip?.name || 'Поездка') : 'Мои поездки'}
-            </h1>
-          </div>
+          <h1 className="font-black text-foreground truncate text-base uppercase tracking-tight text-center max-w-[50%] px-4">
+            {activeTripId ? (activeTrip?.name || 'Поездка') : 'Мои поездки'}
+          </h1>
 
-          <div className="absolute right-6">
+          <div className="absolute right-4">
             <Button 
               className="bg-primary hover:bg-primary/90 text-white rounded-xl h-10 w-10 p-0 shadow-lg shadow-primary/20" 
               onClick={() => activeTripId ? setShowAddExpense(true) : setShowAddTrip(true)}
             >
-              <Plus className="h-5 w-5" />
+              <Plus className="h-6 w-6" />
             </Button>
           </div>
         </header>
@@ -269,7 +267,7 @@ export default function NomadSplitApp() {
                         {activeTrip.startDate} — {activeTrip.endDate}
                       </Badge>
                       {activeTrip.ownerId === currentUser.id && (
-                        <Badge variant="secondary" className="bg-accent/10 text-accent">Вы админ</Badge>
+                        <Badge variant="secondary" className="bg-accent/10 text-accent">Админ</Badge>
                       )}
                     </div>
                   </div>
@@ -425,14 +423,14 @@ export default function NomadSplitApp() {
                 toast({ title: "Архив создан" });
              }} className="w-full h-14 rounded-2xl bg-accent text-white font-bold"><FileArchive className="h-5 w-5 mr-3" /> Скачать JSON архив</Button>
              
-             <Button variant="destructive" onClick={() => handleLogout(auth, toast, setShowProfileSettings, setActiveTripId)} className="w-full h-14 rounded-2xl font-bold"><LogOut className="h-5 w-5 mr-3" /> Выйти из аккаунта</Button>
+             <Button variant="destructive" onClick={() => handleLogout(auth, toast, setShowProfileSettings, setActiveTripId)} className="w-full h-14 rounded-2xl font-bold"><LogOut className="h-5 w-5 mr-3" /> Выйти</Button>
           </div>
         </DialogContent>
       </Dialog>
 
       {/* Expense Form */}
       {(showAddExpense || editingExpense) && (
-        <div className="fixed inset-0 z-40 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm p-0 sm:p-4">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm p-0 sm:p-4">
           <div className="w-full max-w-md bg-white rounded-t-[3rem] sm:rounded-[3rem] p-2 animate-in slide-in-from-bottom duration-300">
             <ExpenseForm 
               tripId={activeTripId!}
@@ -449,7 +447,7 @@ export default function NomadSplitApp() {
 
       {/* Add Trip Form */}
       {showAddTrip && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto">
           <Card className="w-full max-w-md bg-white rounded-[3rem] p-8 border-none shadow-2xl">
             <form onSubmit={(e: any) => {
               handleAddTrip(e, db!, currentUser, newTripParticipants, selectedOwnerId, (id) => {
@@ -463,7 +461,7 @@ export default function NomadSplitApp() {
               <div className="space-y-4">
                 <div className="space-y-1">
                   <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-2">Название</Label>
-                  <Input name="name" placeholder="Напр. Отпуск на Бали" required className="h-12 rounded-xl bg-muted/40 border-none font-bold" />
+                  <Input name="name" placeholder="Куда едем?" required className="h-12 rounded-xl bg-muted/40 border-none font-bold" />
                 </div>
                 
                 <div className="grid grid-cols-2 gap-4">
@@ -483,7 +481,7 @@ export default function NomadSplitApp() {
                   <div className="flex gap-2">
                     <div className="flex-1">
                       <Input 
-                        placeholder="Имя участника" 
+                        placeholder="Имя" 
                         value={tempParticipantName} 
                         onChange={(e) => setTempParticipantName(e.target.value)}
                         className="h-10 rounded-lg bg-muted/20 border-none"

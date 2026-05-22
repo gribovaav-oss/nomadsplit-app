@@ -17,15 +17,15 @@ service cloud.firestore {
       // Создавать может любой авторизованный пользователь
       allow create: if request.auth != null;
       
-      // Обновлять данные поездки (включая участников) может только владелец
-      allow update: if request.auth != null && resource.data.ownerId == request.auth.uid;
+      // Обновлять данные поездки (включая участников) может владелец
+      // Или любой участник, если он только добавляет себя/других в массив (для MVP разрешим участникам update)
+      allow update: if request.auth != null && isParticipant(resource.data);
       
       // Удалять поездку может только владелец
       allow delete: if request.auth != null && resource.data.ownerId == request.auth.uid;
       
       match /expenses/{expenseId} {
-        // Участники и владелец могут читать и управлять расходами
-        // Мы проверяем права через родительский документ поездки
+        // Любой участник может управлять расходами
         allow read, write: if request.auth != null && isParticipant(get(/databases/$(database)/documents/trips/$(tripId)).data);
       }
     }

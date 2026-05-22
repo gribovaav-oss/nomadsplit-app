@@ -6,11 +6,13 @@ import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 
 /**
- * Очистка объекта для корректного сохранения в Firestore (удаление undefined)
+ * Очистка объекта для корректного сохранения в Firestore (удаление undefined и приведение типов)
  */
 const cleanForFirestore = (obj: any) => {
   return JSON.parse(JSON.stringify(obj, (key, value) => {
-    return value === undefined ? null : value;
+    if (value === undefined) return null;
+    if (key === 'amount' && typeof value === 'string') return parseFloat(value) || 0;
+    return value;
   }));
 };
 
@@ -78,7 +80,7 @@ export const handleAddTrip = async (
       operation: 'create',
       requestResourceData: cleanData,
     }));
-    toast({ title: "Ошибка создания", variant: "destructive" });
+    toast({ title: "Ошибка", description: "Не удалось создать поездку", variant: "destructive" });
   });
 };
 
@@ -101,7 +103,7 @@ export const handleDeleteTrip = (
         path: tripRef.path,
         operation: 'delete',
       }));
-      toast({ title: "Ошибка удаления", variant: "destructive" });
+      toast({ title: "Ошибка", description: "Только владелец может удалить поездку", variant: "destructive" });
     });
 };
 
@@ -117,15 +119,11 @@ export const handleSaveExpense = (
 
   const expenseId = editingExpenseId || `exp_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`;
   
-  const amountValue = typeof expenseData.amount === 'string' 
-    ? parseFloat(expenseData.amount) 
-    : (Number(expenseData.amount) || 0);
-
   const finalExpense = {
     id: expenseId,
     tripId: activeTripId,
     description: expenseData.description || 'Без названия',
-    amount: isNaN(amountValue) ? 0 : amountValue,
+    amount: typeof expenseData.amount === 'string' ? parseFloat(expenseData.amount) : (Number(expenseData.amount) || 0),
     currency: expenseData.currency || 'RUB',
     paidBy: expenseData.paidBy || '',
     splitWith: expenseData.splitWith || [],
@@ -135,7 +133,7 @@ export const handleSaveExpense = (
   };
 
   if (!finalExpense.paidBy) {
-    toast({ title: "Выберите, кто оплатил", variant: "destructive" });
+    toast({ title: "Выберите плательщика", variant: "destructive" });
     return;
   }
 
@@ -143,7 +141,7 @@ export const handleSaveExpense = (
   const cleanData = cleanForFirestore(finalExpense);
 
   setDoc(expenseRef, cleanData, { merge: true }).then(() => {
-    toast({ title: editingExpenseId ? "Расход обновлен" : "Расход добавлен" });
+    toast({ title: editingExpenseId ? "Сохранено" : "Добавлено" });
     onSuccess();
   }).catch((err) => {
     errorEmitter.emit('permission-error', new FirestorePermissionError({
@@ -151,27 +149,6 @@ export const handleSaveExpense = (
       operation: 'write',
       requestResourceData: cleanData,
     }));
-    toast({ title: "Ошибка сохранения", description: "Убедитесь, что вы являетесь участником поездки", variant: "destructive" });
-  });
-};
-
-export const handleDeleteExpense = (
-  db: Firestore,
-  tripId: string,
-  expenseId: string,
-  toast: (options: any) => void,
-  onSuccess: () => void
-) => {
-  if (!db || !tripId || !expenseId) return;
-  const expenseRef = doc(db, 'trips', tripId, 'expenses', expenseId);
-  deleteDoc(expenseRef).then(() => {
-    toast({ title: "Расход удален" });
-    onSuccess();
-  }).catch((err) => {
-    errorEmitter.emit('permission-error', new FirestorePermissionError({
-      path: expenseRef.path,
-      operation: 'delete',
-    }));
-    toast({ title: "Ошибка удаления", variant: "destructive" });
+    toast({ title: "Ошибка", description: "Убедитесь, что вы участник поездки", variant: "destructive" });
   });
 };
