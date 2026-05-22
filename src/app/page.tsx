@@ -163,7 +163,7 @@ export default function NomadSplitApp() {
         <div className="w-full max-w-sm space-y-8 text-center">
           <div className="space-y-4">
             <h1 className="text-4xl font-black tracking-tighter text-primary">NomadSplit</h1>
-            <p className="text-muted-foreground font-medium">Умный учет совместных расходов в путешествиях</p>
+            <p className="text-muted-foreground font-medium">Умный учет совместных расходов</p>
           </div>
           <Card className="border-none shadow-2xl rounded-[3rem] p-10 bg-white">
             <Button 
@@ -182,7 +182,7 @@ export default function NomadSplitApp() {
   return (
     <div className="flex h-screen overflow-hidden bg-background">
       {/* Sidebar */}
-      <aside className={`bg-white border-r transition-all duration-300 z-[100] fixed inset-y-0 left-0 shadow-2xl ${isSidebarOpen ? 'w-72' : 'w-0 -translate-x-full'}`}>
+      <aside className={`bg-white border-r transition-all duration-300 z-50 fixed inset-y-0 left-0 shadow-2xl ${isSidebarOpen ? 'w-72' : 'w-0 -translate-x-full'}`}>
         <div className="flex flex-col h-full p-6">
           <div className="flex items-center justify-end mb-8">
             <Button variant="ghost" size="icon" className="rounded-xl" onClick={() => setIsSidebarOpen(false)}><X /></Button>
@@ -242,7 +242,7 @@ export default function NomadSplitApp() {
           
           <div className="flex-1 flex justify-center items-center">
             <h1 className="font-black text-foreground truncate text-lg uppercase tracking-tight text-center max-w-[200px]">
-              {activeTripId ? (activeTrip?.name || 'Загрузка...') : 'Мои поездки'}
+              {activeTripId ? (activeTrip?.name || 'Поездка') : 'Мои поездки'}
             </h1>
           </div>
 
@@ -432,7 +432,7 @@ export default function NomadSplitApp() {
 
       {/* Expense Form */}
       {(showAddExpense || editingExpense) && (
-        <div className="fixed inset-0 z-[200] flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm p-0 sm:p-4">
+        <div className="fixed inset-0 z-40 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm p-0 sm:p-4">
           <div className="w-full max-w-md bg-white rounded-t-[3rem] sm:rounded-[3rem] p-2 animate-in slide-in-from-bottom duration-300">
             <ExpenseForm 
               tripId={activeTripId!}
@@ -449,7 +449,7 @@ export default function NomadSplitApp() {
 
       {/* Add Trip Form */}
       {showAddTrip && (
-        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto">
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto">
           <Card className="w-full max-w-md bg-white rounded-[3rem] p-8 border-none shadow-2xl">
             <form onSubmit={(e: any) => {
               handleAddTrip(e, db!, currentUser, newTripParticipants, selectedOwnerId, (id) => {
@@ -552,7 +552,7 @@ export default function NomadSplitApp() {
                         <SelectTrigger className="h-10 rounded-xl mt-1">
                           <SelectValue placeholder="Выберите админа" />
                         </SelectTrigger>
-                        <SelectContent>
+                        <SelectContent className="z-[300]">
                           {allPossibleAdmins.map((p) => (
                             <SelectItem key={p.id} value={p.id}>{p.name} {p.id === currentUser.id ? '(Вы)' : ''}</SelectItem>
                           ))}

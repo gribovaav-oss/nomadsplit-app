@@ -41,6 +41,13 @@ export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, on
     }
   }, [initialData, date]);
 
+  // Update SplitWith if participants change and splitWith is full
+  useEffect(() => {
+    if (!initialData && splitWith.length < participants.length) {
+      setSplitWith(participants.map(p => p.id));
+    }
+  }, [participants, initialData, splitWith.length]);
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!paidBy) {
@@ -156,7 +163,7 @@ export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, on
                   <SelectTrigger className="w-20 h-14 rounded-2xl font-black text-primary border-muted bg-muted/5 text-xs">
                     <SelectValue />
                   </SelectTrigger>
-                  <SelectContent>
+                  <SelectContent className="z-[300]">
                     <SelectItem value="RUB">RUB</SelectItem>
                     <SelectItem value="USD">USD</SelectItem>
                     <SelectItem value="EUR">EUR</SelectItem>
@@ -187,24 +194,28 @@ export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, on
               <SelectTrigger className="h-14 rounded-2xl px-4 border-primary/20 bg-primary/5 font-bold text-primary">
                 <SelectValue placeholder="Выберите плательщика" />
               </SelectTrigger>
-              <SelectContent className="rounded-xl">
-                {participants.map(p => (
-                  <SelectItem key={p.id} value={p.id}>
-                    <div className="flex items-center gap-2">
-                      <div className="h-6 w-6 rounded-full bg-primary/20 flex items-center justify-center text-primary text-[8px] font-black">
-                        {p.name ? p.name[0] : '?'}
+              <SelectContent className="z-[300] rounded-xl max-h-[200px] overflow-y-auto">
+                {participants.length > 0 ? (
+                  participants.map(p => (
+                    <SelectItem key={p.id} value={p.id}>
+                      <div className="flex items-center gap-2">
+                        <div className="h-6 w-6 rounded-full bg-primary/20 flex items-center justify-center text-primary text-[8px] font-black">
+                          {p.name ? p.name[0] : '?'}
+                        </div>
+                        <span className="text-xs font-bold">{p.name} {p.id === currentUser.id ? '(Вы)' : ''}</span>
                       </div>
-                      <span className="text-xs font-bold">{p.name} {p.id === currentUser.id ? '(Вы)' : ''}</span>
-                    </div>
-                  </SelectItem>
-                ))}
+                    </SelectItem>
+                  ))
+                ) : (
+                  <div className="p-4 text-center text-xs text-muted-foreground">Нет участников</div>
+                )}
               </SelectContent>
             </Select>
           </div>
 
           <div className="space-y-2">
             <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Разделить на:</Label>
-            <div className="grid grid-cols-2 gap-2 p-3 bg-muted/30 rounded-2xl border border-dashed">
+            <div className="grid grid-cols-2 gap-2 p-3 bg-muted/30 rounded-2xl border border-dashed max-h-[120px] overflow-y-auto">
               {participants.map(p => (
                 <div 
                   key={p.id} 
