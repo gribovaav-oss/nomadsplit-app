@@ -152,7 +152,7 @@ export default function NomadSplitApp() {
     return (
       <div className="h-screen flex flex-col items-center justify-center bg-background gap-4">
         <Loader2 className="h-10 w-10 text-primary animate-spin" />
-        <p className="font-bold text-primary text-sm">Загрузка...</p>
+        <p className="font-bold text-primary text-sm uppercase tracking-widest">Загрузка...</p>
       </div>
     );
   }
@@ -213,7 +213,9 @@ export default function NomadSplitApp() {
               onClick={() => { setShowProfileSettings(true); setIsSidebarOpen(false); }}
               className="w-full flex items-center gap-3 p-3 bg-muted/40 rounded-2xl text-left hover:bg-muted/60 transition-colors"
             >
-              <div className="h-10 w-10 rounded-full bg-primary flex items-center justify-center text-white font-black shadow-inner shadow-black/10">{currentUser.name[0]}</div>
+              <div className="h-10 w-10 rounded-full bg-primary flex items-center justify-center text-white font-black shadow-inner shadow-black/10">
+                {currentUser.name ? currentUser.name[0] : 'U'}
+              </div>
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-bold truncate">{currentUser.name}</p>
                 <p className="text-[10px] text-muted-foreground font-bold">Настройки</p>
@@ -225,8 +227,8 @@ export default function NomadSplitApp() {
       </aside>
 
       <main className="flex-1 flex flex-col h-full bg-background relative">
-        <header className="h-20 bg-white border-b flex items-center px-6 sticky top-0 safe-top z-10 relative">
-          <div className="absolute left-6 z-20">
+        <header className="h-20 bg-white border-b flex items-center px-6 sticky top-0 safe-top z-10">
+          <div className="absolute left-6">
             {activeTripId ? (
               <Button variant="ghost" size="icon" className="h-10 w-10 rounded-xl" onClick={() => setActiveTripId(null)}>
                 <ArrowLeft className="h-6 w-6" />
@@ -238,13 +240,13 @@ export default function NomadSplitApp() {
             )}
           </div>
           
-          <div className="flex-1 flex justify-center items-center pointer-events-none">
-            <h1 className="font-black text-foreground truncate text-lg uppercase tracking-tight text-center max-w-[240px] pointer-events-auto">
+          <div className="flex-1 flex justify-center items-center">
+            <h1 className="font-black text-foreground truncate text-lg uppercase tracking-tight text-center max-w-[200px]">
               {activeTripId ? (activeTrip?.name || 'Загрузка...') : 'Мои поездки'}
             </h1>
           </div>
 
-          <div className="absolute right-6 z-20">
+          <div className="absolute right-6">
             <Button 
               className="bg-primary hover:bg-primary/90 text-white rounded-xl h-10 w-10 p-0 shadow-lg shadow-primary/20" 
               onClick={() => activeTripId ? setShowAddExpense(true) : setShowAddTrip(true)}
@@ -296,7 +298,7 @@ export default function NomadSplitApp() {
                         <CardContent className="p-5 flex items-center justify-between">
                           <div className="flex items-center gap-4">
                             <div className="h-12 w-12 rounded-xl bg-primary/5 flex items-center justify-center text-primary font-black">
-                              {expense.description[0].toUpperCase()}
+                              {expense.description ? expense.description[0].toUpperCase() : '?'}
                             </div>
                             <div>
                               <h4 className="font-bold text-sm">{expense.description}</h4>
@@ -304,8 +306,8 @@ export default function NomadSplitApp() {
                             </div>
                           </div>
                           <div className="text-right">
-                            <p className="text-lg font-black text-primary">{expense.amount.toLocaleString()} {expense.currency}</p>
-                            <p className="text-[9px] text-muted-foreground font-bold uppercase">Оплатил: {activeTrip.participants.find(p => p.id === expense.paidBy)?.name || '?'}</p>
+                            <p className="text-lg font-black text-primary">{(Number(expense.amount) || 0).toLocaleString()} {expense.currency}</p>
+                            <p className="text-[9px] text-muted-foreground font-bold uppercase">Оплатил: {activeTrip.participants?.find(p => p.id === expense.paidBy)?.name || '?'}</p>
                           </div>
                         </CardContent>
                       </Card>
@@ -354,14 +356,14 @@ export default function NomadSplitApp() {
                         <span>{trip.startDate} — {trip.endDate}</span>
                       </div>
                       <div className="mt-6 flex -space-x-2">
-                        {trip.participants.slice(0, 4).map((p, i) => (
+                        {trip.participants?.slice(0, 4).map((p, i) => (
                           <div key={i} title={p.name} className="h-8 w-8 rounded-full border-2 border-white bg-primary/20 flex items-center justify-center text-[8px] font-black text-primary">
-                            {p.name[0]}
+                            {p.name ? p.name[0] : '?'}
                           </div>
                         ))}
-                        {trip.participants.length > 4 && (
+                        {(trip.participants?.length || 0) > 4 && (
                           <div className="h-8 w-8 rounded-full border-2 border-white bg-muted flex items-center justify-center text-[8px] font-black text-muted-foreground">
-                            +{trip.participants.length - 4}
+                            +{(trip.participants?.length || 0) - 4}
                           </div>
                         )}
                       </div>
@@ -420,7 +422,7 @@ export default function NomadSplitApp() {
                 link.href = url;
                 link.download = `nomadsplit-backup.json`;
                 link.click();
-                toast({ title: "Архив создан", description: "Основные данные экспортированы." });
+                toast({ title: "Архив создан" });
              }} className="w-full h-14 rounded-2xl bg-accent text-white font-bold"><FileArchive className="h-5 w-5 mr-3" /> Скачать JSON архив</Button>
              
              <Button variant="destructive" onClick={() => handleLogout(auth, toast, setShowProfileSettings, setActiveTripId)} className="w-full h-14 rounded-2xl font-bold"><LogOut className="h-5 w-5 mr-3" /> Выйти из аккаунта</Button>
@@ -450,7 +452,7 @@ export default function NomadSplitApp() {
         <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto">
           <Card className="w-full max-w-md bg-white rounded-[3rem] p-8 border-none shadow-2xl">
             <form onSubmit={(e: any) => {
-              handleAddTrip(e, db, currentUser, newTripParticipants, selectedOwnerId, (id) => {
+              handleAddTrip(e, db!, currentUser, newTripParticipants, selectedOwnerId, (id) => {
                  setActiveTripId(id);
                  setShowAddTrip(false);
                  setNewTripParticipants([]);
@@ -498,7 +500,7 @@ export default function NomadSplitApp() {
 
                   <div className="max-h-40 overflow-y-auto space-y-2 pr-1">
                     <div className={`flex items-center gap-3 p-3 rounded-xl border ${selectedOwnerId === currentUser.id ? 'bg-primary/10 border-primary' : 'bg-muted/40 border-transparent'}`}>
-                      <div className="h-8 w-8 rounded-full bg-primary flex items-center justify-center text-white text-[10px] font-black">{currentUser.name[0]}</div>
+                      <div className="h-8 w-8 rounded-full bg-primary flex items-center justify-center text-white text-[10px] font-black">{currentUser.name ? currentUser.name[0] : 'U'}</div>
                       <div className="flex-1">
                         <p className="text-xs font-bold">{currentUser.name} (Вы)</p>
                       </div>
@@ -515,7 +517,7 @@ export default function NomadSplitApp() {
 
                     {newTripParticipants.map((p) => (
                       <div key={p.id} className={`flex items-center gap-3 p-3 rounded-xl border ${selectedOwnerId === p.id ? 'bg-primary/10 border-primary' : 'bg-muted/40 border-transparent'}`}>
-                        <div className="h-8 w-8 rounded-full bg-muted-foreground flex items-center justify-center text-white text-[10px] font-black">{p.name[0]}</div>
+                        <div className="h-8 w-8 rounded-full bg-muted-foreground flex items-center justify-center text-white text-[10px] font-black">{p.name ? p.name[0] : '?'}</div>
                         <div className="flex-1">
                           <p className="text-xs font-bold">{p.name}</p>
                         </div>

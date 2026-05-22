@@ -5,17 +5,18 @@ import { Trip, Expense, Participant } from '@/lib/types';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 
-/**
- * Обновление данных поездки (например, добавление участников)
- */
+const cleanForFirestore = (obj: any) => {
+  return JSON.parse(JSON.stringify(obj, (key, value) => {
+    return value === undefined ? null : value;
+  }));
+};
+
 export const updateTrip = (db: Firestore, tripId: string, data: Partial<Trip>) => {
   if (!db || !tripId) return Promise.resolve();
   const tripRef = doc(db, 'trips', tripId);
-  
-  // Очищаем данные от undefined для Firestore
-  const cleanData = JSON.parse(JSON.stringify(data));
+  const cleanData = cleanForFirestore(data);
 
-  return updateDoc(tripRef, cleanData).catch(async (err) => {
+  return updateDoc(tripRef, cleanData).catch((err) => {
     errorEmitter.emit('permission-error', new FirestorePermissionError({
       path: tripRef.path,
       operation: 'update',
@@ -25,9 +26,6 @@ export const updateTrip = (db: Firestore, tripId: string, data: Partial<Trip>) =
   });
 };
 
-/**
- * Создание новой поездки
- */
 export const handleAddTrip = async (
   e: React.FormEvent<HTMLFormElement>, 
   db: Firestore, 
@@ -66,22 +64,21 @@ export const handleAddTrip = async (
   };
 
   const tripRef = doc(db, 'trips', tripId);
-  setDoc(tripRef, newTrip).then(() => {
+  const cleanData = cleanForFirestore(newTrip);
+
+  setDoc(tripRef, cleanData).then(() => {
     onSuccess(tripId);
     toast({ title: "Поездка создана!" });
-  }).catch(async (err) => {
+  }).catch((err) => {
     errorEmitter.emit('permission-error', new FirestorePermissionError({
       path: tripRef.path,
       operation: 'create',
-      requestResourceData: newTrip,
+      requestResourceData: cleanData,
     }));
-    toast({ title: "Ошибка создания", description: "Проверьте соединение и права", variant: "destructive" });
+    toast({ title: "Ошибка создания", variant: "destructive" });
   });
 };
 
-/**
- * Удаление поездки
- */
 export const handleDeleteTrip = (
   db: Firestore,
   tripId: string,
@@ -96,22 +93,15 @@ export const handleDeleteTrip = (
       toast({ title: "Поездка удалена" });
       onSuccess();
     })
-    .catch(async (err) => {
+    .catch((err) => {
       errorEmitter.emit('permission-error', new FirestorePermissionError({
         path: tripRef.path,
         operation: 'delete',
       }));
-      toast({ 
-        title: "Ошибка удаления", 
-        description: "У вас нет прав на удаление этой поездки.", 
-        variant: "destructive" 
-      });
+      toast({ title: "Ошибка удаления", variant: "destructive" });
     });
 };
 
-/**
- * Сохранение или обновление расхода
- */
 export const handleSaveExpense = (
   expenseData: Partial<Expense>, 
   db: Firestore, 
@@ -124,10 +114,9 @@ export const handleSaveExpense = (
 
   const expenseId = editingExpenseId || `exp_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`;
   
-  // Строгая очистка данных перед отправкой
   const amountValue = typeof expenseData.amount === 'string' 
     ? parseFloat(expenseData.amount) 
-    : (expenseData.amount || 0);
+    : (Number(expenseData.amount) || 0);
 
   const finalExpense = {
     id: expenseId,
@@ -148,30 +137,21 @@ export const handleSaveExpense = (
   }
 
   const expenseRef = doc(db, 'trips', activeTripId, 'expenses', expenseId);
-  
-  // Используем JSON очистку для предотвращения ошибок с вложенными undefined
-  const cleanData = JSON.parse(JSON.stringify(finalExpense));
+  const cleanData = cleanForFirestore(finalExpense);
 
   setDoc(expenseRef, cleanData, { merge: true }).then(() => {
     toast({ title: editingExpenseId ? "Расход обновлен" : "Расход добавлен" });
     onSuccess();
-  }).catch(async (err) => {
+  }).catch((err) => {
     errorEmitter.emit('permission-error', new FirestorePermissionError({
       path: expenseRef.path,
       operation: 'write',
       requestResourceData: cleanData,
     }));
-    toast({ 
-      title: "Ошибка сохранения", 
-      description: "Проверьте права доступа или соединение.", 
-      variant: "destructive" 
-    });
+    toast({ title: "Ошибка сохранения", description: "Проверьте права доступа", variant: "destructive" });
   });
 };
 
-/**
- * Удаление расхода
- */
 export const handleDeleteExpense = (
   db: Firestore,
   tripId: string,
@@ -184,7 +164,7 @@ export const handleDeleteExpense = (
   deleteDoc(expenseRef).then(() => {
     toast({ title: "Расход удален" });
     onSuccess();
-  }).catch(async (err) => {
+  }).catch((err) => {
     errorEmitter.emit('permission-error', new FirestorePermissionError({
       path: expenseRef.path,
       operation: 'delete',

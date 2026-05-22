@@ -1,29 +1,16 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Поездки
     match /trips/{tripId} {
-      // Читать могут все авторизованные (для упрощения MVP)
       allow read: if request.auth != null;
-      
-      // Создавать может любой авторизованный
       allow create: if request.auth != null;
+      allow update: if request.auth != null; 
+      allow delete: if request.auth != null && resource.data.ownerId == request.auth.uid;
       
-      // Обновлять и удалять может только владелец (Админ)
-      // Либо участники могут обновлять (например, при добавлении самих себя), 
-      // но мы даем админу полный приоритет.
-      allow update, delete: if request.auth != null && (resource.data.ownerId == request.auth.uid);
-      
-      // Расходы внутри поездки
       match /expenses/{expenseId} {
-        allow read: if request.auth != null;
-        // Расходы может вносить любой участник, но Админ может редактировать всё.
-        // Здесь мы разрешаем запись всем авторизованным для гибкости в MVP, 
-        // полагаясь на UI логику и проверку ownerId.
-        allow write: if request.auth != null;
+        allow read, write: if request.auth != null;
       }
     }
-    
     match /{document=**} {
       allow read, write: if request.auth != null;
     }

@@ -1,11 +1,10 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
-import { Query, DocumentData, onSnapshot, FirestoreDataConverter, query } from 'firebase/firestore';
+import { Query, DocumentData, onSnapshot, FirestoreDataConverter } from 'firebase/firestore';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 
-// Firestore data converter
 const getConverter = <T,>(): FirestoreDataConverter<T> => ({
   toFirestore: (data: T) => data as DocumentData,
   fromFirestore: (snapshot, options) => {
@@ -34,14 +33,12 @@ export function useCollection<T>(queryRef: Query<T> | null) {
       const result = snapshot.docs.map(doc => doc.data());
       setData(result);
       setLoading(false);
-    }, async (err) => {
-      // Create and emit rich contextual error
+    }, (err) => {
       const permissionError = new FirestorePermissionError({
-        path: 'collection', // Generic since we don't always have exact path from query object easily
+        path: 'collection',
         operation: 'list',
       });
       errorEmitter.emit('permission-error', permissionError);
-      
       setError(err);
       setLoading(false);
     });

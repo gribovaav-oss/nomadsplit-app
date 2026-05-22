@@ -26,7 +26,7 @@ export function useDoc<T = DocumentData>(ref: DocumentReference<T> | null) {
         setData(snapshot.exists() ? ({ ...snapshot.data()!, id: snapshot.id } as T & { id: string }) : null);
         setLoading(false);
       },
-      async (err) => {
+      (err) => {
         const permissionError = new FirestorePermissionError({
           path: ref.path,
           operation: 'get',
