@@ -1,6 +1,6 @@
 'use client';
 
-import { doc, setDoc, updateDoc } from 'firebase/firestore';
+import { doc, setDoc, updateDoc, deleteDoc, serverTimestamp } from 'firebase/firestore';
 import { Trip, Expense } from '@/lib/types';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
@@ -40,7 +40,7 @@ export const handleAddTrip = async (
     return;
   }
 
-  const tripId = `trip_${Date.now()}`;
+  const tripId = `trip_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`;
   const newTrip: Trip = {
     id: tripId,
     name,
@@ -77,18 +77,26 @@ export const handleSaveExpense = async (
 ) => {
   if (!db || !activeTripId) return;
 
-  const expenseId = editingExpenseId || `exp_${Date.now()}`;
+  const expenseId = editingExpenseId || `exp_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`;
+  
+  // Убеждаемся, что все поля на месте
   const finalExpense = {
-    ...expenseData,
     id: expenseId,
     tripId: activeTripId,
-    createdAt: expenseData.createdAt || new Date().toISOString()
+    description: expenseData.description || 'Без названия',
+    amount: Number(expenseData.amount) || 0,
+    currency: expenseData.currency || 'RUB',
+    paidBy: expenseData.paidBy,
+    splitWith: expenseData.splitWith || [],
+    date: expenseData.date || new Date().toISOString().split('T')[0],
+    createdAt: expenseData.createdAt || new Date().toISOString(),
+    receipt: expenseData.receipt || null
   };
 
   const expenseRef = doc(db, 'trips', activeTripId, 'expenses', expenseId);
   
   setDoc(expenseRef, finalExpense, { merge: true }).then(() => {
-    toast({ title: editingExpenseId ? "Обновлено" : "Расход добавлен" });
+    toast({ title: editingExpenseId ? "Расход обновлен" : "Расход добавлен" });
     onSuccess();
   }).catch(async (err) => {
     errorEmitter.emit('permission-error', new FirestorePermissionError({
@@ -97,5 +105,25 @@ export const handleSaveExpense = async (
       requestResourceData: finalExpense,
     }));
     toast({ title: "Ошибка сохранения", description: err.message, variant: "destructive" });
+  });
+};
+
+export const handleDeleteExpense = async (
+  db: any,
+  tripId: string,
+  expenseId: string,
+  toast: (options: any) => void,
+  onSuccess: () => void
+) => {
+  if (!db || !tripId || !expenseId) return;
+  const expenseRef = doc(db, 'trips', tripId, 'expenses', expenseId);
+  deleteDoc(expenseRef).then(() => {
+    toast({ title: "Расход удален" });
+    onSuccess();
+  }).catch(async (err) => {
+    errorEmitter.emit('permission-error', new FirestorePermissionError({
+      path: expenseRef.path,
+      operation: 'delete',
+    }));
   });
 };
