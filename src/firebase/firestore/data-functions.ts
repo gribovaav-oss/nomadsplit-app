@@ -1,6 +1,6 @@
 'use client';
 
-import { doc, setDoc, updateDoc, collection } from 'firebase/firestore';
+import { doc, setDoc, updateDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { Trip, Expense } from '@/lib/types';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
@@ -41,8 +41,7 @@ export const handleAddTrip = async (
     return;
   }
 
-  // Используем временную метку для стабильного ID на клиенте
-  const tripId = `trip_${Date.now()}`;
+  const tripId = `trip_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`;
   const newTrip: Trip = {
     id: tripId,
     name,
@@ -66,7 +65,7 @@ export const handleAddTrip = async (
       requestResourceData: newTrip,
     });
     errorEmitter.emit('permission-error', permissionError);
-    toast({ title: "Ошибка создания", variant: "destructive" });
+    toast({ title: "Ошибка создания", description: err.message, variant: "destructive" });
   });
 };
 
@@ -80,7 +79,7 @@ export const handleSaveExpense = async (
 ) => {
   if (!db || !activeTripId) return;
 
-  const expenseId = editingExpenseId || `exp_${Date.now()}`;
+  const expenseId = editingExpenseId || `exp_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`;
   const finalExpense = {
     ...expenseData,
     id: expenseId,
@@ -100,6 +99,6 @@ export const handleSaveExpense = async (
       requestResourceData: finalExpense,
     });
     errorEmitter.emit('permission-error', permissionError);
-    toast({ title: "Ошибка сохранения", variant: "destructive" });
+    toast({ title: "Ошибка сохранения", description: err.message, variant: "destructive" });
   });
 };

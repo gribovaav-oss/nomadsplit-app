@@ -8,7 +8,7 @@ import {
 } from 'firebase/auth';
 
 /**
- * Вход через Google с расширенной обработкой ошибок для доменов
+ * Вход через Google с расширенной диагностикой домена
  */
 export async function signInWithGoogle(auth: Auth) {
   const provider = new GoogleAuthProvider();
@@ -22,19 +22,26 @@ export async function signInWithGoogle(auth: Auth) {
   } catch (error: any) {
     console.error("Firebase Auth Error:", error.code, error.message);
     
+    // Получаем текущий домен для подсказки пользователю
+    const currentDomain = typeof window !== 'undefined' ? window.location.hostname : 'этот домен';
+
     if (error.code === 'auth/unauthorized-domain') {
-      throw new Error('Домен не авторизован в Firebase Console. Пожалуйста, убедитесь, что текущий URL добавлен в раздел Authentication > Settings > Authorized Domains.');
+      throw new Error(`Домен ${currentDomain} не авторизован. Скопируйте именно его и добавьте в консоль Firebase (Authentication > Settings > Authorized Domains).`);
     }
     
     if (error.code === 'auth/popup-blocked') {
-      throw new Error('Всплывающее окно заблокировано. Пожалуйста, разрешите всплывающие окна в браузере.');
+      throw new Error('Всплывающее окно заблокировано. Пожалуйста, разрешите всплывающие окна для этого сайта.');
     }
 
     if (error.code === 'auth/cancelled-popup-request') {
-      return null; // Пользователь просто закрыл окно
+      return null;
+    }
+
+    if (error.code === 'auth/operation-not-allowed') {
+      throw new Error('Метод входа через Google не включен в консоли Firebase (Authentication > Sign-in method).');
     }
     
-    throw error;
+    throw new Error(error.message || 'Произошла ошибка при входе.');
   }
 }
 

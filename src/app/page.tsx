@@ -66,7 +66,6 @@ export default function NomadSplitApp() {
   const [newTripParticipants, setNewTripParticipants] = useState<Participant[]>([]);
   const [isLoggingIn, setIsLoggingIn] = useState(false);
 
-  // PWA установка
   useEffect(() => {
     const handler = (e: any) => {
       e.preventDefault();
@@ -80,7 +79,7 @@ export default function NomadSplitApp() {
     if (!deferredPrompt) {
       toast({
         title: "Установка",
-        description: "Используйте меню 'Добавить на главный экран' в вашем браузере Chrome.",
+        description: "Используйте меню браузера 'Добавить на главный экран'.",
       });
       return;
     }
@@ -91,11 +90,9 @@ export default function NomadSplitApp() {
     }
   };
 
-  // Загрузка поездок
   const tripsQuery = useMemo(() => db ? collection(db, 'trips') : null, [db]);
   const { data: trips = [] } = useCollection<Trip>(tripsQuery);
 
-  // Загрузка трат для активной поездки
   const expensesQuery = useMemo(() => {
     if (!db || !activeTripId) return null;
     return query(collection(db, 'trips', activeTripId, 'expenses'), orderBy('date', 'desc'));
@@ -143,7 +140,7 @@ export default function NomadSplitApp() {
     return (
       <div className="h-screen flex flex-col items-center justify-center bg-background gap-4">
         <Loader2 className="h-10 w-10 text-primary animate-spin" />
-        <p className="font-black text-primary uppercase tracking-widest text-xs">Загрузка профиля...</p>
+        <p className="font-black text-primary uppercase tracking-widest text-[10px]">Загрузка профиля...</p>
       </div>
     );
   }
@@ -153,28 +150,26 @@ export default function NomadSplitApp() {
       <div className="h-screen w-full flex flex-col items-center justify-center bg-background p-6">
         <div className="w-full max-w-sm space-y-8 text-center animate-in fade-in zoom-in duration-700">
           <div className="space-y-4">
-            <div className="h-24 w-24 bg-primary rounded-[2.5rem] flex items-center justify-center text-white font-black text-4xl mx-auto shadow-2xl shadow-primary/30">NS</div>
+            <div className="h-20 w-20 bg-primary rounded-[2rem] flex items-center justify-center text-white font-black text-3xl mx-auto shadow-2xl shadow-primary/30">NS</div>
             <div className="space-y-1">
-              <h1 className="text-4xl font-black tracking-tight">NomadSplit</h1>
-              <p className="text-muted-foreground font-medium">Ваш умный попутчик в мире финансов</p>
+              <h1 className="text-3xl font-black tracking-tight">NomadSplit</h1>
+              <p className="text-muted-foreground font-medium text-sm">Ваш умный попутчик в мире финансов</p>
             </div>
           </div>
           
-          <Card className="border-none shadow-3xl rounded-[3rem] p-10 bg-white">
+          <Card className="border-none shadow-3xl rounded-[2.5rem] p-8 bg-white">
             <Button 
               onClick={handleLoginClick}
               disabled={isLoggingIn}
-              className="w-full h-16 rounded-2xl bg-primary hover:bg-primary/90 text-white font-black text-lg shadow-xl shadow-primary/20 flex items-center justify-center gap-3 transition-all active:scale-95"
+              className="w-full h-14 rounded-2xl bg-primary hover:bg-primary/90 text-white font-black text-base shadow-xl shadow-primary/20 flex items-center justify-center gap-3 transition-all active:scale-95"
             >
-              {isLoggingIn ? <Loader2 className="h-6 w-6 animate-spin" /> : <LogIn className="h-6 w-6" />}
+              {isLoggingIn ? <Loader2 className="h-5 w-5 animate-spin" /> : <LogIn className="h-5 w-5" />}
               {isLoggingIn ? 'Вход...' : 'Войти через Google'}
             </Button>
-            <div className="mt-8 space-y-2">
-              <div className="flex items-center justify-center gap-2 opacity-50">
-                <div className="h-1 w-1 bg-muted-foreground rounded-full"></div>
-                <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest">Безопасная авторизация</p>
-                <div className="h-1 w-1 bg-muted-foreground rounded-full"></div>
-              </div>
+            <div className="mt-6 flex items-center justify-center gap-2 opacity-40">
+              <div className="h-1 w-1 bg-muted-foreground rounded-full"></div>
+              <p className="text-[9px] text-muted-foreground uppercase font-bold tracking-widest">Безопасный вход</p>
+              <div className="h-1 w-1 bg-muted-foreground rounded-full"></div>
             </div>
           </Card>
         </div>
@@ -184,7 +179,6 @@ export default function NomadSplitApp() {
 
   return (
     <div className="flex h-screen overflow-hidden bg-background">
-      {/* Sidebar */}
       <aside className={`bg-white border-r transition-all duration-300 z-[100] fixed inset-y-0 left-0 shadow-2xl ${isSidebarOpen ? 'w-72' : 'w-0 -translate-x-full'}`}>
         <div className="flex flex-col h-full p-6">
           <div className="flex items-center justify-between mb-8">
@@ -242,7 +236,6 @@ export default function NomadSplitApp() {
         </div>
       </aside>
 
-      {/* Main Content */}
       <main className="flex-1 flex flex-col h-full bg-background relative">
         <header className="h-20 bg-white/90 backdrop-blur-xl border-b flex items-center justify-between px-6 z-40 sticky top-0 safe-top">
           <div className="flex items-center gap-4">
@@ -260,7 +253,7 @@ export default function NomadSplitApp() {
                 {activeTripId ? 'ДЕТАЛИ ПОЕЗДКИ' : 'NOMADSPLIT'}
               </span>
               <span className="font-bold text-foreground truncate text-lg">
-                {activeTripId ? (activeTrip?.name || 'Загрузка...') : 'Мои поездки'}
+                {activeTripId ? (activeTrip?.name || '...') : 'Мои поездки'}
               </span>
             </div>
           </div>
@@ -375,10 +368,9 @@ export default function NomadSplitApp() {
         </ScrollArea>
       </main>
 
-      {/* Settings Modal */}
       <Dialog open={showProfileSettings} onOpenChange={setShowProfileSettings}>
         <DialogContent className="max-w-sm rounded-[3rem] p-10 border-none shadow-3xl">
-          <DialogHeader><DialogTitle className="text-3xl font-black text-primary mb-6">Настройки</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle className="text-2xl font-black text-primary mb-6">Настройки</DialogTitle></DialogHeader>
           <div className="space-y-4 py-4">
              <Button onClick={() => {
                 const data = { trips, allExpenses: tripExpenses };
@@ -391,25 +383,24 @@ export default function NomadSplitApp() {
                 link.click();
                 document.body.removeChild(link);
                 toast({ title: "Архив создан" });
-             }} className="w-full h-16 rounded-2xl bg-accent hover:bg-accent/90 flex items-center justify-center gap-3 font-black text-white shadow-xl shadow-accent/20 transition-transform active:scale-95">
-               <FileArchive className="h-6 w-6" /> Скачать JSON архив
+             }} className="w-full h-14 rounded-2xl bg-accent hover:bg-accent/90 flex items-center justify-center gap-3 font-black text-white shadow-xl shadow-accent/20 transition-transform active:scale-95">
+               <FileArchive className="h-5 w-5" /> Скачать JSON архив
              </Button>
-             <Button onClick={handleInstallApp} className="w-full h-16 rounded-2xl bg-primary hover:bg-primary/90 flex items-center justify-center gap-3 font-black text-white shadow-xl shadow-primary/20 transition-transform active:scale-95">
-               <Smartphone className="h-6 w-6" /> Установить на Android
+             <Button onClick={handleInstallApp} className="w-full h-14 rounded-2xl bg-primary hover:bg-primary/90 flex items-center justify-center gap-3 font-black text-white shadow-xl shadow-primary/20 transition-transform active:scale-95">
+               <Smartphone className="h-5 w-5" /> Установить на Android
              </Button>
              <div className="pt-6 border-t mt-6">
-                <Button variant="destructive" onClick={() => handleLogout(auth, toast, setShowProfileSettings, setActiveTripId)} className="w-full h-16 rounded-2xl font-black shadow-xl shadow-destructive/20 transition-transform active:scale-95">
-                  <LogOut className="h-6 w-6 mr-3" /> Выйти из аккаунта
+                <Button variant="destructive" onClick={() => handleLogout(auth, toast, setShowProfileSettings, setActiveTripId)} className="w-full h-14 rounded-2xl font-black shadow-xl shadow-destructive/20 transition-transform active:scale-95">
+                  <LogOut className="h-5 w-5 mr-3" /> Выйти из аккаунта
                 </Button>
              </div>
           </div>
         </DialogContent>
       </Dialog>
 
-      {/* Expense Form Modal */}
       {(showAddExpense || editingExpense) && (
         <div className="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/70 backdrop-blur-md animate-in fade-in duration-300">
-          <div className="w-full max-w-md h-[92vh] sm:h-auto overflow-y-auto rounded-t-[4rem] sm:rounded-[3rem] bg-white shadow-3xl transform animate-in slide-in-from-bottom-20 duration-500">
+          <div className="w-full max-w-md h-[92vh] sm:h-auto overflow-y-auto rounded-t-[3rem] sm:rounded-[3rem] bg-white shadow-3xl transform animate-in slide-in-from-bottom-20 duration-500">
             <ExpenseForm 
               tripId={activeTripId!}
               tripOwnerId={activeTrip?.ownerId || ''}
@@ -423,13 +414,12 @@ export default function NomadSplitApp() {
         </div>
       )}
 
-      {/* Add Trip Modal */}
       {showAddTrip && (
         <div className="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/70 backdrop-blur-md animate-in fade-in duration-300">
-          <Card className="w-full max-w-sm rounded-t-[4rem] sm:rounded-[3rem] bg-white border-none shadow-3xl p-10 transform animate-in slide-in-from-bottom-20 duration-500">
-            <form onSubmit={(e: any) => handleAddTrip(e, db, currentUser, newTripParticipants, setActiveTripId, setShowAddTrip, setNewTripParticipants, toast)} className="space-y-8">
-              <h3 className="text-3xl font-black text-primary">Новая поездка</h3>
-              <div className="space-y-5">
+          <Card className="w-full max-w-sm rounded-t-[3rem] sm:rounded-[3rem] bg-white border-none shadow-3xl p-8 transform animate-in slide-in-from-bottom-20 duration-500">
+            <form onSubmit={(e: any) => handleAddTrip(e, db, currentUser, newTripParticipants, setActiveTripId, setShowAddTrip, setNewTripParticipants, toast)} className="space-y-6">
+              <h3 className="text-2xl font-black text-primary">Новая поездка</h3>
+              <div className="space-y-4">
                 <div className="space-y-2">
                   <Label className="text-[10px] font-black uppercase text-muted-foreground ml-2 tracking-widest">Название</Label>
                   <Input name="name" placeholder="Напр. Отпуск на Пхукете" required className="h-14 rounded-2xl border-none bg-muted/30 font-bold px-6 text-base" />
