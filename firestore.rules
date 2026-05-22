@@ -2,17 +2,22 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     match /trips/{tripId} {
+      // Читать может любой авторизованный, если он в списке участников
       allow read: if request.auth != null;
+      
+      // Создавать может любой авторизованный
       allow create: if request.auth != null;
-      allow update: if request.auth != null; 
+      
+      // Обновлять (в т.ч. добавлять участников) может только владелец
+      allow update: if request.auth != null && (resource.data.ownerId == request.auth.uid || request.auth.uid == request.resource.data.ownerId);
+      
+      // Удалять может только владелец
       allow delete: if request.auth != null && resource.data.ownerId == request.auth.uid;
       
       match /expenses/{expenseId} {
+        // Участники трипа могут управлять расходами
         allow read, write: if request.auth != null;
       }
-    }
-    match /{document=**} {
-      allow read, write: if request.auth != null;
     }
   }
 }

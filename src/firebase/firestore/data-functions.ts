@@ -5,6 +5,9 @@ import { Trip, Expense, Participant } from '@/lib/types';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 
+/**
+ * Очистка объекта для корректного сохранения в Firestore (удаление undefined)
+ */
 const cleanForFirestore = (obj: any) => {
   return JSON.parse(JSON.stringify(obj, (key, value) => {
     return value === undefined ? null : value;

@@ -35,19 +35,11 @@ export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, on
   const [receipt, setReceipt] = useState<Receipt | undefined>(initialData?.receipt);
   const [isParsing, setIsParsing] = useState(false);
 
-  // Убеждаемся, что дата заполнена при создании нового расхода
   useEffect(() => {
     if (!initialData && !date) {
       setDate(new Date().toISOString().split('T')[0]);
     }
   }, [initialData, date]);
-
-  // Синхронизируем paidBy, если список участников изменился (например, при первом рендере)
-  useEffect(() => {
-    if (!paidBy && participants.length > 0) {
-      setPaidBy(currentUser.id);
-    }
-  }, [participants, currentUser.id, paidBy]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -132,7 +124,6 @@ export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, on
       </CardHeader>
       <CardContent className="p-6">
         <form onSubmit={handleSubmit} className="space-y-4">
-          {/* Описание */}
           <div className="space-y-1.5">
             <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1 flex items-center gap-1.5">
               <Tag className="h-3 w-3" /> Описание
@@ -146,7 +137,6 @@ export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, on
             />
           </div>
           
-          {/* Сумма и Дата */}
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1 flex items-center gap-1.5">
@@ -189,7 +179,6 @@ export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, on
             </div>
           </div>
 
-          {/* Кто платил (Выпадающий список) */}
           <div className="space-y-1.5">
             <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1 flex items-center gap-1.5">
               <User className="h-3 w-3" /> Кто платил?
@@ -199,25 +188,20 @@ export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, on
                 <SelectValue placeholder="Выберите плательщика" />
               </SelectTrigger>
               <SelectContent className="rounded-xl">
-                {participants.length > 0 ? (
-                  participants.map(p => (
-                    <SelectItem key={p.id} value={p.id}>
-                      <div className="flex items-center gap-2">
-                        <div className="h-6 w-6 rounded-full bg-primary/20 flex items-center justify-center text-primary text-[8px] font-black">
-                          {p.name ? p.name[0] : '?'}
-                        </div>
-                        <span className="text-xs font-bold">{p.name} {p.id === currentUser.id ? '(Вы)' : ''}</span>
+                {participants.map(p => (
+                  <SelectItem key={p.id} value={p.id}>
+                    <div className="flex items-center gap-2">
+                      <div className="h-6 w-6 rounded-full bg-primary/20 flex items-center justify-center text-primary text-[8px] font-black">
+                        {p.name ? p.name[0] : '?'}
                       </div>
-                    </SelectItem>
-                  ))
-                ) : (
-                  <div className="p-2 text-xs text-muted-foreground text-center">Нет участников</div>
-                )}
+                      <span className="text-xs font-bold">{p.name} {p.id === currentUser.id ? '(Вы)' : ''}</span>
+                    </div>
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
 
-          {/* Разделение */}
           <div className="space-y-2">
             <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Разделить на:</Label>
             <div className="grid grid-cols-2 gap-2 p-3 bg-muted/30 rounded-2xl border border-dashed">
