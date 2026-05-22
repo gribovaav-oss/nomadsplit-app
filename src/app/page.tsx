@@ -62,7 +62,7 @@ import {
   useFirebaseAuth,
   handleDeleteExpense
 } from '@/firebase';
-import { collection, query, orderBy } from 'firebase/firestore';
+import { collection, query, orderBy, doc, deleteDoc } from 'firebase/firestore';
 
 export default function NomadSplitApp() {
   const { toast } = useToast();
@@ -236,7 +236,7 @@ export default function NomadSplitApp() {
 
       <main className="flex-1 flex flex-col h-full bg-background relative">
         <header className="h-20 bg-white border-b flex items-center justify-between px-6 sticky top-0 safe-top z-10">
-          <div className="flex items-center justify-start flex-1">
+          <div className="flex items-center justify-start w-20">
             {activeTripId ? (
               <Button variant="ghost" size="icon" className="h-12 w-12 rounded-2xl bg-muted/50 hover:bg-muted" onClick={() => setActiveTripId(null)}><ArrowLeft /></Button>
             ) : (
@@ -244,19 +244,18 @@ export default function NomadSplitApp() {
             )}
           </div>
           
-          <div className="flex-[2] flex flex-col items-center justify-center min-w-0">
-            <h1 className="font-bold text-foreground truncate text-lg leading-tight text-center block w-full m-0">
+          <div className="flex-1 flex flex-col items-center justify-center min-w-0">
+            <h1 className="font-bold text-foreground truncate text-lg leading-tight text-center">
               {activeTripId ? activeTrip?.name : 'Мои поездки'}
             </h1>
           </div>
 
-          <div className="flex items-center justify-end flex-1">
+          <div className="flex items-center justify-end w-20">
             <Button 
-              className="bg-primary hover:bg-primary/90 text-white rounded-2xl h-12 px-4 sm:px-6 shadow-lg shadow-primary/20 active:scale-95 transition-transform" 
+              className="bg-primary hover:bg-primary/90 text-white rounded-2xl h-12 w-12 p-0 shadow-lg shadow-primary/20 active:scale-95 transition-transform" 
               onClick={() => activeTripId ? setShowAddExpense(true) : setShowAddTrip(true)}
             >
-              <Plus className="h-5 w-5 sm:mr-2" />
-              <span className="font-bold hidden sm:inline">{activeTripId ? 'Расход' : 'Поездка'}</span>
+              <Plus className="h-5 w-5" />
             </Button>
           </div>
         </header>

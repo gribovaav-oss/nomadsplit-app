@@ -79,7 +79,6 @@ export const handleDeleteTrip = (
   if (!db || !tripId) return;
   const tripRef = doc(db, 'trips', tripId);
   
-  // Non-blocking delete
   deleteDoc(tripRef)
     .then(() => {
       toast({ title: "Поездка удалена" });
@@ -92,7 +91,7 @@ export const handleDeleteTrip = (
       }));
       toast({ 
         title: "Ошибка удаления", 
-        description: "У вас нет прав на удаление этой поездки.", 
+        description: "У вас нет прав на удаление этой поездки или произошла ошибка.", 
         variant: "destructive" 
       });
     });
