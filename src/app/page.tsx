@@ -184,8 +184,7 @@ export default function NomadSplitApp() {
       {/* Sidebar */}
       <aside className={`bg-white border-r transition-all duration-300 z-[100] fixed inset-y-0 left-0 shadow-2xl ${isSidebarOpen ? 'w-72' : 'w-0 -translate-x-full'}`}>
         <div className="flex flex-col h-full p-6">
-          <div className="flex items-center justify-between mb-8">
-            <span className="font-black text-xl tracking-tight text-primary uppercase">Меню</span>
+          <div className="flex items-center justify-end mb-8">
             <Button variant="ghost" size="icon" className="rounded-xl" onClick={() => setIsSidebarOpen(false)}><X /></Button>
           </div>
           <ScrollArea className="flex-1">
