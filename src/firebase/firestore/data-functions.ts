@@ -127,12 +127,16 @@ export const handleSaveExpense = (
 
   const expenseId = editingExpenseId || `exp_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`;
   
-  // Гарантируем отсутствие undefined для Firestore
+  // Гарантируем отсутствие undefined и корректные типы данных для Firestore
+  const amountValue = typeof expenseData.amount === 'string' 
+    ? parseFloat(expenseData.amount) 
+    : (expenseData.amount || 0);
+
   const finalExpense = {
     id: expenseId,
     tripId: activeTripId,
     description: expenseData.description || 'Без названия',
-    amount: Number(expenseData.amount) || 0,
+    amount: isNaN(amountValue) ? 0 : amountValue,
     currency: expenseData.currency || 'RUB',
     paidBy: expenseData.paidBy || '',
     splitWith: expenseData.splitWith || [],
@@ -140,6 +144,12 @@ export const handleSaveExpense = (
     createdAt: expenseData.createdAt || new Date().toISOString(),
     receipt: expenseData.receipt || null
   };
+
+  // Валидация обязательных полей перед отправкой
+  if (!finalExpense.paidBy) {
+    toast({ title: "Выберите, кто оплатил", variant: "destructive" });
+    return;
+  }
 
   const expenseRef = doc(db, 'trips', activeTripId, 'expenses', expenseId);
   
@@ -153,7 +163,11 @@ export const handleSaveExpense = (
       operation: 'write',
       requestResourceData: finalExpense,
     }));
-    toast({ title: "Ошибка сохранения", description: err.message || "Проверьте права доступа", variant: "destructive" });
+    toast({ 
+      title: "Ошибка сохранения", 
+      description: "Проверьте права доступа или соединение.", 
+      variant: "destructive" 
+    });
   });
 };
 
