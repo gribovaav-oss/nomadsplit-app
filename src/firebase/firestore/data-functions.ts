@@ -75,7 +75,7 @@ export const handleAddTrip = async (
       operation: 'create',
       requestResourceData: newTrip,
     }));
-    toast({ title: "Ошибка создания", description: "Проверьте соединение", variant: "destructive" });
+    toast({ title: "Ошибка создания", description: "Проверьте соединение и права", variant: "destructive" });
   });
 };
 
@@ -120,14 +120,11 @@ export const handleSaveExpense = (
   toast: (options: any) => void, 
   onSuccess: () => void
 ) => {
-  if (!db || !activeTripId) {
-    console.error("Missing DB or activeTripId", { db, activeTripId });
-    return;
-  }
+  if (!db || !activeTripId) return;
 
   const expenseId = editingExpenseId || `exp_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`;
   
-  // Гарантируем отсутствие undefined и корректные типы данных для Firestore
+  // Строгая очистка данных перед отправкой
   const amountValue = typeof expenseData.amount === 'string' 
     ? parseFloat(expenseData.amount) 
     : (expenseData.amount || 0);
@@ -145,7 +142,6 @@ export const handleSaveExpense = (
     receipt: expenseData.receipt || null
   };
 
-  // Валидация обязательных полей перед отправкой
   if (!finalExpense.paidBy) {
     toast({ title: "Выберите, кто оплатил", variant: "destructive" });
     return;
@@ -153,15 +149,17 @@ export const handleSaveExpense = (
 
   const expenseRef = doc(db, 'trips', activeTripId, 'expenses', expenseId);
   
-  setDoc(expenseRef, finalExpense, { merge: true }).then(() => {
+  // Используем JSON очистку для предотвращения ошибок с вложенными undefined
+  const cleanData = JSON.parse(JSON.stringify(finalExpense));
+
+  setDoc(expenseRef, cleanData, { merge: true }).then(() => {
     toast({ title: editingExpenseId ? "Расход обновлен" : "Расход добавлен" });
     onSuccess();
   }).catch(async (err) => {
-    console.error("Firestore Save Error:", err);
     errorEmitter.emit('permission-error', new FirestorePermissionError({
       path: expenseRef.path,
       operation: 'write',
-      requestResourceData: finalExpense,
+      requestResourceData: cleanData,
     }));
     toast({ 
       title: "Ошибка сохранения", 

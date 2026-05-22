@@ -5,12 +5,12 @@ import { Trip, Expense, Participant } from '@/lib/types';
 import { calculateSettlements } from '@/app/lib/settlement';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { ArrowRight, Wallet, Users, Banknote, Plus, UserPlus } from 'lucide-react';
+import { ArrowRight, Wallet, Users, Banknote, Plus, UserPlus, ShieldCheck } from 'lucide-react';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ExpensesList } from '@/components/ExpensesList';
-import { useFirestore, updateTrip } from '@/firebase'; 
+import { useFirestore, updateTrip, useAuth } from '@/firebase'; 
 import { useToast } from '@/hooks/use-toast';
 
 interface SettlementDashboardProps {
@@ -22,17 +22,25 @@ interface SettlementDashboardProps {
 export function SettlementDashboard({ trip, expenses, onEditExpense }: SettlementDashboardProps) {
   const db = useFirestore();
   const { toast } = useToast();
+  const { user: authUser } = useAuth();
   const [newParticipantName, setNewParticipantName] = useState('');
 
   const settlements = calculateSettlements(trip.participants, expenses);
   const totalSpent = expenses.reduce((sum, e) => sum + e.amount, 0);
   const currency = trip.currency || 'RUB';
 
+  const isAdmin = authUser?.uid === trip.ownerId;
+
   const getUserName = (id: string) => trip.participants.find(p => p.id === id)?.name || 'Неизвестно';
   
   const handleAddParticipant = async () => {
     if (!newParticipantName.trim() || !db) return;
     
+    if (!isAdmin) {
+      toast({ title: "Доступ запрещен", description: "Только админ может добавлять участников", variant: "destructive" });
+      return;
+    }
+
     const newParticipant: Participant = {
       id: `p_${Math.random().toString(36).substr(2, 9)}`,
       name: newParticipantName.trim(),
@@ -46,7 +54,7 @@ export function SettlementDashboard({ trip, expenses, onEditExpense }: Settlemen
       setNewParticipantName('');
       toast({ title: "Участник добавлен!" });
     }).catch((error) => {
-      toast({ title: "Ошибка", description: "Проверьте соединение и права доступа", variant: "destructive" });
+      toast({ title: "Ошибка", description: "У вас нет прав на редактирование этой поездки", variant: "destructive" });
     });
   };
 
@@ -94,18 +102,25 @@ export function SettlementDashboard({ trip, expenses, onEditExpense }: Settlemen
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="flex gap-2">
-              <Input 
-                placeholder="Имя нового участника" 
-                value={newParticipantName}
-                onChange={(e) => setNewParticipantName(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && handleAddParticipant()}
-                className="h-10 rounded-xl"
-              />
-              <Button size="icon" onClick={handleAddParticipant} className="h-10 w-10 rounded-xl">
-                <Plus className="h-5 w-5" />
-              </Button>
-            </div>
+            {isAdmin ? (
+              <div className="flex gap-2">
+                <Input 
+                  placeholder="Имя нового участника" 
+                  value={newParticipantName}
+                  onChange={(e) => setNewParticipantName(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && handleAddParticipant()}
+                  className="h-10 rounded-xl"
+                />
+                <Button size="icon" onClick={handleAddParticipant} className="h-10 w-10 rounded-xl">
+                  <Plus className="h-5 w-5" />
+                </Button>
+              </div>
+            ) : (
+              <div className="bg-primary/5 p-3 rounded-xl border border-primary/10 flex items-center gap-2">
+                <ShieldCheck className="h-4 w-4 text-primary" />
+                <span className="text-[10px] font-bold text-primary uppercase">Только админ может добавлять людей</span>
+              </div>
+            )}
             <ScrollArea className="h-48">
               <div className="space-y-2">
                 {trip.participants.map(p => (
