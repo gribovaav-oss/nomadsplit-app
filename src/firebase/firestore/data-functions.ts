@@ -6,16 +6,20 @@ import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 
 /**
- * Обновление данных поездки
+ * Обновление данных поездки (например, добавление участников)
  */
 export const updateTrip = (db: Firestore, tripId: string, data: Partial<Trip>) => {
   if (!db || !tripId) return Promise.resolve();
   const tripRef = doc(db, 'trips', tripId);
-  return updateDoc(tripRef, data).catch(async (err) => {
+  
+  // Очищаем данные от undefined для Firestore
+  const cleanData = JSON.parse(JSON.stringify(data));
+
+  return updateDoc(tripRef, cleanData).catch(async (err) => {
     errorEmitter.emit('permission-error', new FirestorePermissionError({
       path: tripRef.path,
       operation: 'update',
-      requestResourceData: data,
+      requestResourceData: cleanData,
     }));
     throw err;
   });
@@ -49,7 +53,6 @@ export const handleAddTrip = async (
   }
 
   const tripId = `trip_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`;
-  
   const participantsList = [currentUser, ...additionalParticipants];
 
   const newTrip: Trip = {
@@ -107,7 +110,7 @@ export const handleDeleteTrip = (
 };
 
 /**
- * Сохранение расхода
+ * Сохранение или обновление расхода
  */
 export const handleSaveExpense = (
   expenseData: Partial<Expense>, 
@@ -117,10 +120,14 @@ export const handleSaveExpense = (
   toast: (options: any) => void, 
   onSuccess: () => void
 ) => {
-  if (!db || !activeTripId) return;
+  if (!db || !activeTripId) {
+    console.error("Missing DB or activeTripId", { db, activeTripId });
+    return;
+  }
 
   const expenseId = editingExpenseId || `exp_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`;
   
+  // Гарантируем отсутствие undefined для Firestore
   const finalExpense = {
     id: expenseId,
     tripId: activeTripId,
@@ -140,12 +147,13 @@ export const handleSaveExpense = (
     toast({ title: editingExpenseId ? "Расход обновлен" : "Расход добавлен" });
     onSuccess();
   }).catch(async (err) => {
+    console.error("Firestore Save Error:", err);
     errorEmitter.emit('permission-error', new FirestorePermissionError({
       path: expenseRef.path,
       operation: 'write',
       requestResourceData: finalExpense,
     }));
-    toast({ title: "Ошибка сохранения", description: "Проверьте права доступа", variant: "destructive" });
+    toast({ title: "Ошибка сохранения", description: err.message || "Проверьте права доступа", variant: "destructive" });
   });
 };
 
