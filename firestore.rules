@@ -2,31 +2,27 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     
-    // Вспомогательная функция для проверки, является ли пользователь участником или владельцем
-    function isParticipant(tripData) {
+    // Функция для проверки прав участника или владельца
+    function isTripMember(tripData) {
       return request.auth != null && (
         tripData.ownerId == request.auth.uid || 
-        tripData.participants.any(p, p.id == request.auth.uid)
+        (tripData.keys().contains('participants') && tripData.participants.any(p, p.id == request.auth.uid))
       );
     }
 
     match /trips/{tripId} {
-      // Читать могут только авторизованные участники
-      allow read: if request.auth != null && isParticipant(resource.data);
-      
-      // Создавать может любой авторизованный пользователь
+      // Любой авторизованный может создать поездку
       allow create: if request.auth != null;
       
-      // Обновлять данные поездки (включая участников) может владелец
-      // Или любой участник, если он только добавляет себя/других в массив (для MVP разрешим участникам update)
-      allow update: if request.auth != null && isParticipant(resource.data);
+      // Читать и обновлять (вносить данные) могут все участники
+      allow read, update: if request.auth != null && isTripMember(resource.data);
       
-      // Удалять поездку может только владелец
+      // Удалять может только владелец
       allow delete: if request.auth != null && resource.data.ownerId == request.auth.uid;
       
       match /expenses/{expenseId} {
-        // Любой участник может управлять расходами
-        allow read, write: if request.auth != null && isParticipant(get(/databases/$(database)/documents/trips/$(tripId)).data);
+        // Участники имеют полный доступ к расходам своей поездки
+        allow read, write: if request.auth != null && isTripMember(get(/databases/$(database)/documents/trips/$(tripId)).data);
       }
     }
   }
