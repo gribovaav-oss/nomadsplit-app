@@ -1,6 +1,7 @@
+
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { 
   Plus, 
   Calendar, 
@@ -54,7 +55,8 @@ import {
   useFirebaseAuth,
   updateTrip,
 } from '@/firebase';
-import { collection, query, orderBy } from 'firebase/firestore';
+import { collection, query, orderBy, doc, deleteDoc } from 'firebase/firestore';
+import { cn } from '@/lib/utils';
 
 export default function NomadSplitApp() {
   const { toast } = useToast();
@@ -73,7 +75,7 @@ export default function NomadSplitApp() {
   const [searchQuery, setSearchQuery] = useState('');
   const [tripToDelete, setTripToDelete] = useState<string | null>(null);
   
-  // Для мобильного свайпа
+  // Swipe logic
   const [touchStart, setTouchStart] = useState<number | null>(null);
   const [touchEnd, setTouchEnd] = useState<number | null>(null);
   const [swipingTripId, setSwipingTripId] = useState<string | null>(null);
@@ -128,13 +130,14 @@ export default function NomadSplitApp() {
   const handleTouchEnd = (trip: Trip) => {
     if (!touchStart || !touchEnd) return;
     const distance = touchStart - touchEnd;
-    const isLeftSwipe = distance > 50;
+    const isLeftSwipe = distance > 70;
     if (isLeftSwipe && trip.ownerId === currentUser?.id) {
       setTripToEdit(trip);
       setTripToDelete(trip.id);
     }
     setTouchStart(null);
     setTouchEnd(null);
+    setSwipingTripId(null);
   };
 
   const confirmDeleteTrip = () => {
@@ -238,8 +241,8 @@ export default function NomadSplitApp() {
             )}
           </div>
           
-          <div className="flex-1 text-center min-w-0 px-2">
-            <h1 className="font-black text-foreground truncate text-sm uppercase tracking-tight">
+          <div className="flex-1 text-center min-w-0 px-2 flex justify-center">
+            <h1 className="font-black text-foreground truncate text-sm uppercase tracking-tight text-center">
               {activeTripId ? (activeTrip?.name || 'Поездка') : 'Мои поездки'}
             </h1>
           </div>
@@ -261,7 +264,20 @@ export default function NomadSplitApp() {
               <Tabs defaultValue="expenses" className="space-y-6">
                 <div className="bg-white p-6 rounded-[2.5rem] shadow-xl border border-primary/5">
                   <div className="flex flex-col gap-2 text-center sm:text-left">
-                    <h2 className="text-2xl font-black text-primary leading-tight">{activeTrip.name}</h2>
+                    <div className="flex items-center justify-between">
+                      <h2 className="text-2xl font-black text-primary leading-tight truncate mr-2">{activeTrip.name}</h2>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="rounded-xl h-10 w-10 shrink-0"
+                        onClick={() => {
+                          setTripToEdit(activeTrip);
+                          setShowEditTrip(true);
+                        }}
+                      >
+                        <Settings className="h-5 w-5 text-muted-foreground" />
+                      </Button>
+                    </div>
                     <div className="flex items-center justify-center sm:justify-start gap-2">
                       <Badge variant="outline" className="rounded-xl px-4 py-1.5 bg-primary/5 text-primary border-primary/10 font-bold">
                         <Calendar className="h-3 w-3 mr-2" />
@@ -334,7 +350,10 @@ export default function NomadSplitApp() {
                 {trips.map((trip: Trip) => (
                   <Card 
                     key={trip.id}
-                    className="border-none shadow-xl rounded-[2.5rem] bg-white cursor-pointer group relative overflow-hidden transition-all duration-300 hover:shadow-2xl"
+                    className={cn(
+                      "border-none shadow-xl rounded-[2.5rem] bg-white cursor-pointer group relative overflow-hidden transition-all duration-300 hover:shadow-2xl",
+                      swipingTripId === trip.id && "scale-[0.98]"
+                    )}
                     onTouchStart={(e) => handleTouchStart(e, trip.id)}
                     onTouchMove={handleTouchMove}
                     onTouchEnd={() => handleTouchEnd(trip)}
@@ -528,7 +547,9 @@ export default function NomadSplitApp() {
                     type="button" 
                     variant="ghost" 
                     className="w-full h-12 rounded-xl text-destructive hover:bg-destructive/5 font-bold"
-                    onClick={() => setTripToDelete(tripToEdit.id)}
+                    onClick={() => {
+                      setTripToDelete(tripToEdit.id);
+                    }}
                   >
                     <Trash2 className="h-4 w-4 mr-2" />
                     Удалить поездку

@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
@@ -192,7 +193,7 @@ export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, on
               <SelectTrigger className="h-14 rounded-2xl px-4 border-primary/20 bg-primary/5 font-bold text-primary">
                 <SelectValue placeholder="Выберите плательщика" />
               </SelectTrigger>
-              <SelectContent className="z-[300] rounded-xl max-h-[200px] overflow-y-auto">
+              <SelectContent className="z-[300] rounded-xl max-h-[200px] overflow-y-auto bg-white border shadow-xl">
                 {participants.length > 0 ? (
                   participants.map(p => (
                     <SelectItem key={p.id} value={p.id}>

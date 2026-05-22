@@ -1,3 +1,4 @@
+
 'use client';
 
 import { doc, setDoc, updateDoc, deleteDoc, Firestore } from 'firebase/firestore';
@@ -13,7 +14,7 @@ export const cleanForFirestore = (obj: any): any => {
   if (obj === null || typeof obj !== 'object') return obj;
   
   if (Array.isArray(obj)) {
-    return obj.map(item => cleanForFirestore(item));
+    return obj.map(item => cleanForFirestore(item)).filter(item => item !== undefined);
   }
   
   const clean: any = {};
@@ -21,7 +22,8 @@ export const cleanForFirestore = (obj: any): any => {
     const value = obj[key];
     
     if (value === undefined) {
-      clean[key] = null;
+      // Firestore не любит undefined
+      return; 
     } else if (key === 'amount') {
       clean[key] = Number(value) || 0;
     } else if (value && typeof value === 'object' && !(value instanceof Date)) {
