@@ -1,6 +1,7 @@
+
 'use client';
 
-import React, { useState } from 'react';
+import React from 'react';
 import { Trip, Expense, Participant } from '@/lib/types';
 import { calculateSettlements } from '@/app/lib/settlement';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -8,28 +9,22 @@ import { Badge } from '@/components/ui/badge';
 import { ArrowRight, Wallet, Users, Banknote, Minus, PlusCircle } from 'lucide-react';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Button } from '@/components/ui/button';
-import { Sheet, SheetContent } from '@/components/ui/sheet';
-
 import { ParticipantsManager } from '@/components/ParticipantsManager';
 import { ExpensesList } from '@/components/ExpensesList';
-import { ExpenseForm } from '@/components/ExpenseForm';
-
-import { useFirestore, useAuth, updateTrip, handleSaveExpense } from '@/firebase'; 
+import { useFirestore, useAuth, updateTrip } from '@/firebase'; 
 import { useToast } from '@/hooks/use-toast';
 
 interface SettlementDashboardProps {
   trip: Trip;
   expenses: Expense[];
+  onEditExpense: (expense: Expense) => void;
 }
 
-export function SettlementDashboard({ trip, expenses }: SettlementDashboardProps) {
+export function SettlementDashboard({ trip, expenses, onEditExpense }: SettlementDashboardProps) {
   const db = useFirestore();
   const { user } = useAuth();
   const { toast } = useToast();
 
-  const [showAddExpense, setShowAddExpense] = useState(false);
-  const [editingExpense, setEditingExpense] = useState<Expense | undefined>();
-  
   const settlements = calculateSettlements(trip.participants, expenses);
   const totalSpent = expenses.reduce((sum, e) => sum + e.amount, 0);
   const currency = trip.currency || 'RUB';
@@ -37,7 +32,7 @@ export function SettlementDashboard({ trip, expenses }: SettlementDashboardProps
   const getUserName = (id: string) => trip.participants.find(p => p.id === id)?.name || 'Неизвестно';
   
   const handleAddParticipant = async (name: string) => {
-    if (!user) return;
+    if (!user || !db) return;
     const newParticipant: Participant = {
       id: Math.random().toString(36).substr(2, 9),
       name,
@@ -52,20 +47,6 @@ export function SettlementDashboard({ trip, expenses }: SettlementDashboardProps
       toast({ title: "Ошибка добавления участника", variant: "destructive" });
     }
   };
-
-  const onSaveExpense = async (expenseData: Partial<Expense>) => {
-      await handleSaveExpense(expenseData, db, trip.id, editingExpense, toast, setShowAddExpense, setEditingExpense);
-  }
-
-  const handleSelectExpense = (expense: Expense) => {
-    setEditingExpense(expense);
-    setShowAddExpense(true);
-  }
-
-  const handleAddNewExpenseClick = () => {
-    setEditingExpense(undefined);
-    setShowAddExpense(true);
-  }
 
   return (
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
@@ -111,10 +92,9 @@ export function SettlementDashboard({ trip, expenses }: SettlementDashboardProps
               <Banknote className="h-5 w-5 text-primary" />
               Расходы
             </CardTitle>
-             <Button onClick={handleAddNewExpenseClick} size='sm'><PlusCircle className="h-4 w-4 mr-2" />Добавить</Button>
           </CardHeader>
           <CardContent>
-             <ExpensesList trip={trip} expenses={expenses} onSelectExpense={handleSelectExpense} />
+             <ExpensesList trip={trip} expenses={expenses} onSelectExpense={onEditExpense} />
           </CardContent>
         </Card>
       </div>
@@ -162,22 +142,6 @@ export function SettlementDashboard({ trip, expenses }: SettlementDashboardProps
             )}
           </CardContent>
         </Card>
-
-       <Sheet open={showAddExpense} onOpenChange={setShowAddExpense}>
-            <SheetContent className="p-0 border-none w-full max-w-md">
-                {user && (
-                    <ExpenseForm 
-                        tripId={trip.id}
-                        tripOwnerId={trip.ownerId}
-                        participants={trip.participants}
-                        currentUser={{id: user.uid, name: user.displayName || 'Я', email: user.email || ''}}
-                        onSave={onSaveExpense}
-                        onCancel={() => setShowAddExpense(false)}
-                        initialData={editingExpense}
-                    />
-                )}
-            </SheetContent>
-        </Sheet>
     </div>
   );
 }

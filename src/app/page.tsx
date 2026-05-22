@@ -6,7 +6,6 @@ import {
   Plus, 
   ChevronRight,
   Calendar, 
-  Users, 
   Search,
   Menu,
   X,
@@ -14,13 +13,13 @@ import {
   ArrowLeft,
   MapPin,
   Share2,
-  Download,
-  Smartphone,
   FileArchive,
+  Smartphone,
   Receipt as ReceiptIcon,
   LogIn,
   LogOut,
-  Sparkles
+  Sparkles,
+  Download
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -80,7 +79,7 @@ export default function NomadSplitApp() {
     if (!deferredPrompt) {
       toast({
         title: "Установка",
-        description: "Нажмите 'Добавить на главный экран' в меню Chrome или используйте кнопку в приложении.",
+        description: "Используйте меню браузера 'Добавить на главный экран' или Chrome Install.",
       });
       return;
     }
@@ -112,12 +111,27 @@ export default function NomadSplitApp() {
     return null;
   }, [authUser]);
 
+  const onSaveExpenseHandler = async (expenseData: Partial<Expense>) => {
+    if (!activeTripId) return;
+    await handleSaveExpense(
+      expenseData, 
+      db, 
+      activeTripId, 
+      editingExpense?.id, 
+      toast, 
+      () => {
+        setShowAddExpense(false);
+        setEditingExpense(undefined);
+      }
+    );
+  };
+
   const handleExportData = () => {
     const data = {
       timestamp: new Date().toISOString(),
       project: "NomadSplit",
       trips: trips,
-      expenses: tripExpenses
+      activeTripExpenses: activeTripId ? tripExpenses : []
     };
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -322,7 +336,7 @@ export default function NomadSplitApp() {
                       </div>
                     ) : (
                       filteredExpenses.map((expense: Expense) => (
-                        <Card key={expense.id} className="border-none shadow-sm hover:shadow-md transition-all rounded-2xl bg-white overflow-hidden" onClick={() => { setEditingExpense(expense); setShowAddExpense(true); }}>
+                        <Card key={expense.id} className="border-none shadow-sm hover:shadow-md transition-all rounded-2xl bg-white overflow-hidden cursor-pointer" onClick={() => { setEditingExpense(expense); setShowAddExpense(true); }}>
                           <CardContent className="p-4 flex items-center justify-between">
                             <div className="flex items-center gap-4">
                               <div className="h-12 w-12 rounded-xl bg-primary/5 flex items-center justify-center text-primary font-black">
@@ -344,7 +358,11 @@ export default function NomadSplitApp() {
                 </TabsContent>
 
                 <TabsContent value="settle">
-                  <SettlementDashboard trip={activeTrip} expenses={tripExpenses} />
+                  <SettlementDashboard 
+                    trip={activeTrip} 
+                    expenses={tripExpenses} 
+                    onEditExpense={(expense) => { setEditingExpense(expense); setShowAddExpense(true); }}
+                  />
                 </TabsContent>
               </Tabs>
             ) : !activeTripId ? (
@@ -397,7 +415,7 @@ export default function NomadSplitApp() {
                 </div>
               </div>
             ) : (
-              <div className="text-center py-20">Загрузка данных...</div>
+              <div className="text-center py-20 font-bold">Загрузка данных...</div>
             )}
           </div>
         </ScrollArea>
@@ -442,7 +460,7 @@ export default function NomadSplitApp() {
               tripOwnerId={activeTrip?.ownerId || ''}
               participants={activeTrip?.participants || []}
               currentUser={currentUser}
-              onSave={(expenseData) => handleSaveExpense(expenseData, db, activeTripId!, editingExpense, toast, setShowAddExpense, setEditingExpense)}
+              onSave={onSaveExpenseHandler}
               onCancel={() => { setShowAddExpense(false); setEditingExpense(undefined); }}
               initialData={editingExpense}
             />

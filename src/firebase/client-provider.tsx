@@ -1,8 +1,9 @@
+
 'use client';
 
-import React, { ReactNode, useState, useEffect } from 'react';
+import React, { ReactNode, useState, useEffect, useMemo } from 'react';
 import { initializeApp, getApps, FirebaseApp, getApp } from 'firebase/app';
-import { getFirestore, Firestore, enableIndexedDbPersistence, initializeFirestore } from 'firebase/firestore';
+import { getFirestore, Firestore, enableIndexedDbPersistence, initializeFirestore, CACHE_SIZE_UNLIMITED } from 'firebase/firestore';
 import { getAuth, Auth } from 'firebase/auth';
 import { FirebaseProvider } from './provider';
 import { firebaseConfig } from './config';
@@ -15,25 +16,27 @@ function getFirebaseApp(): FirebaseApp {
 }
 
 export const FirebaseClientProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const [app] = useState(() => getFirebaseApp());
-  const [db] = useState(() => {
-    // Безопасная инициализация Firestore для предотвращения ошибок в dev-режиме
-    const apps = getApps();
-    const currentApp = apps.length > 0 ? apps[0] : initializeApp(firebaseConfig);
-    
-    try {
-      return getFirestore(currentApp);
-    } catch (e) {
-      return initializeFirestore(currentApp, {
-        experimentalForceLongPolling: true,
-      });
-    }
-  });
-  const [auth] = useState(() => getAuth(app));
+  const app = useMemo(() => getFirebaseApp(), []);
+  const auth = useMemo(() => getAuth(app), [app]);
+  
+  const [db, setDb] = useState<Firestore | null>(null);
 
   useEffect(() => {
-    if (typeof window !== 'undefined' && db) {
-      enableIndexedDbPersistence(db).catch((err) => {
+    let firestore: Firestore;
+    try {
+      firestore = getFirestore(app);
+    } catch (e) {
+      firestore = initializeFirestore(app, {
+        localCache: {
+          kind: 'persistent',
+        }
+      });
+    }
+    
+    setDb(firestore);
+
+    if (typeof window !== 'undefined') {
+      enableIndexedDbPersistence(firestore).catch((err) => {
         if (err.code === 'failed-precondition') {
           console.warn('Persistence failed: Multiple tabs open');
         } else if (err.code === 'unimplemented') {
@@ -41,7 +44,9 @@ export const FirebaseClientProvider: React.FC<{ children: ReactNode }> = ({ chil
         }
       });
     }
-  }, [db]);
+  }, [app]);
+
+  if (!db) return null;
 
   return (
     <FirebaseProvider app={app} db={db} auth={auth}>
