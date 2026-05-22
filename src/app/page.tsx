@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
@@ -49,6 +48,7 @@ import {
   handleLogout, 
   handleAddTrip, 
   handleSaveExpense, 
+  handleDeleteTrip,
   useFirebaseAuth,
   handleDeleteExpense
 } from '@/firebase';
@@ -68,7 +68,6 @@ export default function NomadSplitApp() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   
-  // States for new trip creation
   const [newTripParticipants, setNewTripParticipants] = useState<Participant[]>([]);
   const [tempParticipantName, setTempParticipantName] = useState('');
   const [tempParticipantEmail, setTempParticipantEmail] = useState('');
@@ -116,6 +115,16 @@ export default function NomadSplitApp() {
       setShowAddExpense(false);
       setEditingExpense(undefined);
     });
+  };
+
+  const onDeleteTripHandler = async (e: React.MouseEvent, tripId: string) => {
+    e.stopPropagation();
+    if (!db) return;
+    if (confirm('Вы уверены, что хотите удалить эту поездку и все связанные данные?')) {
+      await handleDeleteTrip(db, tripId, toast, () => {
+        if (activeTripId === tripId) setActiveTripId(null);
+      });
+    }
   };
 
   const addTempParticipant = () => {
@@ -315,9 +324,19 @@ export default function NomadSplitApp() {
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                 {trips.map((trip: Trip) => (
-                  <Card key={trip.id} className="border-none shadow-xl shadow-black/[0.03] rounded-[2.5rem] bg-white cursor-pointer active:scale-[0.98] transition-all group overflow-hidden" onClick={() => setActiveTripId(trip.id)}>
+                  <Card key={trip.id} className="border-none shadow-xl shadow-black/[0.03] rounded-[2.5rem] bg-white cursor-pointer active:scale-[0.98] transition-all group overflow-hidden relative" onClick={() => setActiveTripId(trip.id)}>
                     <CardContent className="p-8 relative">
-                      <div className="absolute top-0 right-0 p-8">
+                      <div className="absolute top-0 right-0 p-6 flex gap-2">
+                        {trip.ownerId === currentUser.id && (
+                          <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            className="h-10 w-10 rounded-xl text-destructive hover:bg-destructive/10"
+                            onClick={(e) => onDeleteTripHandler(e, trip.id)}
+                          >
+                            <Trash2 className="h-5 w-5" />
+                          </Button>
+                        )}
                         <ChevronRight className="h-6 w-6 text-muted-foreground group-hover:text-primary transition-colors" />
                       </div>
                       <div className="h-16 w-16 rounded-2xl bg-primary/5 flex items-center justify-center text-primary mb-8 shadow-inner shadow-primary/5 group-hover:bg-primary group-hover:text-white transition-all duration-300">
@@ -327,6 +346,18 @@ export default function NomadSplitApp() {
                       <div className="flex items-center gap-2 text-muted-foreground">
                         <Calendar className="h-3.5 w-3.5" />
                         <span className="text-[10px] font-black uppercase tracking-tighter">{trip.startDate} — {trip.endDate}</span>
+                      </div>
+                      <div className="mt-4 flex -space-x-2">
+                        {trip.participants.slice(0, 4).map((p, i) => (
+                          <div key={i} className="h-8 w-8 rounded-full border-2 border-white bg-accent flex items-center justify-center text-[8px] font-black text-white shadow-sm">
+                            {p.name[0]}
+                          </div>
+                        ))}
+                        {trip.participants.length > 4 && (
+                          <div className="h-8 w-8 rounded-full border-2 border-white bg-muted flex items-center justify-center text-[8px] font-black text-muted-foreground shadow-sm">
+                            +{trip.participants.length - 4}
+                          </div>
+                        )}
                       </div>
                     </CardContent>
                   </Card>
@@ -482,4 +513,3 @@ export default function NomadSplitApp() {
     </div>
   );
 }
-

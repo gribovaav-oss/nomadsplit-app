@@ -1,4 +1,3 @@
-
 'use client';
 
 import { doc, setDoc, updateDoc, deleteDoc, serverTimestamp } from 'firebase/firestore';
@@ -43,7 +42,6 @@ export const handleAddTrip = async (
 
   const tripId = `trip_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`;
   
-  // Combine currentUser with additional participants
   const participantsList = [currentUser, ...additionalParticipants];
 
   const newTrip: Trip = {
@@ -69,6 +67,26 @@ export const handleAddTrip = async (
       requestResourceData: newTrip,
     }));
     toast({ title: "Ошибка создания", description: err.message, variant: "destructive" });
+  });
+};
+
+export const handleDeleteTrip = async (
+  db: any,
+  tripId: string,
+  toast: (options: any) => void,
+  onSuccess: () => void
+) => {
+  if (!db || !tripId) return;
+  const tripRef = doc(db, 'trips', tripId);
+  deleteDoc(tripRef).then(() => {
+    toast({ title: "Поездка удалена" });
+    onSuccess();
+  }).catch(async (err) => {
+    errorEmitter.emit('permission-error', new FirestorePermissionError({
+      path: tripRef.path,
+      operation: 'delete',
+    }));
+    toast({ title: "Ошибка удаления", description: err.message, variant: "destructive" });
   });
 };
 
@@ -131,4 +149,3 @@ export const handleDeleteExpense = async (
     }));
   });
 };
-
