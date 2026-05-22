@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useMemo } from 'react';
 import { 
   Plus, 
   Calendar, 
@@ -12,9 +12,7 @@ import {
   FileArchive,
   LogOut,
   Settings,
-  Loader2,
   Trash2,
-  Check,
   LogIn
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -27,7 +25,6 @@ import { Trip, Expense, Participant } from '@/lib/types';
 import { ExpenseForm } from '@/components/ExpenseForm';
 import { SettlementDashboard } from '@/components/SettlementDashboard';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
   Dialog,
   DialogContent,
@@ -58,7 +55,6 @@ import {
   updateTrip,
 } from '@/firebase';
 import { collection, query, orderBy } from 'firebase/firestore';
-import { cn } from '@/lib/utils';
 
 export default function NomadSplitApp() {
   const { toast } = useToast();
@@ -78,7 +74,6 @@ export default function NomadSplitApp() {
   const [tripToDelete, setTripToDelete] = useState<string | null>(null);
   
   const [newTripParticipants, setNewTripParticipants] = useState<Participant[]>([]);
-  const [tempParticipantName, setTempParticipantName] = useState('');
   const [selectedOwnerId, setSelectedOwnerId] = useState<string>('');
 
   const tripsQuery = useMemo(() => db ? collection(db, 'trips') : null, [db]);
@@ -315,6 +310,11 @@ export default function NomadSplitApp() {
                         </CardContent>
                       </Card>
                     ))}
+                    {tripExpenses.length === 0 && (
+                      <div className="text-center py-12 text-muted-foreground font-bold text-sm">
+                        Расходов пока нет. Нажмите +, чтобы добавить.
+                      </div>
+                    )}
                   </div>
                 </TabsContent>
                 <TabsContent value="settle">

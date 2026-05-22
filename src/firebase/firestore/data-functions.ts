@@ -5,7 +5,11 @@ import { Trip, Expense, Participant } from '@/lib/types';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 
-const cleanForFirestore = (obj: any) => {
+/**
+ * Очистка объекта перед сохранением в Firestore.
+ * Удаляет undefined и гарантирует правильные типы.
+ */
+export const cleanForFirestore = (obj: any) => {
   if (obj === null || typeof obj !== 'object') return obj;
   
   const clean: any = Array.isArray(obj) ? [] : {};
@@ -19,7 +23,9 @@ const cleanForFirestore = (obj: any) => {
     
     if (key === 'amount') {
       clean[key] = Number(value) || 0;
-    } else if (value && typeof value === 'object') {
+    } else if (Array.isArray(value)) {
+      clean[key] = value.map(item => cleanForFirestore(item));
+    } else if (value && typeof value === 'object' && !(value instanceof Date)) {
       clean[key] = cleanForFirestore(value);
     } else {
       clean[key] = value;
@@ -29,8 +35,8 @@ const cleanForFirestore = (obj: any) => {
   return clean;
 };
 
-export const updateTrip = (db: Firestore, tripId: string, data: Partial<Trip>) => {
-  if (!db || !tripId) return Promise.resolve();
+export const updateTrip = async (db: Firestore, tripId: string, data: Partial<Trip>) => {
+  if (!db || !tripId) return;
   const tripRef = doc(db, 'trips', tripId);
   const cleanData = cleanForFirestore(data);
 
