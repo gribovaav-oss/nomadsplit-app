@@ -225,23 +225,27 @@ export default function NomadSplitApp() {
       </aside>
 
       <main className="flex-1 flex flex-col h-full bg-background relative">
-        <header className="h-20 bg-white border-b flex items-center justify-between px-6 sticky top-0 safe-top z-10">
-          <div className="flex items-center gap-4">
+        <header className="h-20 bg-white border-b flex items-center justify-between px-6 sticky top-0 safe-top z-10 relative">
+          <div className="flex items-center">
             {activeTripId ? (
               <Button variant="ghost" size="icon" className="h-12 w-12 rounded-2xl bg-muted/50 hover:bg-muted" onClick={() => setActiveTripId(null)}><ArrowLeft /></Button>
             ) : (
               <Button variant="ghost" size="icon" className="h-12 w-12 rounded-2xl bg-muted/50 hover:bg-muted" onClick={() => setIsSidebarOpen(true)}><Menu /></Button>
             )}
-            <div className="flex flex-col min-w-0">
-              <span className="font-bold text-foreground truncate text-lg leading-tight">{activeTripId ? activeTrip?.name : 'Мои поездки'}</span>
-            </div>
           </div>
+          
+          <div className="absolute left-1/2 -translate-x-1/2 flex flex-col items-center justify-center min-w-0 w-1/2">
+            <span className="font-bold text-foreground truncate text-lg leading-tight text-center block w-full">
+              {activeTripId ? activeTrip?.name : 'Мои поездки'}
+            </span>
+          </div>
+
           <Button 
             className="bg-primary hover:bg-primary/90 text-white rounded-2xl h-12 px-6 shadow-lg shadow-primary/20 active:scale-95 transition-transform" 
             onClick={() => activeTripId ? setShowAddExpense(true) : setShowAddTrip(true)}
           >
             <Plus className="h-5 w-5 mr-2" />
-            <span className="font-bold">{activeTripId ? 'Расход' : 'Поездка'}</span>
+            <span className="font-bold hidden sm:inline">{activeTripId ? 'Расход' : 'Поездка'}</span>
           </Button>
         </header>
 
