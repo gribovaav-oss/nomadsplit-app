@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState } from 'react';
@@ -6,7 +5,7 @@ import { Trip, Expense, Participant } from '@/lib/types';
 import { calculateSettlements } from '@/app/lib/settlement';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { ArrowRight, Wallet, Users, Banknote, Minus, Plus, UserPlus } from 'lucide-react';
+import { ArrowRight, Wallet, Users, Banknote, Plus, UserPlus } from 'lucide-react';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -39,15 +38,16 @@ export function SettlementDashboard({ trip, expenses, onEditExpense }: Settlemen
       name: newParticipantName.trim(),
     };
 
-    try {
-      await updateTrip(db, trip.id, { 
-        participants: [...trip.participants, newParticipant]
-      });
+    const updatedParticipants = [...(trip.participants || []), newParticipant];
+
+    updateTrip(db, trip.id, { 
+      participants: updatedParticipants
+    }).then(() => {
       setNewParticipantName('');
       toast({ title: "Участник добавлен!" });
-    } catch (error) {
-      toast({ title: "Ошибка", description: "Не удалось добавить участника", variant: "destructive" });
-    }
+    }).catch((error) => {
+      toast({ title: "Ошибка", description: "Проверьте соединение и права доступа", variant: "destructive" });
+    });
   };
 
   return (

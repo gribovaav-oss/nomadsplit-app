@@ -1,6 +1,6 @@
 'use client';
 
-import { doc, setDoc, updateDoc, deleteDoc } from 'firebase/firestore';
+import { doc, setDoc, updateDoc, deleteDoc, Firestore } from 'firebase/firestore';
 import { Trip, Expense, Participant } from '@/lib/types';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
@@ -8,7 +8,7 @@ import { FirestorePermissionError } from '@/firebase/errors';
 /**
  * Обновление данных поездки
  */
-export const updateTrip = (db: any, tripId: string, data: Partial<Trip>) => {
+export const updateTrip = (db: Firestore, tripId: string, data: Partial<Trip>) => {
   if (!db || !tripId) return Promise.resolve();
   const tripRef = doc(db, 'trips', tripId);
   return updateDoc(tripRef, data).catch(async (err) => {
@@ -26,11 +26,11 @@ export const updateTrip = (db: any, tripId: string, data: Partial<Trip>) => {
  */
 export const handleAddTrip = async (
   e: React.FormEvent<HTMLFormElement>, 
-  db: any, 
+  db: Firestore, 
   currentUser: any, 
   additionalParticipants: Participant[], 
   selectedOwnerId: string,
-  setActiveTripId: (id: string) => void, 
+  onSuccess: (id: string) => void, 
   setShowAddTrip: (show: boolean) => void, 
   setNewTripParticipants: (participants: any) => void, 
   toast: (options: any) => void
@@ -64,9 +64,7 @@ export const handleAddTrip = async (
 
   const tripRef = doc(db, 'trips', tripId);
   setDoc(tripRef, newTrip).then(() => {
-    setActiveTripId(tripId);
-    setShowAddTrip(false);
-    setNewTripParticipants([]);
+    onSuccess(tripId);
     toast({ title: "Поездка создана!" });
   }).catch(async (err) => {
     errorEmitter.emit('permission-error', new FirestorePermissionError({
@@ -74,7 +72,7 @@ export const handleAddTrip = async (
       operation: 'create',
       requestResourceData: newTrip,
     }));
-    toast({ title: "Ошибка создания", description: err.message, variant: "destructive" });
+    toast({ title: "Ошибка создания", description: "Проверьте соединение", variant: "destructive" });
   });
 };
 
@@ -82,7 +80,7 @@ export const handleAddTrip = async (
  * Удаление поездки
  */
 export const handleDeleteTrip = (
-  db: any,
+  db: Firestore,
   tripId: string,
   toast: (options: any) => void,
   onSuccess: () => void
@@ -113,7 +111,7 @@ export const handleDeleteTrip = (
  */
 export const handleSaveExpense = (
   expenseData: Partial<Expense>, 
-  db: any, 
+  db: Firestore, 
   activeTripId: string, 
   editingExpenseId: string | undefined, 
   toast: (options: any) => void, 
@@ -129,7 +127,7 @@ export const handleSaveExpense = (
     description: expenseData.description || 'Без названия',
     amount: Number(expenseData.amount) || 0,
     currency: expenseData.currency || 'RUB',
-    paidBy: expenseData.paidBy,
+    paidBy: expenseData.paidBy || '',
     splitWith: expenseData.splitWith || [],
     date: expenseData.date || new Date().toISOString().split('T')[0],
     createdAt: expenseData.createdAt || new Date().toISOString(),
@@ -147,7 +145,7 @@ export const handleSaveExpense = (
       operation: 'write',
       requestResourceData: finalExpense,
     }));
-    toast({ title: "Ошибка сохранения", description: err.message, variant: "destructive" });
+    toast({ title: "Ошибка сохранения", description: "Проверьте права доступа", variant: "destructive" });
   });
 };
 
@@ -155,7 +153,7 @@ export const handleSaveExpense = (
  * Удаление расхода
  */
 export const handleDeleteExpense = (
-  db: any,
+  db: Firestore,
   tripId: string,
   expenseId: string,
   toast: (options: any) => void,
