@@ -33,5 +33,5 @@ export const useFirebase = () => {
 };
 
 export const useFirestore = () => useFirebase().db;
-export const useAuth = () => useFirebase().auth;
+export const useFirebaseAuth = () => useFirebase().auth;
 export const useFirebaseApp = () => useFirebase().app;

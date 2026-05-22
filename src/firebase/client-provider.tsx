@@ -1,37 +1,25 @@
+
 'use client';
 
-import React, { ReactNode, useMemo, useEffect, useState } from 'react';
+import React, { ReactNode } from 'react';
 import { initializeApp, getApps, FirebaseApp } from 'firebase/app';
-import { 
-  getFirestore,
-} from 'firebase/firestore';
-import { getAuth } from 'firebase/auth';
+import { getFirestore, Firestore } from 'firebase/firestore';
+import { getAuth, Auth } from 'firebase/auth';
 import { FirebaseProvider } from './provider';
 import { firebaseConfig } from './config';
 
+// Инициализация Firebase с проверкой среды (Client/Server)
+function getFirebaseApp(): FirebaseApp {
+  if (getApps().length === 0) {
+    return initializeApp(firebaseConfig);
+  }
+  return getApps()[0];
+}
+
 export const FirebaseClientProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const [isInitialized, setIsInitialized] = useState(false);
-
-  const { app, db, auth } = useMemo(() => {
-    let app: FirebaseApp;
-    if (getApps().length === 0) {
-      app = initializeApp(firebaseConfig);
-    } else {
-      app = getApps()[0];
-    }
-
-    // Используем простой getFirestore для предотвращения конфликтов initializeFirestore
-    const db = getFirestore(app);
-    const auth = getAuth(app);
-    
-    return { app, db, auth };
-  }, []);
-
-  useEffect(() => {
-    setIsInitialized(true);
-  }, []);
-
-  if (!isInitialized) return null;
+  const [app] = React.useState(() => getFirebaseApp());
+  const [db] = React.useState(() => getFirestore(app));
+  const [auth] = React.useState(() => getAuth(app));
 
   return (
     <FirebaseProvider app={app} db={db} auth={auth}>

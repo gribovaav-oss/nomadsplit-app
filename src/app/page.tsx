@@ -38,14 +38,22 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
-import { useFirestore, useCollection, useUser, useAuth, signInWithGoogle, logout } from '@/firebase';
-import { collection, doc, setDoc, query, orderBy } from 'firebase/firestore';
+import { useFirestore, useCollection, useAuth, handleLogin, handleLogout, handleAddTrip, handleSaveExpense, useFirebaseAuth } from '@/firebase';
+import { collection, doc, setDoc, query, orderBy, FirestoreDataConverter, DocumentData } from 'firebase/firestore';
+
+const getConverter = <T,>(): FirestoreDataConverter<T> => ({
+  toFirestore: (data: T) => data as DocumentData,
+  fromFirestore: (snapshot, options) => {
+    const data = snapshot.data(options);
+    return { ...data, id: snapshot.id } as T;
+  }
+});
 
 export default function NomadSplitApp() {
   const { toast } = useToast();
   const db = useFirestore();
-  const auth = useAuth();
-  const { user: authUser, loading: authLoading } = useUser();
+  const auth = useFirebaseAuth();
+  const { user: authUser, loading: authLoading } = useAuth();
   
   const [activeTripId, setActiveTripId] = useState<string | null>(null);
   const [showAddExpense, setShowAddExpense] = useState(false);
@@ -82,17 +90,17 @@ export default function NomadSplitApp() {
     }
   };
 
-  const tripsQuery = useMemo(() => db ? collection(db, 'trips') : null, [db]);
+  const tripsQuery = useMemo(() => db ? collection(db, 'trips').withConverter(getConverter<Trip>()) : null, [db]);
   const { data: trips = [] } = useCollection<Trip>(tripsQuery);
 
   const expensesQuery = useMemo(() => {
     if (!db || !activeTripId) return null;
-    return query(collection(db, 'trips', activeTripId, 'expenses'), orderBy('date', 'desc'));
+    return query(collection(db, 'trips', activeTripId, 'expenses'), orderBy('date', 'desc')).withConverter(getConverter<Expense>());
   }, [db, activeTripId]);
   const { data: tripExpenses = [] } = useCollection<Expense>(expensesQuery);
 
-  const activeTrip = trips.find(t => t.id === activeTripId);
-  const filteredExpenses = tripExpenses.filter(e => 
+  const activeTrip = trips.find((t: Trip) => t.id === activeTripId);
+  const filteredExpenses = tripExpenses.filter((e: Expense) => 
     e.description.toLowerCase().includes(searchQuery.toLowerCase())
   );
   
@@ -102,26 +110,6 @@ export default function NomadSplitApp() {
     }
     return null;
   }, [authUser]);
-
-  const handleLogin = async () => {
-    try {
-      await signInWithGoogle(auth);
-      toast({ title: "Добро пожаловать!" });
-    } catch (error) {
-      toast({ title: "Ошибка входа", variant: "destructive" });
-    }
-  };
-
-  const handleLogout = async () => {
-    try {
-      await logout(auth);
-      setShowProfileSettings(false);
-      setActiveTripId(null);
-      toast({ title: "Вы вышли из аккаунта" });
-    } catch (error) {
-      toast({ title: "Ошибка выхода", variant: "destructive" });
-    }
-  };
 
   const handleExportData = () => {
     const data = {
@@ -139,49 +127,6 @@ export default function NomadSplitApp() {
     link.click();
     document.body.removeChild(link);
     toast({ title: "Архив создан", description: "Данные сохранены в файл .json" });
-  };
-
-  const handleAddTrip = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    if (!db || !currentUser) return;
-    const formData = new FormData(e.currentTarget);
-    const tripId = Math.random().toString(36).substr(2, 9);
-    const newTrip: Trip = {
-      id: tripId,
-      name: formData.get('name') as string,
-      startDate: formData.get('start') as string,
-      endDate: formData.get('end') as string,
-      participants: [currentUser, ...newTripParticipants],
-      ownerId: currentUser.id
-    };
-    try {
-      await setDoc(doc(db, 'trips', tripId), newTrip);
-      setActiveTripId(tripId);
-      setShowAddTrip(false);
-      setNewTripParticipants([]);
-      toast({ title: "Поездка создана!" });
-    } catch (err) {
-      toast({ title: "Ошибка создания", variant: "destructive" });
-    }
-  };
-
-  const handleSaveExpense = async (expenseData: Partial<Expense>) => {
-    if (!db || !activeTripId) return;
-    try {
-      const expenseId = editingExpense?.id || Math.random().toString(36).substr(2, 9);
-      const newExpense = {
-        ...expenseData,
-        id: expenseId,
-        tripId: activeTripId,
-        createdAt: editingExpense?.createdAt || new Date().toISOString()
-      };
-      await setDoc(doc(db, 'trips', activeTripId, 'expenses', expenseId), newExpense, { merge: true });
-      toast({ title: editingExpense ? "Расход обновлен" : "Расход добавлен" });
-      setShowAddExpense(false);
-      setEditingExpense(undefined);
-    } catch (err) {
-      toast({ title: "Ошибка сохранения", variant: "destructive" });
-    }
   };
 
   if (authLoading) {
@@ -206,7 +151,7 @@ export default function NomadSplitApp() {
           </div>
           <Card className="border-none shadow-xl rounded-[2.5rem] p-8 bg-white">
             <Button 
-              onClick={handleLogin}
+              onClick={() => handleLogin(auth, toast)}
               className="w-full h-16 rounded-2xl bg-primary hover:bg-primary/90 text-white font-black text-lg shadow-xl shadow-primary/20 flex items-center justify-center gap-3"
             >
               <LogIn className="h-6 w-6" /> Войти через Google
@@ -246,7 +191,7 @@ export default function NomadSplitApp() {
                     <MapPin className="h-5 w-5" />
                     <span className="text-sm font-bold">Все поездки</span>
                   </button>
-                  {trips.map(trip => (
+                  {trips.map((trip: Trip) => (
                     <button
                       key={trip.id}
                       onClick={() => { setActiveTripId(trip.id); setIsSidebarOpen(false); }}
@@ -375,7 +320,7 @@ export default function NomadSplitApp() {
                         <p className="font-bold text-muted-foreground">Трат пока нет</p>
                       </div>
                     ) : (
-                      filteredExpenses.map(expense => (
+                      filteredExpenses.map((expense: Expense) => (
                         <Card key={expense.id} className="border-none shadow-sm hover:shadow-md transition-all rounded-2xl bg-white overflow-hidden" onClick={() => { setEditingExpense(expense); setShowAddExpense(true); }}>
                           <CardContent className="p-4 flex items-center justify-between">
                             <div className="flex items-center gap-4">
@@ -409,7 +354,7 @@ export default function NomadSplitApp() {
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {trips.map(trip => (
+                  {trips.map((trip: Trip) => (
                     <Card 
                       key={trip.id} 
                       className="border-none shadow-sm hover:shadow-xl transition-all rounded-[2rem] bg-white cursor-pointer"
@@ -425,7 +370,7 @@ export default function NomadSplitApp() {
                         <p className="text-xs text-muted-foreground font-bold mb-4 uppercase">{trip.startDate} — {trip.endDate}</p>
                         <div className="flex items-center justify-between pt-4 border-t">
                           <div className="flex -space-x-2">
-                            {trip.participants.slice(0, 3).map(p => (
+                            {trip.participants.slice(0, 3).map((p: Participant) => (
                               <div key={p.id} className="h-7 w-7 rounded-full bg-accent border-2 border-white flex items-center justify-center text-white text-[8px] font-bold">
                                 {p.name[0]}
                               </div>
@@ -475,7 +420,7 @@ export default function NomadSplitApp() {
                </Button>
                <Button 
                 variant="destructive"
-                onClick={handleLogout} 
+                onClick={() => handleLogout(auth, toast, setShowProfileSettings, setActiveTripId)} 
                 className="w-full h-12 rounded-xl flex items-center justify-center gap-2 font-bold shadow-lg shadow-destructive/20"
                >
                  <LogOut className="h-4 w-4" /> Выйти
@@ -496,7 +441,7 @@ export default function NomadSplitApp() {
               tripOwnerId={activeTrip?.ownerId || ''}
               participants={activeTrip?.participants || []}
               currentUser={currentUser}
-              onSave={handleSaveExpense}
+              onSave={(expenseData) => handleSaveExpense(expenseData, db, activeTripId!, editingExpense, toast, setShowAddExpense, setEditingExpense)}
               onCancel={() => { setShowAddExpense(false); setEditingExpense(undefined); }}
               initialData={editingExpense}
             />
@@ -507,7 +452,7 @@ export default function NomadSplitApp() {
       {showAddTrip && (
         <div className="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-sm">
           <Card className="w-full max-w-sm rounded-t-[3rem] sm:rounded-[2.5rem] bg-white border-none shadow-2xl p-8">
-            <form onSubmit={handleAddTrip} className="space-y-6">
+            <form onSubmit={(e: React.FormEvent<HTMLFormElement>) => handleAddTrip(e, db, currentUser, newTripParticipants, setActiveTripId, setShowAddTrip, setNewTripParticipants, toast)} className="space-y-6">
               <div className="flex items-center justify-between">
                 <h3 className="text-2xl font-black text-primary">Новая поездка</h3>
                 <Button type="button" variant="ghost" size="icon" onClick={() => setShowAddTrip(false)} className="rounded-xl"><X /></Button>

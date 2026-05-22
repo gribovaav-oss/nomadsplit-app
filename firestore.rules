@@ -1,0 +1,13 @@
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Разрешить чтение и запись для всех документов любому
+    // пользователю, который вошел в систему.
+    // Это хорошая отправная точка, но для продакшена эти правила
+    // нужно будет сделать более детальными и безопасными.
+    match /{document=**} {
+      allow read, write: if request.auth != null;
+    }
+  }
+}

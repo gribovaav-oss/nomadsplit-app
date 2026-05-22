@@ -9,7 +9,6 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Participant, Expense, Receipt } from '@/lib/types';
 import { FileText, Loader2, Sparkles, Upload, User, Wallet, Tag, Calendar as CalendarIcon } from 'lucide-react';
-import { parseReceipt } from '@/ai/flows/ai-receipt-parser';
 
 interface ExpenseFormProps {
   tripId: string;
@@ -31,7 +30,6 @@ export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, on
   const [receipt, setReceipt] = useState<Receipt | undefined>(initialData?.receipt);
   const [isParsing, setIsParsing] = useState(false);
 
-  // Избегаем ошибок гидратации, устанавливая текущую дату только на клиенте
   useEffect(() => {
     if (!initialData && !date) {
       setDate(new Date().toISOString().split('T')[0]);
@@ -41,36 +39,6 @@ export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, on
       setSplitWith(participants.map(p => p.id));
     }
   }, [currentUser.id, initialData, participants, date]);
-
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = async (event) => {
-      const dataUri = event.target?.result as string;
-      setReceipt({
-        id: Math.random().toString(36).substr(2, 9),
-        url: dataUri,
-        fileName: file.name,
-        fileType: file.type
-      });
-
-      setIsParsing(true);
-      try {
-        const result = await parseReceipt({ receiptDataUri: dataUri });
-        if (result.merchant && result.merchant !== 'N/A') setDescription(result.merchant);
-        if (result.amount > 0) setAmount(result.amount.toString());
-        if (result.currency && result.currency.length === 3) setCurrency(result.currency);
-        if (result.date && result.date !== 'N/A') setDate(result.date);
-      } catch (err) {
-        console.error("Ошибка парсинга чека:", err);
-      } finally {
-        setIsParsing(false);
-      }
-    };
-    reader.readAsDataURL(file);
-  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -219,29 +187,6 @@ export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, on
                 </div>
               ))}
             </div>
-          </div>
-
-          <div className="space-y-2">
-            <Button 
-              type="button" 
-              variant="outline" 
-              onClick={() => document.getElementById('receipt-upload')?.click()}
-              disabled={isReadOnly || isParsing}
-              className="w-full h-16 border-dashed border-2 rounded-2xl flex items-center justify-center gap-2 hover:border-primary transition-all bg-muted/20"
-            >
-              {receipt ? (
-                <>
-                  <FileText className="h-5 w-5 text-primary" />
-                  <span className="text-xs font-bold text-primary truncate max-w-[150px]">{receipt.fileName}</span>
-                </>
-              ) : (
-                <>
-                  <Upload className="h-5 w-5 text-muted-foreground opacity-50" />
-                  <span className="text-xs font-bold text-muted-foreground">Сканировать чек (ИИ)</span>
-                </>
-              )}
-            </Button>
-            <input id="receipt-upload" type="file" className="hidden" accept="image/*,application/pdf" onChange={handleFileUpload} />
           </div>
 
           <div className="flex gap-2 pt-4 border-t">

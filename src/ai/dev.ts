@@ -1,4 +1,6 @@
+
 import { config } from 'dotenv';
 config();
 
-import '@/ai/flows/ai-receipt-parser.ts';
+// Импорт потока, который мы только что создали
+import '@/ai/flows/ai-receipt-parser';

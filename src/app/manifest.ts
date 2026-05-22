@@ -1,5 +1,7 @@
 import { MetadataRoute } from 'next'
 
+export const dynamic = "force-static";
+
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: 'NomadSplit',
@@ -7,7 +9,7 @@ export default function manifest(): MetadataRoute.Manifest {
     description: 'Умный совместный учет расходов для путешественников',
     start_url: '/',
     display: 'standalone',
-    background_color: '#4F46E5',
+    background_color: '#ffffff',
     theme_color: '#4F46E5',
     orientation: 'portrait',
     icons: [

@@ -1,42 +1,40 @@
-
-export type Participant = {
+export interface Participant {
   id: string;
   name: string;
-  email: string;
-};
+  email?: string;
+}
 
-export type Receipt = {
-  id: string;
-  url: string; // Data URI for local demo
-  fileName: string;
-  fileType: string;
-};
-
-export type Expense = {
-  id: string;
-  tripId: string;
-  amount: number;
-  currency: string;
-  description: string;
-  paidBy: string; // Participant ID
-  splitWith: string[]; // List of Participant IDs
-  date: string;
-  receipt?: Receipt;
-  createdAt: string;
-};
-
-export type Trip = {
+export interface Trip {
   id: string;
   name: string;
   startDate: string;
   endDate: string;
   participants: Participant[];
   ownerId: string;
-};
+  currency?: string;
+}
 
-export type Settlement = {
+export interface Expense {
+  id: string;
+  tripId: string;
+  description: string;
+  amount: number;
+  currency: string;
+  paidBy: string;
+  splitWith: string[];
+  date: string;
+  createdAt: string;
+  receipt?: Receipt;
+}
+
+export interface Receipt {
+  url: string;
+  parsedData?: any; 
+}
+
+export interface Settlement {
   from: string;
   to: string;
   amount: number;
   currency: string;
-};
+}

@@ -1,48 +1,48 @@
-'use client';
+import { useState, useEffect, useMemo } from 'react';
+import { Query, DocumentData, onSnapshot, collection, FirestoreDataConverter } from 'firebase/firestore';
+import {Trip} from "@/lib/types";
 
-import { useState, useEffect } from 'react';
-import { 
-  Query, 
-  onSnapshot, 
-  QuerySnapshot, 
-  DocumentData 
-} from 'firebase/firestore';
-import { errorEmitter } from '@/firebase/error-emitter';
-import { FirestorePermissionError } from '@/firebase/errors';
+// Firestore data converter
+const getConverter = <T,>(): FirestoreDataConverter<T> => ({
+  toFirestore: (data: T) => data as DocumentData,
+  fromFirestore: (snapshot, options) => {
+    const data = snapshot.data(options);
+    return { ...data, id: snapshot.id } as T;
+  }
+});
 
-export function useCollection<T = DocumentData>(query: Query<T> | null) {
+export function useCollection<T>(query: Query<T> | null) {
   const [data, setData] = useState<T[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<Error | null>(null);
+
+  const converter = useMemo(() => getConverter<T>(), []);
 
   useEffect(() => {
     if (!query) {
+      setData([]);
       setLoading(false);
       return;
     }
 
-    const unsubscribe = onSnapshot(query, 
-      (snapshot: QuerySnapshot<T>) => {
-        const items = snapshot.docs.map(doc => ({
-          ...doc.data(),
-          id: doc.id
-        } as T & { id: string }));
-        setData(items);
+    const newQuery = query.withConverter(converter);
+
+    const unsubscribe = onSnapshot(newQuery, (snapshot) => {
+      try {
+        const result = snapshot.docs.map(doc => doc.data());
+        setData(result);
         setLoading(false);
-      },
-      async (err) => {
-        const permissionError = new FirestorePermissionError({
-          path: (query as any)._query?.path?.toString() || 'unknown',
-          operation: 'list',
-        });
-        errorEmitter.emit('permission-error', permissionError);
-        setError(err);
+      } catch (e: any) {
+        setError(e);
         setLoading(false);
       }
-    );
+    }, (err) => {
+      setError(err);
+      setLoading(false);
+    });
 
     return () => unsubscribe();
-  }, [query]);
+  }, [query, converter]);
 
   return { data, loading, error };
 }
