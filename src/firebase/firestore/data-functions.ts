@@ -11,10 +11,11 @@ import { FirestorePermissionError } from '@/firebase/errors';
  * Предотвращает ошибки из-за undefined или некорректных типов.
  */
 export const cleanForFirestore = (obj: any): any => {
-  if (obj === null || typeof obj !== 'object') return obj;
+  if (obj === null || obj === undefined) return null;
+  if (typeof obj !== 'object') return obj;
   
   if (Array.isArray(obj)) {
-    return obj.map(item => cleanForFirestore(item)).filter(item => item !== undefined);
+    return obj.map(item => cleanForFirestore(item)).filter(item => item !== null);
   }
   
   const clean: any = {};
@@ -22,7 +23,6 @@ export const cleanForFirestore = (obj: any): any => {
     const value = obj[key];
     
     if (value === undefined) {
-      // Firestore не любит undefined
       return; 
     } else if (key === 'amount') {
       clean[key] = Number(value) || 0;
@@ -100,7 +100,7 @@ export const handleAddTrip = async (
       operation: 'create',
       requestResourceData: cleanData,
     }));
-    toast({ title: "Ошибка", description: "Нет прав для создания", variant: "destructive" });
+    toast({ title: "Ошибка доступа", variant: "destructive" });
   });
 };
 
@@ -156,7 +156,7 @@ export const handleSaveExpense = (
   const cleanData = cleanForFirestore(finalExpense);
 
   setDoc(expenseRef, cleanData, { merge: true }).then(() => {
-    toast({ title: "Сохранено" });
+    toast({ title: "Расход сохранен" });
     onSuccess();
   }).catch((err) => {
     errorEmitter.emit('permission-error', new FirestorePermissionError({
@@ -164,6 +164,6 @@ export const handleSaveExpense = (
       operation: 'write',
       requestResourceData: cleanData,
     }));
-    toast({ title: "Ошибка", description: "Нет прав доступа", variant: "destructive" });
+    toast({ title: "Ошибка доступа", variant: "destructive" });
   });
 };
