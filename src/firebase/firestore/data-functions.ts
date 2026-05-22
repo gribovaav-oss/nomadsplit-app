@@ -1,4 +1,3 @@
-
 'use client';
 
 import { doc, setDoc, updateDoc, deleteDoc, serverTimestamp } from 'firebase/firestore';
@@ -87,6 +86,7 @@ export const handleDeleteTrip = (
     })
     .catch(async (err) => {
       console.error("Delete Trip Error:", err);
+      // Эмитим ошибку для слушателя
       errorEmitter.emit('permission-error', new FirestorePermissionError({
         path: tripRef.path,
         operation: 'delete',

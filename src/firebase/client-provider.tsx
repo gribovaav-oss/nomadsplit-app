@@ -7,9 +7,7 @@ import {
   Firestore, 
   initializeFirestore, 
   persistentLocalCache, 
-  persistentSingleTabManager,
-  enableIndexedDbPersistence,
-  terminate
+  persistentSingleTabManager
 } from 'firebase/firestore';
 import { getAuth } from 'firebase/auth';
 import { FirebaseProvider } from './provider';
@@ -30,7 +28,7 @@ export const FirebaseClientProvider: React.FC<{ children: ReactNode }> = ({ chil
   useEffect(() => {
     let firestore: Firestore;
     try {
-      // Пытаемся получить существующий экземпляр
+      // Пытаемся получить существующий экземпляр, чтобы избежать ошибки "Already Initialized"
       firestore = getFirestore(app);
     } catch (e) {
       // Если не инициализировано, создаем с поддержкой кэширования
@@ -41,10 +39,6 @@ export const FirebaseClientProvider: React.FC<{ children: ReactNode }> = ({ chil
       });
     }
     setDb(firestore);
-
-    return () => {
-      // Чистка при размонтировании не обязательна для Singleton, но полезна для отладки
-    };
   }, [app]);
 
   if (!db) {
