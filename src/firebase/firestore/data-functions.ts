@@ -6,12 +6,13 @@ import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 
 /**
- * Очистка объекта для корректного сохранения в Firestore (удаление undefined и приведение типов)
+ * Очистка объекта для корректного сохранения в Firestore.
+ * Удаляет undefined и гарантирует правильные типы данных.
  */
 const cleanForFirestore = (obj: any) => {
   return JSON.parse(JSON.stringify(obj, (key, value) => {
     if (value === undefined) return null;
-    if (key === 'amount' && typeof value === 'string') return parseFloat(value) || 0;
+    if (key === 'amount') return Number(value) || 0;
     return value;
   }));
 };
@@ -80,7 +81,7 @@ export const handleAddTrip = async (
       operation: 'create',
       requestResourceData: cleanData,
     }));
-    toast({ title: "Ошибка", description: "Не удалось создать поездку", variant: "destructive" });
+    toast({ title: "Ошибка создания", variant: "destructive" });
   });
 };
 
@@ -103,7 +104,7 @@ export const handleDeleteTrip = (
         path: tripRef.path,
         operation: 'delete',
       }));
-      toast({ title: "Ошибка", description: "Только владелец может удалить поездку", variant: "destructive" });
+      toast({ title: "Ошибка удаления", variant: "destructive" });
     });
 };
 
@@ -123,7 +124,7 @@ export const handleSaveExpense = (
     id: expenseId,
     tripId: activeTripId,
     description: expenseData.description || 'Без названия',
-    amount: typeof expenseData.amount === 'string' ? parseFloat(expenseData.amount) : (Number(expenseData.amount) || 0),
+    amount: Number(expenseData.amount) || 0,
     currency: expenseData.currency || 'RUB',
     paidBy: expenseData.paidBy || '',
     splitWith: expenseData.splitWith || [],
@@ -149,6 +150,6 @@ export const handleSaveExpense = (
       operation: 'write',
       requestResourceData: cleanData,
     }));
-    toast({ title: "Ошибка", description: "Убедитесь, что вы участник поездки", variant: "destructive" });
+    toast({ title: "Ошибка соединения", description: "Убедитесь, что вы участник поездки", variant: "destructive" });
   });
 };

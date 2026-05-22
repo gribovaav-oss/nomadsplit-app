@@ -46,7 +46,7 @@ export function SettlementDashboard({ trip, expenses, onEditExpense }: Settlemen
       setNewParticipantName('');
       toast({ title: "Участник добавлен!" });
     }).catch((error) => {
-      toast({ title: "Ошибка", description: "У вас нет прав на редактирование этой поездки", variant: "destructive" });
+      toast({ title: "Ошибка", description: "Убедитесь, что у вас есть доступ к изменению данных", variant: "destructive" });
     });
   };
 

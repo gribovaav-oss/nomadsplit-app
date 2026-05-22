@@ -2,7 +2,7 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     
-    // Функция для проверки прав участника или владельца
+    // Проверка, является ли пользователь владельцем или участником поездки
     function isTripMember(tripData) {
       return request.auth != null && (
         tripData.ownerId == request.auth.uid || 
@@ -11,10 +11,10 @@ service cloud.firestore {
     }
 
     match /trips/{tripId} {
-      // Любой авторизованный может создать поездку
+      // Создавать может любой авторизованный
       allow create: if request.auth != null;
       
-      // Читать и обновлять (вносить данные) могут все участники
+      // Читать и обновлять (включая добавление участников) могут все члены группы
       allow read, update: if request.auth != null && isTripMember(resource.data);
       
       // Удалять может только владелец

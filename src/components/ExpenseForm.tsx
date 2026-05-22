@@ -41,7 +41,6 @@ export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, on
     }
   }, [initialData, date]);
 
-  // Update SplitWith if participants change and splitWith is full
   useEffect(() => {
     if (!initialData && participants.length > 0 && splitWith.length === 0) {
       setSplitWith(participants.map(p => p.id));
@@ -87,7 +86,6 @@ export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, on
       };
       reader.readAsDataURL(file);
     } catch (error) {
-      console.error(error);
       toast({ title: "Ошибка распознавания", variant: "destructive" });
     } finally {
       setIsParsing(false);
@@ -114,7 +112,7 @@ export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, on
             type="button" 
             variant="outline" 
             size="icon" 
-            className="rounded-xl border-primary/20 text-primary hover:bg-primary/5"
+            className="rounded-xl border-primary/20 text-primary hover:bg-primary/5 h-10 w-10"
             onClick={() => fileInputRef.current?.click()}
             disabled={isParsing}
           >
