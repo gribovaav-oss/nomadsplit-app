@@ -233,7 +233,6 @@ export default function NomadSplitApp() {
               <Button variant="ghost" size="icon" className="h-12 w-12 rounded-2xl bg-muted/50 hover:bg-muted" onClick={() => setIsSidebarOpen(true)}><Menu /></Button>
             )}
             <div className="flex flex-col min-w-0">
-              <span className="text-[9px] font-black text-muted-foreground uppercase tracking-widest leading-tight">NOMADSPLIT</span>
               <span className="font-bold text-foreground truncate text-lg leading-tight">{activeTripId ? activeTrip?.name : 'Мои поездки'}</span>
             </div>
           </div>
