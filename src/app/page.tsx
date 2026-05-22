@@ -226,21 +226,27 @@ export default function NomadSplitApp() {
 
       <main className="flex-1 flex flex-col h-full bg-background relative">
         <header className="h-20 bg-white border-b flex items-center justify-between px-6 sticky top-0 safe-top z-10">
-          <div className="flex items-center w-12">
+          <div className="flex items-center flex-1">
             {activeTripId ? (
               <Button variant="ghost" size="icon" className="h-12 w-12 rounded-2xl bg-muted/50 hover:bg-muted" onClick={() => setActiveTripId(null)}><ArrowLeft /></Button>
             ) : (
-              <Button variant="ghost" size="icon" className="h-12 w-12 rounded-2xl bg-muted/50 hover:bg-muted" onClick={() => setIsSidebarOpen(true)}><Menu /></Button>
+              <div className="flex items-center">
+                <Button variant="ghost" size="icon" className="h-12 w-12 rounded-2xl bg-muted/50 hover:bg-muted" onClick={() => setIsSidebarOpen(true)}><Menu /></Button>
+                <div className="flex items-center gap-2 ml-6 animate-in fade-in slide-in-from-left-2 duration-300">
+                  <div className="h-8 w-8 bg-primary rounded-lg flex items-center justify-center text-white font-black text-xs shadow-md shadow-primary/20">NS</div>
+                  <span className="font-black text-sm tracking-tight hidden sm:block">NomadSplit</span>
+                </div>
+              </div>
             )}
           </div>
           
-          <div className="flex-1 flex flex-col items-center justify-center min-w-0 mx-4">
+          <div className="flex-[2] flex flex-col items-center justify-center min-w-0">
             <h1 className="font-bold text-foreground truncate text-lg leading-tight text-center block w-full m-0">
               {activeTripId ? activeTrip?.name : 'Мои поездки'}
             </h1>
           </div>
 
-          <div className="flex items-center justify-end w-12 sm:w-auto">
+          <div className="flex items-center justify-end flex-1 sm:w-auto">
             <Button 
               className="bg-primary hover:bg-primary/90 text-white rounded-2xl h-12 px-4 sm:px-6 shadow-lg shadow-primary/20 active:scale-95 transition-transform" 
               onClick={() => activeTripId ? setShowAddExpense(true) : setShowAddTrip(true)}
