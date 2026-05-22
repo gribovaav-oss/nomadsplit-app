@@ -12,7 +12,6 @@ import {
  */
 export async function signInWithGoogle(auth: Auth) {
   const provider = new GoogleAuthProvider();
-  // Настройка параметров провайдера
   provider.setCustomParameters({
     prompt: 'select_account'
   });
@@ -22,10 +21,15 @@ export async function signInWithGoogle(auth: Auth) {
     return result.user;
   } catch (error: any) {
     console.error("Ошибка при входе через Google:", error);
-    // Проверка на блокировку всплывающего окна
-    if (error.code === 'auth/popup-blocked') {
-      throw new Error('Всплывающее окно заблокировано браузером. Пожалуйста, разрешите всплывающие окна для этого сайта.');
+    
+    if (error.code === 'auth/unauthorized-domain') {
+      throw new Error('Этот домен не разрешен для авторизации. Пожалуйста, добавьте текущий URL в Firebase Console > Authentication > Settings > Authorized Domains.');
     }
+    
+    if (error.code === 'auth/popup-blocked') {
+      throw new Error('Всплывающее окно заблокировано. Пожалуйста, разрешите всплывающие окна для этого сайта.');
+    }
+    
     throw error;
   }
 }

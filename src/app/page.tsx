@@ -411,7 +411,7 @@ export default function NomadSplitApp() {
               tripId={activeTripId!}
               tripOwnerId={activeTrip?.ownerId || ''}
               participants={activeTrip?.participants || []}
-              currentUser={currentUser}
+              currentUser={currentUser!}
               onSave={onSaveExpenseHandler}
               onCancel={() => { setShowAddExpense(false); setEditingExpense(undefined); }}
               initialData={editingExpense}
