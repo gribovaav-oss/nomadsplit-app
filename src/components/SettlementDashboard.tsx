@@ -16,10 +16,11 @@ import { useToast } from '@/hooks/use-toast';
 interface SettlementDashboardProps {
   trip: Trip;
   expenses: Expense[];
+  currentUser: Participant;
   onEditExpense: (expense: Expense) => void;
 }
 
-export function SettlementDashboard({ trip, expenses, onEditExpense }: SettlementDashboardProps) {
+export function SettlementDashboard({ trip, expenses, currentUser, onEditExpense }: SettlementDashboardProps) {
   const db = useFirestore();
   const { toast } = useToast();
   const [newParticipantName, setNewParticipantName] = useState('');
@@ -46,7 +47,7 @@ export function SettlementDashboard({ trip, expenses, onEditExpense }: Settlemen
       setNewParticipantName('');
       toast({ title: "Участник добавлен!" });
     }).catch((error) => {
-      toast({ title: "Ошибка", description: "Убедитесь, что у вас есть доступ к изменению данных", variant: "destructive" });
+      toast({ title: "Ошибка доступа", variant: "destructive" });
     });
   };
 
@@ -96,7 +97,7 @@ export function SettlementDashboard({ trip, expenses, onEditExpense }: Settlemen
           <CardContent className="space-y-4">
             <div className="flex gap-2">
               <Input 
-                placeholder="Имя нового участника" 
+                placeholder="Имя участника" 
                 value={newParticipantName}
                 onChange={(e) => setNewParticipantName(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && handleAddParticipant()}
@@ -113,7 +114,8 @@ export function SettlementDashboard({ trip, expenses, onEditExpense }: Settlemen
                     <div className="h-8 w-8 rounded-full bg-primary/20 flex items-center justify-center text-primary font-bold text-xs">
                       {p.name[0]}
                     </div>
-                    <span className="text-sm font-bold">{p.name} {p.id === trip.ownerId ? '(Админ)' : ''}</span>
+                    <span className="text-sm font-bold flex-1">{p.name} {p.id === trip.ownerId ? '(Админ)' : ''}</span>
+                    {p.id === currentUser.id && <Badge variant="outline" className="text-[8px]">Вы</Badge>}
                   </div>
                 ))}
               </div>
@@ -134,17 +136,16 @@ export function SettlementDashboard({ trip, expenses, onEditExpense }: Settlemen
         </Card>
       </div>
       
-      <Card className="border-none shadow-lg bg-white">
-        <CardHeader>
-          <CardTitle className="text-lg flex items-center gap-2 text-center w-full justify-center">
-            <ArrowRight className="h-5 w-5 text-accent" />
-            Взаиморасчеты
+      <Card className="border-none shadow-lg bg-white overflow-hidden rounded-[2.5rem]">
+        <CardHeader className="text-center">
+          <CardTitle className="text-lg font-black flex items-center justify-center gap-2 text-accent">
+            <ArrowRight className="h-5 w-5" /> Взаиморасчеты
           </CardTitle>
         </CardHeader>
         <CardContent>
           {settlements.length === 0 ? (
-            <div className="py-8 text-center text-muted-foreground">
-              <Badge variant="outline" className="bg-accent/5 text-accent border-accent/20">Долгов нет!</Badge>
+            <div className="py-8 text-center text-muted-foreground font-bold">
+              Все расчеты завершены!
             </div>
           ) : (
             <div className="space-y-3">

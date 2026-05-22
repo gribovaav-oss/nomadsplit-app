@@ -6,25 +6,24 @@ import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 
 /**
- * Очистка объекта перед сохранением в Firestore.
- * Удаляет undefined и гарантирует правильные типы.
+ * Глубокая очистка объекта перед сохранением в Firestore.
+ * Предотвращает ошибки из-за undefined или некорректных типов.
  */
-export const cleanForFirestore = (obj: any) => {
+export const cleanForFirestore = (obj: any): any => {
   if (obj === null || typeof obj !== 'object') return obj;
   
-  const clean: any = Array.isArray(obj) ? [] : {};
+  if (Array.isArray(obj)) {
+    return obj.map(item => cleanForFirestore(item));
+  }
   
+  const clean: any = {};
   Object.keys(obj).forEach(key => {
     const value = obj[key];
+    
     if (value === undefined) {
       clean[key] = null;
-      return;
-    }
-    
-    if (key === 'amount') {
+    } else if (key === 'amount') {
       clean[key] = Number(value) || 0;
-    } else if (Array.isArray(value)) {
-      clean[key] = value.map(item => cleanForFirestore(item));
     } else if (value && typeof value === 'object' && !(value instanceof Date)) {
       clean[key] = cleanForFirestore(value);
     } else {
@@ -55,7 +54,7 @@ export const handleAddTrip = async (
   db: Firestore, 
   currentUser: any, 
   additionalParticipants: Participant[], 
-  selectedOwnerId: string,
+  ownerId: string,
   onSuccess: (id: string) => void, 
   setShowAddTrip: (show: boolean) => void, 
   setNewTripParticipants: (participants: any) => void, 
@@ -83,7 +82,7 @@ export const handleAddTrip = async (
     startDate: start,
     endDate: end,
     participants: participantsList,
-    ownerId: selectedOwnerId || currentUser.id,
+    ownerId: ownerId || currentUser.id,
     currency: 'RUB'
   };
 
@@ -99,7 +98,7 @@ export const handleAddTrip = async (
       operation: 'create',
       requestResourceData: cleanData,
     }));
-    toast({ title: "Ошибка доступа", variant: "destructive" });
+    toast({ title: "Ошибка", description: "Нет прав для создания", variant: "destructive" });
   });
 };
 
@@ -122,7 +121,7 @@ export const handleDeleteTrip = (
         path: tripRef.path,
         operation: 'delete',
       }));
-      toast({ title: "Ошибка удаления", variant: "destructive" });
+      toast({ title: "Ошибка", description: "Только владелец может удалять поездку", variant: "destructive" });
     });
 };
 
@@ -155,7 +154,7 @@ export const handleSaveExpense = (
   const cleanData = cleanForFirestore(finalExpense);
 
   setDoc(expenseRef, cleanData, { merge: true }).then(() => {
-    toast({ title: "Расход сохранен" });
+    toast({ title: "Сохранено" });
     onSuccess();
   }).catch((err) => {
     errorEmitter.emit('permission-error', new FirestorePermissionError({
@@ -163,6 +162,6 @@ export const handleSaveExpense = (
       operation: 'write',
       requestResourceData: cleanData,
     }));
-    toast({ title: "Ошибка", description: "Нет прав для записи расхода", variant: "destructive" });
+    toast({ title: "Ошибка", description: "Нет прав доступа", variant: "destructive" });
   });
 };

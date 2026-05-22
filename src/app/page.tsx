@@ -73,8 +73,10 @@ export default function NomadSplitApp() {
   const [searchQuery, setSearchQuery] = useState('');
   const [tripToDelete, setTripToDelete] = useState<string | null>(null);
   
-  const [newTripParticipants, setNewTripParticipants] = useState<Participant[]>([]);
-  const [selectedOwnerId, setSelectedOwnerId] = useState<string>('');
+  // Для мобильного свайпа
+  const [touchStart, setTouchStart] = useState<number | null>(null);
+  const [touchEnd, setTouchEnd] = useState<number | null>(null);
+  const [swipingTripId, setSwipingTripId] = useState<string | null>(null);
 
   const tripsQuery = useMemo(() => db ? collection(db, 'trips') : null, [db]);
   const { data: trips = [] } = useCollection<Trip>(tripsQuery);
@@ -113,34 +115,35 @@ export default function NomadSplitApp() {
     );
   };
 
+  const handleTouchStart = (e: React.TouchEvent, tripId: string) => {
+    setTouchEnd(null);
+    setTouchStart(e.targetTouches[0].clientX);
+    setSwipingTripId(tripId);
+  };
+
+  const handleTouchMove = (e: React.TouchEvent) => {
+    setTouchEnd(e.targetTouches[0].clientX);
+  };
+
+  const handleTouchEnd = (trip: Trip) => {
+    if (!touchStart || !touchEnd) return;
+    const distance = touchStart - touchEnd;
+    const isLeftSwipe = distance > 50;
+    if (isLeftSwipe && trip.ownerId === currentUser?.id) {
+      setTripToEdit(trip);
+      setTripToDelete(trip.id);
+    }
+    setTouchStart(null);
+    setTouchEnd(null);
+  };
+
   const confirmDeleteTrip = () => {
     if (!db || !tripToDelete) return;
     handleDeleteTrip(db, tripToDelete, toast, () => {
       if (activeTripId === tripToDelete) setActiveTripId(null);
       setTripToDelete(null);
       setShowEditTrip(false);
-    });
-  };
-
-  const handleEditTripSubmit = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    if (!db || !tripToEdit) return;
-    
-    const formData = new FormData(e.currentTarget);
-    const name = formData.get('name') as string;
-    const start = formData.get('start') as string;
-    const end = formData.get('end') as string;
-
-    updateTrip(db, tripToEdit.id, {
-      name,
-      startDate: start,
-      endDate: end
-    }).then(() => {
-      setShowEditTrip(false);
       setTripToEdit(null);
-      toast({ title: "Поездка обновлена" });
-    }).catch(() => {
-      toast({ title: "Ошибка обновления", variant: "destructive" });
     });
   };
 
@@ -213,7 +216,7 @@ export default function NomadSplitApp() {
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-bold truncate">{currentUser.name}</p>
-                <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">Настройки</p>
+                <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">Профиль</p>
               </div>
               <Settings className="h-4 w-4 text-muted-foreground" />
             </button>
@@ -321,6 +324,7 @@ export default function NomadSplitApp() {
                   <SettlementDashboard 
                     trip={activeTrip} 
                     expenses={tripExpenses} 
+                    currentUser={currentUser}
                     onEditExpense={(expense) => { setEditingExpense(expense); setShowAddExpense(true); }}
                   />
                 </TabsContent>
@@ -331,6 +335,9 @@ export default function NomadSplitApp() {
                   <Card 
                     key={trip.id}
                     className="border-none shadow-xl rounded-[2.5rem] bg-white cursor-pointer group relative overflow-hidden transition-all duration-300 hover:shadow-2xl"
+                    onTouchStart={(e) => handleTouchStart(e, trip.id)}
+                    onTouchMove={handleTouchMove}
+                    onTouchEnd={() => handleTouchEnd(trip)}
                     onClick={() => setActiveTripId(trip.id)}
                   >
                     <CardContent className="p-8">
@@ -445,11 +452,10 @@ export default function NomadSplitApp() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto">
           <Card className="w-full max-w-md bg-white rounded-[3rem] p-8 border-none shadow-2xl">
             <form onSubmit={(e: any) => {
-              handleAddTrip(e, db!, currentUser, newTripParticipants, selectedOwnerId, (id) => {
+              handleAddTrip(e, db!, currentUser, [], currentUser.id, (id) => {
                  setActiveTripId(id);
                  setShowAddTrip(false);
-                 setNewTripParticipants([]);
-              }, setShowAddTrip, setNewTripParticipants, toast);
+              }, setShowAddTrip, () => {}, toast);
             }} className="space-y-6">
               <h3 className="text-2xl font-black text-primary text-center">Создать поездку</h3>
               <div className="space-y-4">
@@ -480,7 +486,19 @@ export default function NomadSplitApp() {
       {showEditTrip && tripToEdit && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto">
           <Card className="w-full max-w-md bg-white rounded-[3rem] p-8 border-none shadow-2xl">
-            <form onSubmit={handleEditTripSubmit} className="space-y-6">
+            <form onSubmit={(e: any) => {
+               e.preventDefault();
+               if (!db) return;
+               const formData = new FormData(e.currentTarget);
+               updateTrip(db, tripToEdit.id, {
+                 name: formData.get('name') as string,
+                 startDate: formData.get('start') as string,
+                 endDate: formData.get('end') as string
+               }).then(() => {
+                 setShowEditTrip(false);
+                 toast({ title: "Поездка обновлена" });
+               });
+            }} className="space-y-6">
               <div className="flex justify-between items-center">
                 <h3 className="text-2xl font-black text-primary">Настройки поездки</h3>
                 <Button variant="ghost" size="icon" className="rounded-full" onClick={() => setShowEditTrip(false)}><X className="h-5 w-5" /></Button>
@@ -503,7 +521,7 @@ export default function NomadSplitApp() {
               </div>
 
               <div className="space-y-3 pt-6 border-t">
-                <Button type="submit" className="w-full h-12 rounded-xl bg-primary text-white font-bold shadow-lg shadow-primary/20">Сохранить изменения</Button>
+                <Button type="submit" className="w-full h-12 rounded-xl bg-primary text-white font-bold shadow-lg shadow-primary/20">Сохранить</Button>
                 
                 {tripToEdit.ownerId === currentUser.id && (
                   <Button 
