@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
@@ -82,7 +81,6 @@ export default function NomadSplitApp() {
   const tripsQuery = useMemo(() => db ? collection(db, 'trips') : null, [db]);
   const { data: allTrips = [] } = useCollection<Trip>(tripsQuery);
 
-  // Фильтруем поездки, в которых пользователь реально участвует
   const trips = useMemo(() => {
     if (!authUser) return [];
     return allTrips.filter(t => 
@@ -110,13 +108,11 @@ export default function NomadSplitApp() {
     return null;
   }, [authUser]);
 
-  // Обработка ссылки приглашения
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const inviteTripId = params.get('tripId');
     
     if (inviteTripId && db && currentUser) {
-      // Проверяем, не в этой ли мы уже поездке
       const isMember = trips.some(t => t.id === inviteTripId);
       if (!isMember) {
         getDoc(doc(db, 'trips', inviteTripId)).then((snap) => {
@@ -126,7 +122,6 @@ export default function NomadSplitApp() {
         });
       } else {
         setActiveTripId(inviteTripId);
-        // Очищаем URL
         window.history.replaceState({}, '', window.location.pathname);
       }
     }
@@ -157,10 +152,14 @@ export default function NomadSplitApp() {
       navigator.share({
         title: `Присоединяйся к поездке: ${trip.name}`,
         url: shareUrl
-      }).catch(() => {});
+      }).catch(() => {
+        navigator.clipboard.writeText(shareUrl).then(() => {
+          toast({ title: "Ссылка скопирована" });
+        });
+      });
     } else {
       navigator.clipboard.writeText(shareUrl).then(() => {
-        toast({ title: "Ссылка скопирована в буфер обмена" });
+        toast({ title: "Ссылка скопирована" });
       });
     }
   };
@@ -223,7 +222,6 @@ export default function NomadSplitApp() {
 
   return (
     <div className="flex h-screen overflow-hidden bg-background">
-      {/* Sidebar Overlay */}
       {isSidebarOpen && (
         <div 
           className="fixed inset-0 bg-black/40 backdrop-blur-sm z-[45]" 
@@ -231,7 +229,6 @@ export default function NomadSplitApp() {
         />
       )}
 
-      {/* Sidebar */}
       <aside className={cn(
         "bg-white border-r transition-all duration-300 z-50 fixed inset-y-0 left-0 shadow-2xl flex flex-col overflow-hidden",
         isSidebarOpen ? 'w-72' : 'w-0 -translate-x-full'
@@ -289,7 +286,6 @@ export default function NomadSplitApp() {
       </aside>
 
       <main className="flex-1 flex flex-col h-full bg-background relative overflow-hidden">
-        {/* Optimized Centered Header */}
         <header className="h-16 bg-white border-b flex items-center px-4 sticky top-0 safe-top z-40 w-full">
           <div className="w-12 flex items-center justify-start">
             {activeTripId ? (
@@ -304,7 +300,7 @@ export default function NomadSplitApp() {
           </div>
           
           <div className="flex-1 flex justify-center overflow-hidden">
-            <h1 className="font-black text-foreground truncate text-sm uppercase tracking-tight px-2">
+            <h1 className="font-black text-foreground truncate text-sm uppercase tracking-tight px-2 text-center w-full">
               {activeTripId ? (activeTrip?.name || 'Поездка') : 'Мои поездки'}
             </h1>
           </div>
@@ -355,9 +351,6 @@ export default function NomadSplitApp() {
                         <Calendar className="h-3 w-3 mr-2" />
                         {activeTrip.startDate} — {activeTrip.endDate}
                       </Badge>
-                      {activeTrip.ownerId === currentUser.id && (
-                        <Badge variant="secondary" className="bg-accent/10 text-accent">Админ</Badge>
-                      )}
                     </div>
                   </div>
                 </div>
@@ -401,11 +394,6 @@ export default function NomadSplitApp() {
                         </CardContent>
                       </Card>
                     ))}
-                    {tripExpenses.length === 0 && (
-                      <div className="text-center py-12 text-muted-foreground font-bold text-sm">
-                        Расходов пока нет. Нажмите +, чтобы добавить.
-                      </div>
-                    )}
                   </div>
                 </TabsContent>
                 <TabsContent value="settle">
@@ -461,18 +449,6 @@ export default function NomadSplitApp() {
                         <Calendar className="h-3.5 w-3.5" />
                         <span>{trip.startDate} — {trip.endDate}</span>
                       </div>
-                      <div className="mt-6 flex -space-x-2">
-                        {trip.participants?.slice(0, 4).map((p, i) => (
-                          <div key={i} title={p.name} className="h-8 w-8 rounded-full border-2 border-white bg-primary/20 flex items-center justify-center text-[8px] font-black text-primary">
-                            {p.name ? p.name[0] : '?'}
-                          </div>
-                        ))}
-                        {(trip.participants?.length || 0) > 4 && (
-                          <div className="h-8 w-8 rounded-full border-2 border-white bg-muted flex items-center justify-center text-[8px] font-black text-muted-foreground">
-                            +{(trip.participants?.length || 0) - 4}
-                          </div>
-                        )}
-                      </div>
                     </CardContent>
                   </Card>
                 ))}
@@ -491,7 +467,6 @@ export default function NomadSplitApp() {
         </ScrollArea>
       </main>
 
-      {/* Join Trip Dialog */}
       <AlertDialog open={!!joiningTrip} onOpenChange={(open) => !open && setJoiningTrip(null)}>
         <AlertDialogContent className="rounded-[2.5rem] p-8 border-none">
           <AlertDialogHeader>
@@ -515,7 +490,6 @@ export default function NomadSplitApp() {
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* Confirmation Dialog */}
       <AlertDialog open={!!tripToDelete} onOpenChange={(open) => !open && setTripToDelete(null)}>
         <AlertDialogContent className="rounded-[2.5rem] p-8 border-none">
           <AlertDialogHeader>
@@ -536,27 +510,15 @@ export default function NomadSplitApp() {
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* Profile Settings */}
       <Dialog open={showProfileSettings} onOpenChange={setShowProfileSettings}>
         <DialogContent className="max-w-sm rounded-[3rem] p-10 border-none">
           <DialogHeader><DialogTitle className="text-2xl font-black text-primary mb-6 text-center">Профиль</DialogTitle></DialogHeader>
           <div className="space-y-4">
-             <Button onClick={() => {
-                const archiveData = { exportDate: new Date().toISOString(), trips: trips };
-                const blob = new Blob([JSON.stringify(archiveData, null, 2)], { type: 'application/json' });
-                const url = URL.createObjectURL(blob);
-                const link = document.createElement('a');
-                link.href = url;
-                link.download = `nomadsplit-backup.json`;
-                link.click();
-                toast({ title: "Архив создан" });
-             }} className="w-full h-14 rounded-2xl bg-accent text-white font-bold"><FileArchive className="h-5 w-5 mr-3" /> Скачать архив</Button>
              <Button variant="destructive" onClick={() => handleLogout(auth, toast, setShowProfileSettings, setActiveTripId)} className="w-full h-14 rounded-2xl font-bold"><LogOut className="h-5 w-5 mr-3" /> Выйти</Button>
           </div>
         </DialogContent>
       </Dialog>
 
-      {/* Expense Form Modal */}
       {(showAddExpense || editingExpense) && (
         <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm p-0 sm:p-4 overflow-hidden">
           <div className="w-full max-w-md bg-white rounded-t-[3rem] sm:rounded-[3rem] p-2 animate-in slide-in-from-bottom duration-300">
@@ -573,7 +535,6 @@ export default function NomadSplitApp() {
         </div>
       )}
 
-      {/* Add Trip Modal */}
       {showAddTrip && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto">
           <Card className="w-full max-w-md bg-white rounded-[3rem] p-8 border-none shadow-2xl">
@@ -609,7 +570,6 @@ export default function NomadSplitApp() {
         </div>
       )}
 
-      {/* Edit Trip Modal */}
       {showEditTrip && tripToEdit && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto">
           <Card className="w-full max-w-md bg-white rounded-[3rem] p-8 border-none shadow-2xl">
@@ -654,9 +614,7 @@ export default function NomadSplitApp() {
                     type="button" 
                     variant="ghost" 
                     className="w-full h-12 rounded-xl text-primary hover:bg-primary/5 font-bold"
-                    onClick={() => {
-                      handleShareTrip(tripToEdit);
-                    }}
+                    onClick={() => handleShareTrip(tripToEdit)}
                   >
                     <Share2 className="h-4 w-4 mr-2" />
                     Поделиться ссылкой
@@ -667,9 +625,7 @@ export default function NomadSplitApp() {
                     type="button" 
                     variant="ghost" 
                     className="w-full h-12 rounded-xl text-destructive hover:bg-destructive/5 font-bold"
-                    onClick={() => {
-                      setTripToDelete(tripToEdit.id);
-                    }}
+                    onClick={() => setTripToDelete(tripToEdit.id)}
                   >
                     <Trash2 className="h-4 w-4 mr-2" />
                     Удалить поездку
