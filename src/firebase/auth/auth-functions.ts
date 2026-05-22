@@ -12,11 +12,20 @@ import {
  */
 export async function signInWithGoogle(auth: Auth) {
   const provider = new GoogleAuthProvider();
+  // Настройка параметров провайдера
+  provider.setCustomParameters({
+    prompt: 'select_account'
+  });
+  
   try {
     const result = await signInWithPopup(auth, provider);
     return result.user;
-  } catch (error) {
+  } catch (error: any) {
     console.error("Ошибка при входе через Google:", error);
+    // Проверка на блокировку всплывающего окна
+    if (error.code === 'auth/popup-blocked') {
+      throw new Error('Всплывающее окно заблокировано браузером. Пожалуйста, разрешите всплывающие окна для этого сайта.');
+    }
     throw error;
   }
 }
@@ -36,17 +45,24 @@ export async function logout(auth: Auth) {
 export const handleLogin = async (auth: Auth, toast: any) => {
   try {
     await signInWithGoogle(auth);
-    toast({ title: "Добро пожаловать!" });
-  } catch (error) {
-    toast({ title: "Ошибка входа", variant: "destructive" });
+    toast({ 
+      title: "Успешный вход", 
+      description: "Добро пожаловать в NomadSplit!" 
+    });
+  } catch (error: any) {
+    toast({ 
+      title: "Ошибка входа", 
+      description: error.message || "Не удалось войти через Google",
+      variant: "destructive" 
+    });
   }
 };
 
 export const handleLogout = async (auth: Auth, toast: any, setShowProfileSettings: any, setActiveTripId: any) => {
   try {
     await logout(auth);
-    setShowProfileSettings(false);
-    setActiveTripId(null);
+    if (setShowProfileSettings) setShowProfileSettings(false);
+    if (setActiveTripId) setActiveTripId(null);
     toast({ title: "Вы вышли из аккаунта" });
   } catch (error) {
     toast({ title: "Ошибка выхода", variant: "destructive" });

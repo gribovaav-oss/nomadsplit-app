@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
@@ -18,7 +17,8 @@ import {
   LogOut,
   Sparkles,
   Download,
-  Settings
+  Settings,
+  Loader2
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -64,6 +64,7 @@ export default function NomadSplitApp() {
   const [searchQuery, setSearchQuery] = useState('');
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
   const [newTripParticipants, setNewTripParticipants] = useState<Participant[]>([]);
+  const [isLoggingIn, setIsLoggingIn] = useState(false);
 
   useEffect(() => {
     const handler = (e: any) => {
@@ -78,7 +79,7 @@ export default function NomadSplitApp() {
     if (!deferredPrompt) {
       toast({
         title: "Установка",
-        description: "Используйте меню 'Добавить на главный экран' в вашем Chrome.",
+        description: "Используйте меню 'Добавить на главный экран' в вашем браузере.",
       });
       return;
     }
@@ -99,13 +100,14 @@ export default function NomadSplitApp() {
   const { data: tripExpenses = [] } = useCollection<Expense>(expensesQuery);
 
   const activeTrip = trips.find((t: Trip) => t.id === activeTripId);
-  const filteredExpenses = tripExpenses.filter((e: Expense) => 
-    e.description.toLowerCase().includes(searchQuery.toLowerCase())
-  );
   
   const currentUser = useMemo(() => {
     if (authUser) {
-      return { id: authUser.uid, name: authUser.displayName || 'Пользователь', email: authUser.email || '' };
+      return { 
+        id: authUser.uid, 
+        name: authUser.displayName || 'Пользователь', 
+        email: authUser.email || '' 
+      };
     }
     return null;
   }, [authUser]);
@@ -125,44 +127,57 @@ export default function NomadSplitApp() {
     );
   };
 
-  const handleExportData = () => {
-    const data = {
-      timestamp: new Date().toISOString(),
-      project: "NomadSplit",
-      trips: trips,
-      allExpenses: tripExpenses
-    };
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `nomadsplit-backup.json`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    toast({ title: "Архив создан", description: "Данные сохранены в JSON." });
+  const handleLoginClick = async () => {
+    setIsLoggingIn(true);
+    try {
+      await handleLogin(auth, toast);
+    } finally {
+      setIsLoggingIn(false);
+    }
   };
 
-  if (authLoading) return <div className="h-screen flex items-center justify-center font-bold">Загрузка...</div>;
+  if (authLoading) {
+    return (
+      <div className="h-screen flex flex-col items-center justify-center bg-background gap-4">
+        <Loader2 className="h-10 w-10 text-primary animate-spin" />
+        <p className="font-black text-primary uppercase tracking-widest text-xs">Загрузка профиля...</p>
+      </div>
+    );
+  }
 
   if (!currentUser) {
     return (
       <div className="h-screen w-full flex flex-col items-center justify-center bg-background p-6">
-        <div className="w-full max-w-sm space-y-8 text-center">
-          <div className="space-y-2">
-            <div className="h-24 w-24 bg-primary rounded-[2.5rem] flex items-center justify-center text-white font-black text-4xl mx-auto shadow-2xl animate-pulse">NS</div>
-            <h1 className="text-4xl font-black tracking-tight mt-6">NomadSplit</h1>
-            <p className="text-muted-foreground font-medium">Умный учет совместных расходов</p>
+        <div className="w-full max-w-sm space-y-8 text-center animate-in fade-in zoom-in duration-700">
+          <div className="space-y-4">
+            <div className="h-24 w-24 bg-primary rounded-[2.5rem] flex items-center justify-center text-white font-black text-4xl mx-auto shadow-2xl shadow-primary/30">NS</div>
+            <div className="space-y-1">
+              <h1 className="text-4xl font-black tracking-tight">NomadSplit</h1>
+              <p className="text-muted-foreground font-medium">Ваш умный попутчик в мире финансов</p>
+            </div>
           </div>
-          <Card className="border-none shadow-2xl rounded-[3rem] p-10 bg-white">
+          
+          <Card className="border-none shadow-3xl rounded-[3rem] p-10 bg-white">
             <Button 
-              onClick={() => handleLogin(auth, toast)}
-              className="w-full h-16 rounded-2xl bg-primary hover:bg-primary/90 text-white font-black text-lg shadow-xl shadow-primary/20 flex items-center justify-center gap-3 transition-transform active:scale-95"
+              onClick={handleLoginClick}
+              disabled={isLoggingIn}
+              className="w-full h-16 rounded-2xl bg-primary hover:bg-primary/90 text-white font-black text-lg shadow-xl shadow-primary/20 flex items-center justify-center gap-3 transition-all active:scale-95"
             >
-              <LogIn className="h-6 w-6" /> Войти через Google
+              {isLoggingIn ? <Loader2 className="h-6 w-6 animate-spin" /> : <LogIn className="h-6 w-6" />}
+              {isLoggingIn ? 'Вход...' : 'Войти через Google'}
             </Button>
-            <p className="text-[10px] text-muted-foreground mt-6 uppercase font-bold tracking-widest">Безопасная авторизация</p>
+            <div className="mt-8 space-y-2">
+              <div className="flex items-center justify-center gap-2 opacity-50">
+                <div className="h-1 w-1 bg-muted-foreground rounded-full"></div>
+                <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest">Безопасная авторизация</p>
+                <div className="h-1 w-1 bg-muted-foreground rounded-full"></div>
+              </div>
+            </div>
           </Card>
+          
+          <p className="text-xs text-muted-foreground/60 px-8">
+            Нажимая кнопку, вы соглашаетесь с условиями использования сервиса.
+          </p>
         </div>
       </div>
     );
@@ -287,28 +302,30 @@ export default function NomadSplitApp() {
                     </div>
 
                     <div className="grid gap-3">
-                      {filteredExpenses.length === 0 ? (
+                      {tripExpenses.filter((e: Expense) => e.description.toLowerCase().includes(searchQuery.toLowerCase())).length === 0 ? (
                         <div className="text-center py-20 bg-white rounded-[2.5rem] border border-dashed">
                            <Sparkles className="h-12 w-12 text-muted/30 mx-auto mb-4" />
                            <p className="text-muted-foreground font-bold">Трат пока нет</p>
                         </div>
                       ) : (
-                        filteredExpenses.map((expense: Expense) => (
-                          <Card key={expense.id} className="border-none shadow-xl shadow-primary/5 hover:shadow-primary/10 transition-all rounded-3xl bg-white cursor-pointer active:scale-98" onClick={() => { setEditingExpense(expense); setShowAddExpense(true); }}>
-                            <CardContent className="p-5 flex items-center justify-between">
-                              <div className="flex items-center gap-4">
-                                <div className="h-14 w-14 rounded-2xl bg-primary/5 flex items-center justify-center text-primary font-black text-xl shadow-inner">
-                                  {expense.description[0].toUpperCase()}
+                        tripExpenses
+                          .filter((e: Expense) => e.description.toLowerCase().includes(searchQuery.toLowerCase()))
+                          .map((expense: Expense) => (
+                            <Card key={expense.id} className="border-none shadow-xl shadow-primary/5 hover:shadow-primary/10 transition-all rounded-3xl bg-white cursor-pointer active:scale-98" onClick={() => { setEditingExpense(expense); setShowAddExpense(true); }}>
+                              <CardContent className="p-5 flex items-center justify-between">
+                                <div className="flex items-center gap-4">
+                                  <div className="h-14 w-14 rounded-2xl bg-primary/5 flex items-center justify-center text-primary font-black text-xl shadow-inner">
+                                    {expense.description[0].toUpperCase()}
+                                  </div>
+                                  <div>
+                                    <h4 className="font-bold text-base">{expense.description}</h4>
+                                    <p className="text-[10px] text-muted-foreground font-black uppercase tracking-tighter">{expense.date}</p>
+                                  </div>
                                 </div>
-                                <div>
-                                  <h4 className="font-bold text-base">{expense.description}</h4>
-                                  <p className="text-[10px] text-muted-foreground font-black uppercase tracking-tighter">{expense.date}</p>
-                                </div>
-                              </div>
-                              <p className="text-xl font-black text-primary">{expense.amount.toLocaleString()} {expense.currency}</p>
-                            </CardContent>
-                          </Card>
-                        ))
+                                <p className="text-xl font-black text-primary">{expense.amount.toLocaleString()} {expense.currency}</p>
+                              </CardContent>
+                            </Card>
+                          ))
                       )}
                     </div>
                   </TabsContent>
@@ -353,7 +370,7 @@ export default function NomadSplitApp() {
               </div>
             )}
           </div>
-          <div className="h-20" /> {/* Spacer for safe bottom */}
+          <div className="h-20" />
         </ScrollArea>
       </main>
 
@@ -361,7 +378,18 @@ export default function NomadSplitApp() {
         <DialogContent className="max-w-sm rounded-[3rem] p-10 border-none shadow-3xl">
           <DialogHeader><DialogTitle className="text-3xl font-black text-primary mb-6">Настройки</DialogTitle></DialogHeader>
           <div className="space-y-4 py-4">
-             <Button onClick={handleExportData} className="w-full h-16 rounded-2xl bg-accent hover:bg-accent/90 flex items-center justify-center gap-3 font-black text-white shadow-xl shadow-accent/20 transition-transform active:scale-95">
+             <Button onClick={() => {
+                const data = { trips, allExpenses: tripExpenses };
+                const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = `nomadsplit-backup.json`;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                toast({ title: "Архив создан" });
+             }} className="w-full h-16 rounded-2xl bg-accent hover:bg-accent/90 flex items-center justify-center gap-3 font-black text-white shadow-xl shadow-accent/20 transition-transform active:scale-95">
                <FileArchive className="h-6 w-6" /> Скачать архив JSON
              </Button>
              <Button onClick={handleInstallApp} className="w-full h-16 rounded-2xl bg-primary hover:bg-primary/90 flex items-center justify-center gap-3 font-black text-white shadow-xl shadow-primary/20 transition-transform active:scale-95">
