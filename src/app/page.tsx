@@ -75,7 +75,6 @@ export default function NomadSplitApp() {
   
   const [newTripParticipants, setNewTripParticipants] = useState<Participant[]>([]);
   const [tempParticipantName, setTempParticipantName] = useState('');
-  const [tempParticipantEmail, setTempParticipantEmail] = useState('');
   const [selectedOwnerId, setSelectedOwnerId] = useState<string>('');
 
   const tripsQuery = useMemo(() => db ? collection(db, 'trips') : null, [db]);
@@ -133,12 +132,10 @@ export default function NomadSplitApp() {
     if (!tempParticipantName.trim()) return;
     const newP: Participant = {
       id: `p_${Math.random().toString(36).substr(2, 9)}`,
-      name: tempParticipantName.trim(),
-      email: tempParticipantEmail.trim()
+      name: tempParticipantName.trim()
     };
     setNewTripParticipants([...newTripParticipants, newP]);
     setTempParticipantName('');
-    setTempParticipantEmail('');
   };
 
   const removeTempParticipant = (id: string) => {
@@ -229,8 +226,8 @@ export default function NomadSplitApp() {
       </aside>
 
       <main className="flex-1 flex flex-col h-full bg-background relative">
-        <header className="h-20 bg-white border-b flex items-center px-6 sticky top-0 safe-top z-10">
-          <div className="w-12 flex-none flex items-center">
+        <header className="h-20 bg-white border-b flex items-center px-6 sticky top-0 safe-top z-10 relative">
+          <div className="absolute left-6 z-20">
             {activeTripId ? (
               <Button variant="ghost" size="icon" className="h-10 w-10 rounded-xl" onClick={() => setActiveTripId(null)}>
                 <ArrowLeft className="h-6 w-6" />
@@ -242,13 +239,13 @@ export default function NomadSplitApp() {
             )}
           </div>
           
-          <div className="flex-grow flex justify-center items-center overflow-hidden">
-            <h1 className="font-black text-foreground truncate text-lg uppercase tracking-tight text-center max-w-[200px]">
+          <div className="flex-1 flex justify-center items-center pointer-events-none">
+            <h1 className="font-black text-foreground truncate text-lg uppercase tracking-tight text-center max-w-[240px] pointer-events-auto">
               {activeTripId ? (activeTrip?.name || 'Загрузка...') : 'Мои поездки'}
             </h1>
           </div>
 
-          <div className="w-12 flex-none flex justify-end items-center">
+          <div className="absolute right-6 z-20">
             <Button 
               className="bg-primary hover:bg-primary/90 text-white rounded-xl h-10 w-10 p-0 shadow-lg shadow-primary/20" 
               onClick={() => activeTripId ? setShowAddExpense(true) : setShowAddTrip(true)}
@@ -483,9 +480,9 @@ export default function NomadSplitApp() {
                   <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-2">Участники</Label>
                   
                   <div className="flex gap-2">
-                    <div className="flex-1 space-y-2">
+                    <div className="flex-1">
                       <Input 
-                        placeholder="Имя" 
+                        placeholder="Имя участника" 
                         value={tempParticipantName} 
                         onChange={(e) => setTempParticipantName(e.target.value)}
                         className="h-10 rounded-lg bg-muted/20 border-none"

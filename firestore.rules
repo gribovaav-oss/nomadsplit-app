@@ -1,21 +1,21 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Правила для поездок
+    // Позволяем любому авторизованному пользователю создавать, читать и обновлять поездки
+    // Для удаления проверяем, является ли пользователь создателем (ownerId)
     match /trips/{tripId} {
       allow read: if request.auth != null;
       allow create: if request.auth != null;
       allow update: if request.auth != null;
-      // Удалять может владелец или если ID совпадает с ownerId
-      allow delete: if request.auth != null && (resource.data.ownerId == request.auth.uid || resource.data.ownerId == null);
+      allow delete: if request.auth != null && resource.data.ownerId == request.auth.uid;
       
-      // Расходы внутри поездки
+      // Расходы внутри поездки: разрешены всем авторизованным пользователям
       match /expenses/{expenseId} {
         allow read, write: if request.auth != null;
       }
     }
     
-    // Общее правило
+    // Глобальное правило для остальных коллекций
     match /{document=**} {
       allow read, write: if request.auth != null;
     }
