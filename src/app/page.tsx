@@ -39,6 +39,16 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
 import { 
   useFirestore, 
@@ -67,6 +77,8 @@ export default function NomadSplitApp() {
   const [editingExpense, setEditingExpense] = useState<Expense | undefined>();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  
+  const [tripToDelete, setTripToDelete] = useState<string | null>(null);
   
   const [newTripParticipants, setNewTripParticipants] = useState<Participant[]>([]);
   const [tempParticipantName, setTempParticipantName] = useState('');
@@ -117,14 +129,12 @@ export default function NomadSplitApp() {
     });
   };
 
-  const onDeleteTripHandler = (e: React.MouseEvent, tripId: string) => {
-    e.stopPropagation();
-    if (!db) return;
-    if (window.confirm('Вы уверены, что хотите удалить эту поездку и все связанные данные?')) {
-      handleDeleteTrip(db, tripId, toast, () => {
-        if (activeTripId === tripId) setActiveTripId(null);
-      });
-    }
+  const confirmDeleteTrip = () => {
+    if (!db || !tripToDelete) return;
+    handleDeleteTrip(db, tripToDelete, toast, () => {
+      if (activeTripId === tripToDelete) setActiveTripId(null);
+      setTripToDelete(null);
+    });
   };
 
   const addTempParticipant = () => {
@@ -226,17 +236,11 @@ export default function NomadSplitApp() {
 
       <main className="flex-1 flex flex-col h-full bg-background relative">
         <header className="h-20 bg-white border-b flex items-center justify-between px-6 sticky top-0 safe-top z-10">
-          <div className="flex items-center flex-1">
+          <div className="flex items-center justify-start flex-1">
             {activeTripId ? (
               <Button variant="ghost" size="icon" className="h-12 w-12 rounded-2xl bg-muted/50 hover:bg-muted" onClick={() => setActiveTripId(null)}><ArrowLeft /></Button>
             ) : (
-              <div className="flex items-center">
-                <Button variant="ghost" size="icon" className="h-12 w-12 rounded-2xl bg-muted/50 hover:bg-muted" onClick={() => setIsSidebarOpen(true)}><Menu /></Button>
-                <div className="flex items-center gap-2 ml-6 animate-in fade-in slide-in-from-left-2 duration-300">
-                  <div className="h-8 w-8 bg-primary rounded-lg flex items-center justify-center text-white font-black text-xs shadow-md shadow-primary/20">NS</div>
-                  <span className="font-black text-sm tracking-tight hidden sm:block">NomadSplit</span>
-                </div>
-              </div>
+              <Button variant="ghost" size="icon" className="h-12 w-12 rounded-2xl bg-muted/50 hover:bg-muted" onClick={() => setIsSidebarOpen(true)}><Menu /></Button>
             )}
           </div>
           
@@ -246,7 +250,7 @@ export default function NomadSplitApp() {
             </h1>
           </div>
 
-          <div className="flex items-center justify-end flex-1 sm:w-auto">
+          <div className="flex items-center justify-end flex-1">
             <Button 
               className="bg-primary hover:bg-primary/90 text-white rounded-2xl h-12 px-4 sm:px-6 shadow-lg shadow-primary/20 active:scale-95 transition-transform" 
               onClick={() => activeTripId ? setShowAddExpense(true) : setShowAddTrip(true)}
@@ -343,7 +347,10 @@ export default function NomadSplitApp() {
                             variant="ghost" 
                             size="icon" 
                             className="h-10 w-10 rounded-xl text-destructive hover:bg-destructive/10 z-20"
-                            onClick={(e) => onDeleteTripHandler(e, trip.id)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setTripToDelete(trip.id);
+                            }}
                           >
                             <Trash2 className="h-5 w-5" />
                           </Button>
@@ -387,6 +394,27 @@ export default function NomadSplitApp() {
           </div>
         </ScrollArea>
       </main>
+
+      {/* Confirmation Dialog for Deletion */}
+      <AlertDialog open={!!tripToDelete} onOpenChange={(open) => !open && setTripToDelete(null)}>
+        <AlertDialogContent className="rounded-[2.5rem] p-8 border-none">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-xl font-black">Удалить поездку?</AlertDialogTitle>
+            <AlertDialogDescription className="text-muted-foreground font-medium">
+              Это действие необратимо. Все расходы и данные этой поездки будут навсегда удалены.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="gap-2 mt-4">
+            <AlertDialogCancel className="rounded-2xl h-12 font-bold border-none bg-muted hover:bg-muted/80">Отмена</AlertDialogCancel>
+            <AlertDialogAction 
+              onClick={confirmDeleteTrip}
+              className="rounded-2xl h-12 font-bold bg-destructive text-white hover:bg-destructive/90"
+            >
+              Удалить
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <Dialog open={showProfileSettings} onOpenChange={setShowProfileSettings}>
         <DialogContent className="max-w-sm rounded-[3rem] p-10 border-none shadow-2xl">
