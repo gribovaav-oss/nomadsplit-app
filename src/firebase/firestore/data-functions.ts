@@ -1,3 +1,4 @@
+
 'use client';
 
 import { doc, setDoc, updateDoc, deleteDoc, serverTimestamp } from 'firebase/firestore';
@@ -70,7 +71,7 @@ export const handleAddTrip = async (
   });
 };
 
-export const handleDeleteTrip = async (
+export const handleDeleteTrip = (
   db: any,
   tripId: string,
   toast: (options: any) => void,
@@ -78,16 +79,24 @@ export const handleDeleteTrip = async (
 ) => {
   if (!db || !tripId) return;
   const tripRef = doc(db, 'trips', tripId);
-  deleteDoc(tripRef).then(() => {
-    toast({ title: "Поездка удалена" });
-    onSuccess();
-  }).catch(async (err) => {
-    errorEmitter.emit('permission-error', new FirestorePermissionError({
-      path: tripRef.path,
-      operation: 'delete',
-    }));
-    toast({ title: "Ошибка удаления", description: err.message, variant: "destructive" });
-  });
+  
+  deleteDoc(tripRef)
+    .then(() => {
+      toast({ title: "Поездка удалена" });
+      onSuccess();
+    })
+    .catch(async (err) => {
+      console.error("Delete Trip Error:", err);
+      errorEmitter.emit('permission-error', new FirestorePermissionError({
+        path: tripRef.path,
+        operation: 'delete',
+      }));
+      toast({ 
+        title: "Ошибка удаления", 
+        description: "У вас нет прав на удаление этой поездки или произошла системная ошибка.", 
+        variant: "destructive" 
+      });
+    });
 };
 
 export const handleSaveExpense = async (
