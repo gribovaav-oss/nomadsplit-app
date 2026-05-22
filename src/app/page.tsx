@@ -1,7 +1,7 @@
 
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { 
   Plus, 
   Calendar, 
@@ -14,7 +14,9 @@ import {
   LogOut,
   Settings,
   Trash2,
-  LogIn
+  LogIn,
+  Share2,
+  UserPlus
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -22,7 +24,7 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Label } from '@/components/ui/label';
-import { Trip, Expense } from '@/lib/types';
+import { Trip, Expense, Participant } from '@/lib/types';
 import { ExpenseForm } from '@/components/ExpenseForm';
 import { SettlementDashboard } from '@/components/SettlementDashboard';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -54,8 +56,9 @@ import {
   useFirebaseAuth,
   updateTrip,
   useAuth,
+  cleanForFirestore
 } from '@/firebase';
-import { collection, query, orderBy } from 'firebase/firestore';
+import { collection, query, orderBy, doc, getDoc } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 
 export default function NomadSplitApp() {
@@ -74,9 +77,19 @@ export default function NomadSplitApp() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [tripToDelete, setTripToDelete] = useState<string | null>(null);
+  const [joiningTrip, setJoiningTrip] = useState<Trip | null>(null);
 
   const tripsQuery = useMemo(() => db ? collection(db, 'trips') : null, [db]);
-  const { data: trips = [] } = useCollection<Trip>(tripsQuery);
+  const { data: allTrips = [] } = useCollection<Trip>(tripsQuery);
+
+  // Фильтруем поездки, в которых пользователь реально участвует
+  const trips = useMemo(() => {
+    if (!authUser) return [];
+    return allTrips.filter(t => 
+      t.ownerId === authUser.uid || 
+      t.participants?.some(p => p.id === authUser.uid)
+    );
+  }, [allTrips, authUser]);
 
   const activeTrip = useMemo(() => trips.find((t: Trip) => t.id === activeTripId), [trips, activeTripId]);
 
@@ -96,6 +109,61 @@ export default function NomadSplitApp() {
     }
     return null;
   }, [authUser]);
+
+  // Обработка ссылки приглашения
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const inviteTripId = params.get('tripId');
+    
+    if (inviteTripId && db && currentUser) {
+      // Проверяем, не в этой ли мы уже поездке
+      const isMember = trips.some(t => t.id === inviteTripId);
+      if (!isMember) {
+        getDoc(doc(db, 'trips', inviteTripId)).then((snap) => {
+          if (snap.exists()) {
+            setJoiningTrip({ id: snap.id, ...snap.data() } as Trip);
+          }
+        });
+      } else {
+        setActiveTripId(inviteTripId);
+        // Очищаем URL
+        window.history.replaceState({}, '', window.location.pathname);
+      }
+    }
+  }, [db, currentUser, trips]);
+
+  const handleJoinTrip = async () => {
+    if (!db || !currentUser || !joiningTrip) return;
+    
+    const updatedParticipants = [...(joiningTrip.participants || []), currentUser];
+    const cleanData = cleanForFirestore({ participants: updatedParticipants });
+    
+    updateTrip(db, joiningTrip.id, cleanData)
+      .then(() => {
+        toast({ title: "Вы присоединились к поездке!" });
+        setActiveTripId(joiningTrip.id);
+        setJoiningTrip(null);
+        window.history.replaceState({}, '', window.location.pathname);
+      })
+      .catch(() => {
+        toast({ title: "Ошибка при вступлении", variant: "destructive" });
+      });
+  };
+
+  const handleShareTrip = (trip: Trip) => {
+    const shareUrl = `${window.location.origin}${window.location.pathname}?tripId=${trip.id}`;
+    
+    if (navigator.share) {
+      navigator.share({
+        title: `Присоединяйся к поездке: ${trip.name}`,
+        url: shareUrl
+      }).catch(() => {});
+    } else {
+      navigator.clipboard.writeText(shareUrl).then(() => {
+        toast({ title: "Ссылка скопирована в буфер обмена" });
+      });
+    }
+  };
 
   const onSaveExpenseHandler = (expenseData: Partial<Expense>) => {
     if (!activeTripId || !db) return;
@@ -260,17 +328,27 @@ export default function NomadSplitApp() {
                   <div className="flex flex-col gap-2">
                     <div className="flex items-center justify-between">
                       <h2 className="text-2xl font-black text-primary leading-tight truncate">{activeTrip.name}</h2>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="rounded-xl h-10 w-10"
-                        onClick={() => {
-                          setTripToEdit(activeTrip);
-                          setShowEditTrip(true);
-                        }}
-                      >
-                        <Settings className="h-5 w-5 text-muted-foreground" />
-                      </Button>
+                      <div className="flex items-center gap-1">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="rounded-xl h-10 w-10"
+                          onClick={() => handleShareTrip(activeTrip)}
+                        >
+                          <Share2 className="h-5 w-5 text-muted-foreground" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="rounded-xl h-10 w-10"
+                          onClick={() => {
+                            setTripToEdit(activeTrip);
+                            setShowEditTrip(true);
+                          }}
+                        >
+                          <Settings className="h-5 w-5 text-muted-foreground" />
+                        </Button>
+                      </div>
                     </div>
                     <div className="flex items-center gap-2">
                       <Badge variant="outline" className="rounded-xl px-4 py-1.5 bg-primary/5 text-primary border-primary/10 font-bold">
@@ -352,19 +430,31 @@ export default function NomadSplitApp() {
                         <div className="h-16 w-16 rounded-2xl bg-primary/5 flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-white transition-all duration-300">
                           <MapPin className="h-8 w-8" />
                         </div>
-                        {/* Always visible settings icon */}
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="rounded-xl h-10 w-10 text-muted-foreground hover:text-primary hover:bg-primary/5"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setTripToEdit(trip);
-                            setShowEditTrip(true);
-                          }}
-                        >
-                          <Settings className="h-6 w-6" />
-                        </Button>
+                        <div className="flex gap-1">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="rounded-xl h-10 w-10 text-muted-foreground hover:text-primary hover:bg-primary/5"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleShareTrip(trip);
+                            }}
+                          >
+                            <Share2 className="h-5 w-5" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="rounded-xl h-10 w-10 text-muted-foreground hover:text-primary hover:bg-primary/5"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setTripToEdit(trip);
+                              setShowEditTrip(true);
+                            }}
+                          >
+                            <Settings className="h-6 w-6" />
+                          </Button>
+                        </div>
                       </div>
                       <h3 className="text-2xl font-black text-primary mb-2 truncate">{trip.name}</h3>
                       <div className="flex items-center gap-2 text-muted-foreground text-xs font-bold">
@@ -400,6 +490,30 @@ export default function NomadSplitApp() {
           </div>
         </ScrollArea>
       </main>
+
+      {/* Join Trip Dialog */}
+      <AlertDialog open={!!joiningTrip} onOpenChange={(open) => !open && setJoiningTrip(null)}>
+        <AlertDialogContent className="rounded-[2.5rem] p-8 border-none">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-xl font-black text-center">Присоединиться к поездке?</AlertDialogTitle>
+            <AlertDialogDescription className="text-muted-foreground font-medium text-center">
+              Вас пригласили в поездку <strong>{joiningTrip?.name}</strong>. Вы хотите вступить в группу?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="gap-2 mt-4 flex-row sm:justify-center">
+            <AlertDialogAction 
+              onClick={handleJoinTrip}
+              className="rounded-2xl h-12 flex-1 font-bold bg-primary text-white hover:bg-primary/90"
+            >
+              Вступить
+            </AlertDialogAction>
+            <AlertDialogCancel className="rounded-2xl h-12 flex-1 font-bold bg-muted border-none" onClick={() => {
+              setJoiningTrip(null);
+              window.history.replaceState({}, '', window.location.pathname);
+            }}>Отмена</AlertDialogCancel>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Confirmation Dialog */}
       <AlertDialog open={!!tripToDelete} onOpenChange={(open) => !open && setTripToDelete(null)}>
@@ -536,6 +650,18 @@ export default function NomadSplitApp() {
               <div className="space-y-3 pt-6 border-t">
                 <Button type="submit" className="w-full h-12 rounded-xl bg-primary text-white font-bold shadow-lg shadow-primary/20">Сохранить</Button>
                 
+                <Button 
+                    type="button" 
+                    variant="ghost" 
+                    className="w-full h-12 rounded-xl text-primary hover:bg-primary/5 font-bold"
+                    onClick={() => {
+                      handleShareTrip(tripToEdit);
+                    }}
+                  >
+                    <Share2 className="h-4 w-4 mr-2" />
+                    Поделиться ссылкой
+                </Button>
+
                 {tripToEdit.ownerId === currentUser.id && (
                   <Button 
                     type="button" 
