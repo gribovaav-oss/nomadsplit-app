@@ -21,7 +21,8 @@ import {
   Trash2,
   UserPlus,
   Mail,
-  ShieldCheck
+  ShieldCheck,
+  Check
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -33,6 +34,7 @@ import { Trip, Expense, Participant } from '@/lib/types';
 import { ExpenseForm } from '@/components/ExpenseForm';
 import { SettlementDashboard } from '@/components/SettlementDashboard';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
   Dialog,
   DialogContent,
@@ -83,6 +85,7 @@ export default function NomadSplitApp() {
   const [newTripParticipants, setNewTripParticipants] = useState<Participant[]>([]);
   const [tempParticipantName, setTempParticipantName] = useState('');
   const [tempParticipantEmail, setTempParticipantEmail] = useState('');
+  const [selectedOwnerId, setSelectedOwnerId] = useState<string>('');
 
   const tripsQuery = useMemo(() => db ? collection(db, 'trips') : null, [db]);
   const { data: trips = [] } = useCollection<Trip>(tripsQuery);
@@ -97,14 +100,16 @@ export default function NomadSplitApp() {
   
   const currentUser = useMemo(() => {
     if (authUser) {
-      return { 
+      const user = { 
         id: authUser.uid, 
         name: authUser.displayName || 'Пользователь', 
         email: authUser.email || '' 
       };
+      if (!selectedOwnerId && showAddTrip) setSelectedOwnerId(user.id);
+      return user;
     }
     return null;
-  }, [authUser]);
+  }, [authUser, showAddTrip, selectedOwnerId]);
 
   const onSaveExpenseHandler = (expenseData: Partial<Expense>) => {
     if (!activeTripId || !db) return;
@@ -151,7 +156,13 @@ export default function NomadSplitApp() {
 
   const removeTempParticipant = (id: string) => {
     setNewTripParticipants(newTripParticipants.filter(p => p.id !== id));
+    if (selectedOwnerId === id) setSelectedOwnerId(currentUser?.id || '');
   };
+
+  const allPossibleAdmins = useMemo(() => {
+    if (!currentUser) return [];
+    return [currentUser, ...newTripParticipants];
+  }, [currentUser, newTripParticipants]);
 
   if (authLoading) {
     return (
@@ -244,8 +255,8 @@ export default function NomadSplitApp() {
             )}
           </div>
           
-          <div className="flex-1 flex flex-col items-center justify-center min-w-0 px-2">
-            <h1 className="font-bold text-foreground truncate text-lg leading-tight text-center">
+          <div className="flex-1 flex flex-col items-center justify-center min-w-0 px-2 text-center">
+            <h1 className="font-bold text-foreground truncate text-lg leading-tight w-full">
               {activeTripId ? activeTrip?.name : 'Мои поездки'}
             </h1>
           </div>
@@ -456,7 +467,7 @@ export default function NomadSplitApp() {
         <div className="fixed inset-0 z-[200] flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm p-0 sm:p-4 overflow-y-auto">
           <Card className="w-full max-w-md bg-white rounded-t-[3rem] sm:rounded-[3rem] p-8 animate-in slide-in-from-bottom duration-300 border-none shadow-2xl my-auto">
             <form onSubmit={(e: any) => {
-              handleAddTrip(e, db, currentUser, newTripParticipants, setActiveTripId, setShowAddTrip, setNewTripParticipants, toast);
+              handleAddTrip(e, db, currentUser, newTripParticipants, selectedOwnerId, setActiveTripId, setShowAddTrip, setNewTripParticipants, toast);
             }} className="space-y-6">
               <h3 className="text-2xl font-black text-primary text-center">Новая поездка</h3>
               
@@ -507,7 +518,7 @@ export default function NomadSplitApp() {
                   </div>
 
                   <div className="max-h-32 overflow-y-auto space-y-2 pr-2">
-                    <div className="flex items-center gap-3 p-3 bg-primary/5 rounded-xl border border-primary/10">
+                    <div className={`flex items-center gap-3 p-3 rounded-xl border ${selectedOwnerId === currentUser.id ? 'bg-primary/10 border-primary' : 'bg-primary/5 border-primary/10'}`}>
                       <div className="h-8 w-8 rounded-full bg-primary flex items-center justify-center text-white text-[10px] font-black">
                         {currentUser.name[0]}
                       </div>
@@ -515,9 +526,18 @@ export default function NomadSplitApp() {
                         <p className="text-xs font-bold">{currentUser.name} (Вы)</p>
                         <p className="text-[9px] text-muted-foreground font-black uppercase">Админ</p>
                       </div>
+                      <Button 
+                        type="button" 
+                        variant="ghost" 
+                        size="icon" 
+                        className={`h-8 w-8 rounded-full ${selectedOwnerId === currentUser.id ? 'text-primary' : 'text-muted-foreground'}`}
+                        onClick={() => setSelectedOwnerId(currentUser.id)}
+                      >
+                        <Check className={`h-4 w-4 ${selectedOwnerId === currentUser.id ? 'opacity-100' : 'opacity-20'}`} />
+                      </Button>
                     </div>
                     {newTripParticipants.map((p) => (
-                      <div key={p.id} className="flex items-center gap-3 p-3 bg-muted/40 rounded-xl">
+                      <div key={p.id} className={`flex items-center gap-3 p-3 rounded-xl border ${selectedOwnerId === p.id ? 'bg-primary/10 border-primary' : 'bg-muted/40 border-transparent'}`}>
                         <div className="h-8 w-8 rounded-full bg-muted-foreground flex items-center justify-center text-white text-[10px] font-black">
                           {p.name[0]}
                         </div>
@@ -525,18 +545,45 @@ export default function NomadSplitApp() {
                           <p className="text-xs font-bold">{p.name}</p>
                           {p.email && <p className="text-[9px] text-muted-foreground">{p.email}</p>}
                         </div>
-                        <Button 
-                          type="button" 
-                          variant="ghost" 
-                          size="icon" 
-                          className="h-8 w-8 text-destructive"
-                          onClick={() => removeTempParticipant(p.id)}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
+                        <div className="flex gap-1">
+                          <Button 
+                            type="button" 
+                            variant="ghost" 
+                            size="icon" 
+                            className={`h-8 w-8 rounded-full ${selectedOwnerId === p.id ? 'text-primary' : 'text-muted-foreground'}`}
+                            onClick={() => setSelectedOwnerId(p.id)}
+                          >
+                            <Check className={`h-4 w-4 ${selectedOwnerId === p.id ? 'opacity-100' : 'opacity-20'}`} />
+                          </Button>
+                          <Button 
+                            type="button" 
+                            variant="ghost" 
+                            size="icon" 
+                            className="h-8 w-8 text-destructive"
+                            onClick={() => removeTempParticipant(p.id)}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
                       </div>
                     ))}
                   </div>
+
+                  {allPossibleAdmins.length > 0 && (
+                    <div className="pt-2">
+                      <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-2">Назначить админа</Label>
+                      <Select value={selectedOwnerId} onValueChange={setSelectedOwnerId}>
+                        <SelectTrigger className="h-12 rounded-xl mt-1">
+                          <SelectValue placeholder="Выберите админа" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {allPossibleAdmins.map((p) => (
+                            <SelectItem key={p.id} value={p.id}>{p.name} {p.id === currentUser.id ? '(Вы)' : ''}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
                 </div>
               </div>
 

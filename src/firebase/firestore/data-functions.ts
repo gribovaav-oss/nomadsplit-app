@@ -1,27 +1,35 @@
 'use client';
 
-import { doc, setDoc, updateDoc, deleteDoc, serverTimestamp } from 'firebase/firestore';
+import { doc, setDoc, updateDoc, deleteDoc } from 'firebase/firestore';
 import { Trip, Expense, Participant } from '@/lib/types';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 
-export const updateTrip = async (db: any, tripId: string, data: Partial<Trip>) => {
-  if (!db || !tripId) return;
+/**
+ * Обновление данных поездки
+ */
+export const updateTrip = (db: any, tripId: string, data: Partial<Trip>) => {
+  if (!db || !tripId) return Promise.resolve();
   const tripRef = doc(db, 'trips', tripId);
-  updateDoc(tripRef, data).catch(async (err) => {
+  return updateDoc(tripRef, data).catch(async (err) => {
     errorEmitter.emit('permission-error', new FirestorePermissionError({
       path: tripRef.path,
       operation: 'update',
       requestResourceData: data,
     }));
+    throw err;
   });
 };
 
+/**
+ * Создание новой поездки
+ */
 export const handleAddTrip = async (
   e: React.FormEvent<HTMLFormElement>, 
   db: any, 
   currentUser: any, 
   additionalParticipants: Participant[], 
+  selectedOwnerId: string,
   setActiveTripId: (id: string) => void, 
   setShowAddTrip: (show: boolean) => void, 
   setNewTripParticipants: (participants: any) => void, 
@@ -50,7 +58,7 @@ export const handleAddTrip = async (
     startDate: start,
     endDate: end,
     participants: participantsList,
-    ownerId: currentUser.id,
+    ownerId: selectedOwnerId || currentUser.id,
     currency: 'RUB'
   };
 
@@ -70,6 +78,9 @@ export const handleAddTrip = async (
   });
 };
 
+/**
+ * Удаление поездки
+ */
 export const handleDeleteTrip = (
   db: any,
   tripId: string,
@@ -91,12 +102,15 @@ export const handleDeleteTrip = (
       }));
       toast({ 
         title: "Ошибка удаления", 
-        description: "У вас нет прав на удаление этой поездки или произошла ошибка.", 
+        description: "У вас нет прав на удаление этой поездки.", 
         variant: "destructive" 
       });
     });
 };
 
+/**
+ * Сохранение расхода
+ */
 export const handleSaveExpense = (
   expenseData: Partial<Expense>, 
   db: any, 
@@ -137,6 +151,9 @@ export const handleSaveExpense = (
   });
 };
 
+/**
+ * Удаление расхода
+ */
 export const handleDeleteExpense = (
   db: any,
   tripId: string,
