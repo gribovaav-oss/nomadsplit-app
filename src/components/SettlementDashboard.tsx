@@ -1,17 +1,17 @@
 
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { Trip, Expense, Participant } from '@/lib/types';
 import { calculateSettlements } from '@/app/lib/settlement';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { ArrowRight, Wallet, Users, Banknote, Minus, PlusCircle } from 'lucide-react';
+import { ArrowRight, Wallet, Users, Banknote, Minus, Plus, UserPlus } from 'lucide-react';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Button } from '@/components/ui/button';
-import { ParticipantsManager } from '@/components/ParticipantsManager';
+import { Input } from '@/components/ui/input';
 import { ExpensesList } from '@/components/ExpensesList';
-import { useFirestore, useAuth, updateTrip } from '@/firebase'; 
+import { useFirestore, updateTrip } from '@/firebase'; 
 import { useToast } from '@/hooks/use-toast';
 
 interface SettlementDashboardProps {
@@ -22,8 +22,8 @@ interface SettlementDashboardProps {
 
 export function SettlementDashboard({ trip, expenses, onEditExpense }: SettlementDashboardProps) {
   const db = useFirestore();
-  const { user } = useAuth();
   const { toast } = useToast();
+  const [newParticipantName, setNewParticipantName] = useState('');
 
   const settlements = calculateSettlements(trip.participants, expenses);
   const totalSpent = expenses.reduce((sum, e) => sum + e.amount, 0);
@@ -31,66 +31,101 @@ export function SettlementDashboard({ trip, expenses, onEditExpense }: Settlemen
 
   const getUserName = (id: string) => trip.participants.find(p => p.id === id)?.name || 'Неизвестно';
   
-  const handleAddParticipant = async (name: string) => {
-    if (!user || !db) return;
+  const handleAddParticipant = async () => {
+    if (!newParticipantName.trim() || !db) return;
+    
     const newParticipant: Participant = {
-      id: Math.random().toString(36).substr(2, 9),
-      name,
-      email: '' 
+      id: `p_${Math.random().toString(36).substr(2, 9)}`,
+      name: newParticipantName.trim(),
     };
+
     try {
       await updateTrip(db, trip.id, { 
         participants: [...trip.participants, newParticipant]
       });
+      setNewParticipantName('');
       toast({ title: "Участник добавлен!" });
     } catch (error) {
-      toast({ title: "Ошибка добавления участника", variant: "destructive" });
+      toast({ title: "Ошибка", description: "Не удалось добавить участника", variant: "destructive" });
     }
   };
 
   return (
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <Card className="border-none shadow-md bg-white">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-              <Wallet className="h-4 w-4 text-primary" /> Всего потрачено
+              <Wallet className="h-4 w-4 text-primary" /> Потрачено
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-primary">{totalSpent.toLocaleString()} <span className="text-sm font-normal">{currency}</span></div>
+            <div className="text-2xl font-black text-primary">{totalSpent.toLocaleString()} <span className="text-sm font-normal">{currency}</span></div>
           </CardContent>
         </Card>
         <Card className="border-none shadow-md bg-white">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-              <Users className="h-4 w-4 text-accent" /> Участники
+              <Users className="h-4 w-4 text-accent" /> Люди
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{trip.participants.length}</div>
+            <div className="text-2xl font-black">{trip.participants.length}</div>
           </CardContent>
         </Card>
         <Card className="border-none shadow-md bg-white">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-              <Banknote className="h-4 w-4" /> Транзакции
+              <Banknote className="h-4 w-4" /> Траты
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{expenses.length}</div>
+            <div className="text-2xl font-black">{expenses.length}</div>
           </CardContent>
         </Card>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <ParticipantsManager trip={trip} onAddParticipant={handleAddParticipant} />
+        <Card className="border-none shadow-lg bg-white">
+          <CardHeader>
+            <CardTitle className="text-lg flex items-center gap-2">
+              <UserPlus className="h-5 w-5 text-primary" />
+              Участники
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="flex gap-2">
+              <Input 
+                placeholder="Имя нового участника" 
+                value={newParticipantName}
+                onChange={(e) => setNewParticipantName(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && handleAddParticipant()}
+                className="h-10 rounded-xl"
+              />
+              <Button size="icon" onClick={handleAddParticipant} className="h-10 w-10 rounded-xl">
+                <Plus className="h-5 w-5" />
+              </Button>
+            </div>
+            <ScrollArea className="h-48">
+              <div className="space-y-2">
+                {trip.participants.map(p => (
+                  <div key={p.id} className="flex items-center gap-3 p-3 bg-muted/20 rounded-xl">
+                    <div className="h-8 w-8 rounded-full bg-primary/20 flex items-center justify-center text-primary font-bold text-xs">
+                      {p.name[0]}
+                    </div>
+                    <span className="text-sm font-bold">{p.name} {p.id === trip.ownerId ? '(Админ)' : ''}</span>
+                  </div>
+                ))}
+              </div>
+            </ScrollArea>
+          </CardContent>
+        </Card>
 
         <Card className="border-none shadow-lg bg-white">
-          <CardHeader className='flex flex-row items-center justify-between'>
+          <CardHeader>
             <CardTitle className="text-lg flex items-center gap-2">
               <Banknote className="h-5 w-5 text-primary" />
-              Расходы
+              История трат
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -100,48 +135,41 @@ export function SettlementDashboard({ trip, expenses, onEditExpense }: Settlemen
       </div>
       
       <Card className="border-none shadow-lg bg-white">
-          <CardHeader>
-            <CardTitle className="text-lg flex items-center gap-2">
-              <ArrowRight className="h-5 w-5 text-accent" />
-              Как рассчитаться
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            {settlements.length === 0 ? (
-              <div className="py-12 text-center text-muted-foreground space-y-3">
-                 <div className="mx-auto h-12 w-12 rounded-full bg-accent/10 flex items-center justify-center"><Minus className="h-6 w-6 text-accent" /></div>
-                <div className="text-sm">Все долги закрыты!</div>
-                <Badge variant="outline" className="bg-accent/5 text-accent border-accent/20">Взаиморасчет завершен</Badge>
-              </div>
-            ) : (
-              <ScrollArea className="h-[400px] pr-4">
-                <div className="space-y-3">
-                  {settlements.map((s, idx) => (
-                    <div key={idx} className="relative group p-4 bg-muted/20 rounded-2xl">
-                      <div className="flex items-center justify-between relative z-10">
-                        <div className="flex flex-col items-center gap-1 w-24">
-                          <div className="h-10 w-10 rounded-full bg-destructive/10 flex items-center justify-center text-destructive font-bold">{getUserName(s.from)[0]}</div>
-                          <span className="text-[10px] font-bold truncate w-full text-center uppercase">{getUserName(s.from)}</span>
-                        </div>
-                        <div className="flex-1 flex flex-col items-center px-2">
-                          <div className="text-[10px] text-muted-foreground font-bold uppercase mb-1">переводит</div>
-                          <div className="w-full h-[2px] bg-gradient-to-r from-destructive/20 via-accent to-primary/20 relative">
-                            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-white px-2 py-0.5 rounded-full border shadow-sm text-xs font-bold text-accent whitespace-nowrap">{s.amount.toFixed(2)} {s.currency}</div>
-                          </div>
-                          <ArrowRight className="h-4 w-4 text-accent mt-4 animate-pulse" />
-                        </div>
-                        <div className="flex flex-col items-center gap-1 w-24">
-                          <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold">{getUserName(s.to)[0]}</div>
-                          <span className="text-[10px] font-bold truncate w-full text-center uppercase">{getUserName(s.to)}</span>
-                        </div>
-                      </div>
+        <CardHeader>
+          <CardTitle className="text-lg flex items-center gap-2 text-center w-full justify-center">
+            <ArrowRight className="h-5 w-5 text-accent" />
+            Взаиморасчеты
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          {settlements.length === 0 ? (
+            <div className="py-8 text-center text-muted-foreground">
+              <Badge variant="outline" className="bg-accent/5 text-accent border-accent/20">Долгов нет!</Badge>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {settlements.map((s, idx) => (
+                <div key={idx} className="p-4 bg-muted/20 rounded-2xl flex items-center justify-between">
+                  <div className="flex flex-col items-center gap-1">
+                    <div className="h-10 w-10 rounded-full bg-destructive/10 flex items-center justify-center text-destructive font-bold">{getUserName(s.from)[0]}</div>
+                    <span className="text-[10px] font-bold uppercase truncate w-16 text-center">{getUserName(s.from)}</span>
+                  </div>
+                  <div className="flex-1 px-4 flex flex-col items-center">
+                    <span className="text-xs font-black text-accent">{s.amount.toFixed(2)} {s.currency}</span>
+                    <div className="w-full h-px bg-accent/30 relative my-2">
+                      <ArrowRight className="h-3 w-3 text-accent absolute right-0 -top-1.5" />
                     </div>
-                  ))}
+                  </div>
+                  <div className="flex flex-col items-center gap-1">
+                    <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold">{getUserName(s.to)[0]}</div>
+                    <span className="text-[10px] font-bold uppercase truncate w-16 text-center">{getUserName(s.to)}</span>
+                  </div>
                 </div>
-              </ScrollArea>
-            )}
-          </CardContent>
-        </Card>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 }
