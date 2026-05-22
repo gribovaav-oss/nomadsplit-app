@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
@@ -18,7 +19,8 @@ import {
   FileArchive,
   Receipt as ReceiptIcon,
   LogIn,
-  LogOut
+  LogOut,
+  Sparkles
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -39,7 +41,7 @@ import {
 } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import { useFirestore, useCollection, useAuth, handleLogin, handleLogout, handleAddTrip, handleSaveExpense, useFirebaseAuth } from '@/firebase';
-import { collection, doc, setDoc, query, orderBy, FirestoreDataConverter, DocumentData } from 'firebase/firestore';
+import { collection, query, orderBy, FirestoreDataConverter, DocumentData } from 'firebase/firestore';
 
 const getConverter = <T,>(): FirestoreDataConverter<T> => ({
   toFirestore: (data: T) => data as DocumentData,
@@ -63,7 +65,6 @@ export default function NomadSplitApp() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
-
   const [newTripParticipants, setNewTripParticipants] = useState<Participant[]>([]);
 
   useEffect(() => {
@@ -79,7 +80,7 @@ export default function NomadSplitApp() {
     if (!deferredPrompt) {
       toast({
         title: "Установка",
-        description: "Нажмите 'Добавить на главный экран' в меню вашего браузера Chrome.",
+        description: "Нажмите 'Добавить на главный экран' в меню Chrome или используйте кнопку в приложении.",
       });
       return;
     }

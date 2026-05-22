@@ -2,7 +2,7 @@
 
 import React, { createContext, useContext, ReactNode } from 'react';
 import { FirebaseApp } from 'firebase/app';
-import { Firestore } from 'firebase/firestore';
+import { Firestore, getFirestore, getFirestore as getExistingFirestore } from 'firebase/firestore';
 import { Auth } from 'firebase/auth';
 
 interface FirebaseContextType {
@@ -32,6 +32,10 @@ export const useFirebase = () => {
   return context;
 };
 
-export const useFirestore = () => useFirebase().db;
+export const useFirestore = () => {
+  const { db } = useFirebase();
+  return db;
+};
+
 export const useFirebaseAuth = () => useFirebase().auth;
 export const useFirebaseApp = () => useFirebase().app;

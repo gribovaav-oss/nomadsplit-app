@@ -1,7 +1,7 @@
 
 'use server';
 /**
- * @fileOverview AI Flow для распознавания чеков.
+ * @fileOverview AI Flow для распознавания данных с чеков.
  */
 
 import {ai} from '@/ai/genkit';
@@ -30,8 +30,9 @@ const parseReceiptFlow = ai.defineFlow(
   },
   async input => {
     const {output} = await ai.generate({
-      prompt: `Ты — эксперт по анализу чеков. Распознай данные с фото.
-      Верни описание (что куплено), сумму, валюту и дату.
+      prompt: `Ты — эксперт по анализу чеков. Распознай данные с предоставленного изображения. 
+      Если на чеке несколько покупок, выдели общую сумму. 
+      Верни описание (что куплено), сумму (число), валюту и дату.
       Фото: {{media url=photoDataUri}}`,
       input: { photoDataUri: input.photoDataUri },
       output: { schema: ReceiptParserOutputSchema }

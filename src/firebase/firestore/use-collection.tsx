@@ -1,6 +1,7 @@
+'use client';
+
 import { useState, useEffect, useMemo } from 'react';
-import { Query, DocumentData, onSnapshot, collection, FirestoreDataConverter } from 'firebase/firestore';
-import {Trip} from "@/lib/types";
+import { Query, DocumentData, onSnapshot, FirestoreDataConverter } from 'firebase/firestore';
 
 // Firestore data converter
 const getConverter = <T,>(): FirestoreDataConverter<T> => ({
