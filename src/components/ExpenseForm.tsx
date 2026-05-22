@@ -1,6 +1,7 @@
+
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -8,7 +9,9 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Participant, Expense, Receipt } from '@/lib/types';
-import { FileText, Loader2, Sparkles, Upload, User, Wallet, Tag, Calendar as CalendarIcon } from 'lucide-react';
+import { FileText, Loader2, Sparkles, Upload, User, Wallet, Tag, Calendar as CalendarIcon, Camera } from 'lucide-react';
+import { parseReceipt } from '@/ai/flows/ai-receipt-parser';
+import { useToast } from '@/hooks/use-toast';
 
 interface ExpenseFormProps {
   tripId: string;
@@ -21,6 +24,8 @@ interface ExpenseFormProps {
 }
 
 export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, onSave, onCancel, initialData }: ExpenseFormProps) {
+  const { toast } = useToast();
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [description, setDescription] = useState(initialData?.description || '');
   const [amount, setAmount] = useState(initialData?.amount?.toString() || '');
   const [currency, setCurrency] = useState(initialData?.currency || 'RUB');
@@ -34,11 +39,7 @@ export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, on
     if (!initialData && !date) {
       setDate(new Date().toISOString().split('T')[0]);
     }
-    if (!initialData) {
-      setPaidBy(currentUser.id);
-      setSplitWith(participants.map(p => p.id));
-    }
-  }, [currentUser.id, initialData, participants, date]);
+  }, [initialData, date]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -54,96 +55,133 @@ export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, on
     });
   };
 
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setIsParsing(true);
+    try {
+      const reader = new FileReader();
+      reader.onload = async (event) => {
+        const base64 = event.target?.result as string;
+        const result = await parseReceipt({ photoDataUri: base64 });
+        
+        if (result) {
+          setDescription(result.description);
+          setAmount(result.amount.toString());
+          setCurrency(result.currency);
+          setDate(result.date);
+          toast({ title: "Чек распознан!", description: "Данные заполнены автоматически." });
+        }
+      };
+      reader.readAsDataURL(file);
+    } catch (error) {
+      console.error(error);
+      toast({ title: "Ошибка распознавания", variant: "destructive" });
+    } finally {
+      setIsParsing(false);
+    }
+  };
+
   const toggleParticipant = (id: string) => {
     setSplitWith(prev => 
       prev.includes(id) ? prev.filter(p => p !== id) : [...prev, id]
     );
   };
 
-  const isOwner = currentUser.id === tripOwnerId;
-  const isPayer = initialData && initialData.paidBy === currentUser.id;
-  const isReadOnly = initialData && !isOwner && !isPayer;
-
   const selectedPayer = participants.find(p => p.id === paidBy);
 
   return (
     <Card className="w-full max-w-md mx-auto border-none shadow-2xl bg-white overflow-hidden rounded-[2rem]">
-      <CardHeader className="bg-primary/5 pb-6 pt-6">
+      <CardHeader className="bg-primary/5 pb-6 pt-6 flex flex-row items-center justify-between">
         <CardTitle className="flex items-center gap-3 text-xl font-headline font-bold text-primary">
           <div className="h-10 w-10 rounded-xl bg-primary flex items-center justify-center text-white shadow-lg shadow-primary/20">
-            <Sparkles className="h-5 w-5" />
+            {isParsing ? <Loader2 className="animate-spin h-5 w-5" /> : <Sparkles className="h-5 w-5" />}
           </div>
-          <p className="truncate">{initialData ? 'Изменить расход' : 'Новый расход'}</p>
-          {isParsing && <Loader2 className="animate-spin h-4 w-4 text-primary ml-auto" />}
+          <p className="truncate">{initialData ? 'Изменить' : 'Расход'}</p>
         </CardTitle>
+        {!initialData && (
+          <Button 
+            type="button" 
+            variant="outline" 
+            size="icon" 
+            className="rounded-xl border-primary/20 text-primary hover:bg-primary/5"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={isParsing}
+          >
+            <Camera className="h-5 w-5" />
+          </Button>
+        )}
+        <input 
+          type="file" 
+          ref={fileInputRef} 
+          className="hidden" 
+          accept="image/*" 
+          onChange={handleFileUpload}
+        />
       </CardHeader>
       <CardContent className="p-6">
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="grid grid-cols-1 gap-4">
+          <div className="space-y-1.5">
+            <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1 flex items-center gap-1.5">
+              <Tag className="h-3 w-3" /> Описание
+            </Label>
+            <Input 
+              value={description} 
+              onChange={e => setDescription(e.target.value)} 
+              required 
+              placeholder="Что купили?"
+              className="h-14 rounded-2xl px-4 text-base font-medium border-muted bg-muted/5"
+            />
+          </div>
+          
+          <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1 flex items-center gap-1.5">
-                <Tag className="h-3 w-3" /> Что купили?
+                <Wallet className="h-3 w-3" /> Сумма
+              </Label>
+              <div className="flex gap-1.5">
+                <Input 
+                  type="number" 
+                  step="0.01" 
+                  value={amount} 
+                  onChange={e => setAmount(e.target.value)} 
+                  required 
+                  className="flex-1 h-14 rounded-2xl px-4 font-bold border-muted bg-muted/5"
+                  placeholder="0.00"
+                />
+                <Select value={currency} onValueChange={setCurrency}>
+                  <SelectTrigger className="w-20 h-14 rounded-2xl font-black text-primary border-muted bg-muted/5 text-xs">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="RUB">RUB</SelectItem>
+                    <SelectItem value="USD">USD</SelectItem>
+                    <SelectItem value="EUR">EUR</SelectItem>
+                    <SelectItem value="THB">THB</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1 flex items-center gap-1.5">
+                <CalendarIcon className="h-3 w-3" /> Дата
               </Label>
               <Input 
-                value={description} 
-                onChange={e => setDescription(e.target.value)} 
-                required 
-                disabled={isReadOnly || isParsing}
-                placeholder="Напр. Обед в кафе"
-                className="h-14 rounded-2xl px-4 text-base font-medium border-muted bg-muted/5 focus:bg-white"
+                type="date" 
+                value={date} 
+                onChange={e => setDate(e.target.value)} 
+                className="h-14 rounded-2xl px-4 text-sm font-medium border-muted bg-muted/5"
               />
-            </div>
-            
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1 flex items-center gap-1.5">
-                  <Wallet className="h-3 w-3" /> Сумма
-                </Label>
-                <div className="flex gap-1.5">
-                  <Input 
-                    type="number" 
-                    step="0.01" 
-                    value={amount} 
-                    onChange={e => setAmount(e.target.value)} 
-                    required 
-                    disabled={isReadOnly || isParsing}
-                    className="flex-1 h-14 rounded-2xl px-4 font-bold border-muted bg-muted/5"
-                    placeholder="0.00"
-                  />
-                  <Select value={currency} onValueChange={setCurrency} disabled={isReadOnly || isParsing}>
-                    <SelectTrigger className="w-20 h-14 rounded-2xl font-black text-primary border-muted bg-muted/5 text-xs">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="RUB">RUB</SelectItem>
-                      <SelectItem value="USD">USD</SelectItem>
-                      <SelectItem value="EUR">EUR</SelectItem>
-                      <SelectItem value="THB">THB</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1 flex items-center gap-1.5">
-                  <CalendarIcon className="h-3 w-3" /> Когда?
-                </Label>
-                <Input 
-                  type="date" 
-                  value={date} 
-                  onChange={e => setDate(e.target.value)} 
-                  disabled={isReadOnly || isParsing}
-                  className="h-14 rounded-2xl px-4 text-sm font-medium border-muted bg-muted/5"
-                />
-              </div>
             </div>
           </div>
 
           <div className="space-y-1.5">
             <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1 flex items-center gap-1.5">
-              <User className="h-3 w-3" /> Кто оплатил?
+              <User className="h-3 w-3" /> Кто платил?
             </Label>
-            <Select value={paidBy} onValueChange={setPaidBy} disabled={isReadOnly || isParsing}>
+            <Select value={paidBy} onValueChange={setPaidBy}>
               <SelectTrigger className="h-14 rounded-2xl px-4 border-primary/20 bg-primary/5 font-bold text-primary">
                 {selectedPayer ? (
                   <div className="flex items-center gap-2">
@@ -157,12 +195,7 @@ export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, on
               <SelectContent className="rounded-xl">
                 {participants.map(p => (
                   <SelectItem key={p.id} value={p.id}>
-                    <div className="flex items-center gap-2">
-                      <div className="h-6 w-6 rounded-full bg-primary/10 flex items-center justify-center text-[10px] font-black text-primary">
-                        {p.name[0]}
-                      </div>
-                      <span className="text-xs font-bold">{p.name} {p.id === currentUser.id ? '(Вы)' : ''}</span>
-                    </div>
+                    <span className="text-xs font-bold">{p.name} {p.id === currentUser.id ? '(Вы)' : ''}</span>
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -170,18 +203,17 @@ export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, on
           </div>
 
           <div className="space-y-2">
-            <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">На кого разделить?</Label>
+            <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Разделить на:</Label>
             <div className="grid grid-cols-2 gap-2 p-3 bg-muted/30 rounded-2xl border border-dashed">
               {participants.map(p => (
                 <div 
                   key={p.id} 
                   className={`flex items-center space-x-2 p-2 rounded-xl border transition-all cursor-pointer ${splitWith.includes(p.id) ? 'bg-white border-primary shadow-sm' : 'bg-transparent border-transparent opacity-60'}`}
-                  onClick={() => !isReadOnly && !isParsing && toggleParticipant(p.id)}
+                  onClick={() => toggleParticipant(p.id)}
                 >
                   <Checkbox 
                     checked={splitWith.includes(p.id)} 
                     onCheckedChange={() => toggleParticipant(p.id)}
-                    disabled={isReadOnly || isParsing}
                   />
                   <Label className="cursor-pointer flex-1 text-xs font-bold truncate">{p.name}</Label>
                 </div>
@@ -191,7 +223,7 @@ export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, on
 
           <div className="flex gap-2 pt-4 border-t">
             <Button type="button" variant="ghost" onClick={onCancel} className="h-14 rounded-2xl flex-1 font-bold">Отмена</Button>
-            <Button type="submit" disabled={isParsing} className="bg-primary h-14 rounded-2xl flex-1 font-bold shadow-lg shadow-primary/20 text-white">Готово</Button>
+            <Button type="submit" disabled={isParsing} className="bg-primary h-14 rounded-2xl flex-1 font-bold shadow-lg shadow-primary/20 text-white">Сохранить</Button>
           </div>
         </form>
       </CardContent>

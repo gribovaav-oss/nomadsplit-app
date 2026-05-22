@@ -1,7 +1,7 @@
 
 'use client';
 
-import { doc, setDoc, updateDoc, collection, addDoc } from 'firebase/firestore';
+import { doc, setDoc, updateDoc } from 'firebase/firestore';
 import { Trip, Expense } from '@/lib/types';
 
 export const updateTrip = async (db: any, tripId: string, data: Partial<Trip>) => {
@@ -51,7 +51,7 @@ export const handleAddTrip = async (
     setNewTripParticipants([]);
     toast({ title: "Поездка создана!" });
   } catch (err) {
-    console.error("Error adding trip:", err);
+    console.error(err);
     toast({ title: "Ошибка создания", variant: "destructive" });
   }
 };
@@ -64,10 +64,7 @@ export const handleSaveExpense = async (
   toast: (options: any) => void, 
   onSuccess: () => void
 ) => {
-  if (!db || !activeTripId) {
-    toast({ title: "Ошибка: база данных не готова", variant: "destructive" });
-    return;
-  }
+  if (!db || !activeTripId) return;
 
   try {
     const expenseId = editingExpenseId || (Date.now().toString(36) + Math.random().toString(36).substr(2, 5));
@@ -81,10 +78,10 @@ export const handleSaveExpense = async (
     const expenseRef = doc(db, 'trips', activeTripId, 'expenses', expenseId);
     await setDoc(expenseRef, finalExpense, { merge: true });
     
-    toast({ title: editingExpenseId ? "Расход обновлен" : "Расход добавлен" });
+    toast({ title: editingExpenseId ? "Обновлено" : "Добавлено" });
     onSuccess();
   } catch (err) {
-    console.error("Error saving expense:", err);
+    console.error(err);
     toast({ title: "Ошибка сохранения", variant: "destructive" });
   }
 };
