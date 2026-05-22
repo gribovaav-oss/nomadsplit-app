@@ -225,8 +225,8 @@ export default function NomadSplitApp() {
       </aside>
 
       <main className="flex-1 flex flex-col h-full bg-background relative">
-        <header className="h-20 bg-white border-b flex items-center justify-between px-6 sticky top-0 safe-top z-10 relative">
-          <div className="flex items-center">
+        <header className="h-20 bg-white border-b flex items-center justify-between px-6 sticky top-0 safe-top z-10">
+          <div className="flex items-center w-12">
             {activeTripId ? (
               <Button variant="ghost" size="icon" className="h-12 w-12 rounded-2xl bg-muted/50 hover:bg-muted" onClick={() => setActiveTripId(null)}><ArrowLeft /></Button>
             ) : (
@@ -234,19 +234,21 @@ export default function NomadSplitApp() {
             )}
           </div>
           
-          <div className="absolute left-1/2 -translate-x-1/2 flex flex-col items-center justify-center min-w-0 w-1/2">
+          <div className="flex-1 flex flex-col items-center justify-center min-w-0 mx-4">
             <span className="font-bold text-foreground truncate text-lg leading-tight text-center block w-full">
               {activeTripId ? activeTrip?.name : 'Мои поездки'}
             </span>
           </div>
 
-          <Button 
-            className="bg-primary hover:bg-primary/90 text-white rounded-2xl h-12 px-6 shadow-lg shadow-primary/20 active:scale-95 transition-transform" 
-            onClick={() => activeTripId ? setShowAddExpense(true) : setShowAddTrip(true)}
-          >
-            <Plus className="h-5 w-5 mr-2" />
-            <span className="font-bold hidden sm:inline">{activeTripId ? 'Расход' : 'Поездка'}</span>
-          </Button>
+          <div className="flex items-center justify-end w-12 sm:w-auto">
+            <Button 
+              className="bg-primary hover:bg-primary/90 text-white rounded-2xl h-12 px-4 sm:px-6 shadow-lg shadow-primary/20 active:scale-95 transition-transform" 
+              onClick={() => activeTripId ? setShowAddExpense(true) : setShowAddTrip(true)}
+            >
+              <Plus className="h-5 w-5 sm:mr-2" />
+              <span className="font-bold hidden sm:inline">{activeTripId ? 'Расход' : 'Поездка'}</span>
+            </Button>
+          </div>
         </header>
 
         <ScrollArea className="flex-1">
@@ -334,7 +336,7 @@ export default function NomadSplitApp() {
                           <Button 
                             variant="ghost" 
                             size="icon" 
-                            className="h-10 w-10 rounded-xl text-destructive hover:bg-destructive/10"
+                            className="h-10 w-10 rounded-xl text-destructive hover:bg-destructive/10 z-20"
                             onClick={(e) => onDeleteTripHandler(e, trip.id)}
                           >
                             <Trash2 className="h-5 w-5" />

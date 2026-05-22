@@ -8,7 +8,7 @@ import {
 } from 'firebase/auth';
 
 /**
- * Вход через Google с расширенной диагностикой домена
+ * Вход через Google с расширенной диагностикой
  */
 export async function signInWithGoogle(auth: Auth) {
   const provider = new GoogleAuthProvider();
@@ -20,9 +20,13 @@ export async function signInWithGoogle(auth: Auth) {
     const result = await signInWithPopup(auth, provider);
     return result.user;
   } catch (error: any) {
+    // Если пользователь сам закрыл окно, просто возвращаем null без ошибки
+    if (error.code === 'auth/popup-closed-by-user') {
+      return null;
+    }
+
     console.error("Firebase Auth Error:", error.code, error.message);
     
-    // Получаем текущий домен для подсказки пользователю
     const currentDomain = typeof window !== 'undefined' ? window.location.hostname : 'этот домен';
 
     if (error.code === 'auth/unauthorized-domain') {
@@ -30,13 +34,9 @@ export async function signInWithGoogle(auth: Auth) {
     }
     
     if (error.code === 'auth/popup-blocked') {
-      throw new Error('Всплывающее окно заблокировано браузером.');
+      throw new Error('Всплывающее окно заблокировано браузером. Пожалуйста, разрешите всплывающие окна для этого сайта.');
     }
 
-    if (error.code === 'auth/cancelled-popup-request') {
-      return null;
-    }
-    
     throw new Error(error.message || 'Ошибка авторизации.');
   }
 }
