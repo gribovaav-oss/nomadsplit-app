@@ -151,7 +151,7 @@ export const handleSaveExpense = (
       operation: 'write',
       requestResourceData: cleanData,
     }));
-    toast({ title: "Ошибка сохранения", description: "Проверьте права доступа", variant: "destructive" });
+    toast({ title: "Ошибка сохранения", description: "Убедитесь, что вы являетесь участником поездки", variant: "destructive" });
   });
 };
 
@@ -172,5 +172,6 @@ export const handleDeleteExpense = (
       path: expenseRef.path,
       operation: 'delete',
     }));
+    toast({ title: "Ошибка удаления", variant: "destructive" });
   });
 };

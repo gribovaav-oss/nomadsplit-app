@@ -1,27 +1,32 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    
+    // Вспомогательная функция для проверки, является ли пользователь участником или владельцем
+    function isParticipant(tripData) {
+      return request.auth != null && (
+        tripData.ownerId == request.auth.uid || 
+        tripData.participants.any(p, p.id == request.auth.uid)
+      );
+    }
+
     match /trips/{tripId} {
-      // Читать может любой авторизованный
-      allow read: if request.auth != null;
+      // Читать могут только авторизованные участники
+      allow read: if request.auth != null && isParticipant(resource.data);
       
-      // Создавать может любой авторизованный
+      // Создавать может любой авторизованный пользователь
       allow create: if request.auth != null;
       
-      // Обновлять (в т.ч. добавлять участников) может владелец или участник
-      allow update: if request.auth != null && (
-        resource.data.ownerId == request.auth.uid || 
-        request.auth.uid in resource.data.participants.map(p => p.id) ||
-        request.auth.uid == request.resource.data.ownerId
-      );
+      // Обновлять данные поездки (включая участников) может только владелец
+      allow update: if request.auth != null && resource.data.ownerId == request.auth.uid;
       
-      // Удалять может только владелец
+      // Удалять поездку может только владелец
       allow delete: if request.auth != null && resource.data.ownerId == request.auth.uid;
       
       match /expenses/{expenseId} {
-        // Любой авторизованный пользователь может управлять расходами в трипе
-        // (Для MVP упрощаем проверку прав до базовой авторизации)
-        allow read, write: if request.auth != null;
+        // Участники и владелец могут читать и управлять расходами
+        // Мы проверяем права через родительский документ поездки
+        allow read, write: if request.auth != null && isParticipant(get(/databases/$(database)/documents/trips/$(tripId)).data);
       }
     }
   }
