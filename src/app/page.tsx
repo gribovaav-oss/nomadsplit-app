@@ -199,12 +199,12 @@ export default function NomadSplitApp() {
   if (!currentUser) {
     return (
       <div className="h-screen w-full flex flex-col items-center justify-center bg-background p-6">
-        <div className="w-full max-w-sm space-y-8 text-center">
+        <div className="w-full max-sm:max-w-xs space-y-8 text-center">
           <div className="space-y-4">
             <h1 className="text-4xl font-black tracking-tighter text-primary">NomadSplit</h1>
             <p className="text-muted-foreground font-medium">Умный учет совместных расходов</p>
           </div>
-          <Card className="border-none shadow-2xl rounded-[3rem] p-10 bg-white overflow-hidden">
+          <Card className="border-none shadow-2xl rounded-[3rem] p-8 sm:p-10 bg-white overflow-hidden">
             <Button 
               onClick={() => handleLogin(auth, toast)}
               className="w-full h-16 rounded-2xl bg-primary hover:bg-primary/90 text-white font-bold text-lg flex items-center justify-center"

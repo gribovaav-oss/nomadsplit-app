@@ -2,7 +2,7 @@
 
 export const firebaseConfig = {
   apiKey: "AIzaSyAzaXnYUQBKReBp8uUqs9YrmGK11jFiZUU",
-  authDomain: "studio-9950342601-eda62.web.app",
+  authDomain: "studio-9950342601-eda62.firebaseapp.com",
   projectId: "studio-9950342601-eda62",
   storageBucket: "studio-9950342601-eda62.firebasestorage.app",
   messagingSenderId: "753773696570",
