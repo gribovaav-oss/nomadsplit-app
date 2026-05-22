@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
@@ -88,8 +87,6 @@ export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, on
       prev.includes(id) ? prev.filter(p => p !== id) : [...prev, id]
     );
   };
-
-  const selectedPayer = participants.find(p => p.id === paidBy);
 
   return (
     <Card className="w-full max-w-md mx-auto border-none shadow-2xl bg-white overflow-hidden rounded-[2rem]">
@@ -183,19 +180,17 @@ export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, on
             </Label>
             <Select value={paidBy} onValueChange={setPaidBy}>
               <SelectTrigger className="h-14 rounded-2xl px-4 border-primary/20 bg-primary/5 font-bold text-primary">
-                {selectedPayer ? (
-                  <div className="flex items-center gap-2">
-                    <div className="h-6 w-6 rounded-full bg-primary flex items-center justify-center text-white text-[8px] font-black">
-                      {selectedPayer.name[0]}
-                    </div>
-                    <span className="truncate text-sm">{selectedPayer.name}</span>
-                  </div>
-                ) : <SelectValue placeholder="Кто?" />}
+                <SelectValue placeholder="Кто?" />
               </SelectTrigger>
               <SelectContent className="rounded-xl">
                 {participants.map(p => (
                   <SelectItem key={p.id} value={p.id}>
-                    <span className="text-xs font-bold">{p.name} {p.id === currentUser.id ? '(Вы)' : ''}</span>
+                    <div className="flex items-center gap-2">
+                      <div className="h-6 w-6 rounded-full bg-primary/20 flex items-center justify-center text-primary text-[8px] font-black">
+                        {p.name[0]}
+                      </div>
+                      <span className="text-xs font-bold">{p.name} {p.id === currentUser.id ? '(Вы)' : ''}</span>
+                    </div>
                   </SelectItem>
                 ))}
               </SelectContent>
