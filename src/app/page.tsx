@@ -9,13 +9,11 @@ import {
   X,
   ArrowLeft,
   MapPin,
-  FileArchive,
   LogOut,
   Settings,
   Trash2,
   LogIn,
-  Share2,
-  UserPlus
+  Share2
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -23,7 +21,7 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Label } from '@/components/ui/label';
-import { Trip, Expense, Participant } from '@/lib/types';
+import { Trip, Expense } from '@/lib/types';
 import { ExpenseForm } from '@/components/ExpenseForm';
 import { SettlementDashboard } from '@/components/SettlementDashboard';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -286,15 +284,15 @@ export default function NomadSplitApp() {
       </aside>
 
       <main className="flex-1 flex flex-col h-full bg-background relative overflow-hidden">
-        <header className="h-16 bg-white border-b flex items-center px-4 sticky top-0 safe-top z-40 w-full">
-          <div className="w-12 flex items-center justify-start">
+        <header className="h-16 bg-white border-b flex items-center px-4 sticky top-0 safe-top z-40 w-full shrink-0">
+          <div className="w-10 flex items-center justify-start">
             {activeTripId ? (
-              <Button variant="ghost" size="icon" className="h-10 w-10 rounded-xl" onClick={() => setActiveTripId(null)}>
-                <ArrowLeft className="h-6 w-6" />
+              <Button variant="ghost" size="icon" className="h-9 w-9 rounded-xl" onClick={() => setActiveTripId(null)}>
+                <ArrowLeft className="h-5 w-5" />
               </Button>
             ) : (
-              <Button variant="ghost" size="icon" className="h-10 w-10 rounded-xl" onClick={() => setIsSidebarOpen(true)}>
-                <Menu className="h-6 w-6" />
+              <Button variant="ghost" size="icon" className="h-9 w-9 rounded-xl" onClick={() => setIsSidebarOpen(true)}>
+                <Menu className="h-5 w-5" />
               </Button>
             )}
           </div>
@@ -305,18 +303,18 @@ export default function NomadSplitApp() {
             </h1>
           </div>
 
-          <div className="w-12 flex items-center justify-end">
+          <div className="w-10 flex items-center justify-end">
             <Button 
               size="icon"
-              className="bg-primary hover:bg-primary/90 text-white rounded-xl h-10 w-10 shadow-lg shadow-primary/20" 
+              className="bg-primary hover:bg-primary/90 text-white rounded-xl h-9 w-9 shadow-lg shadow-primary/20" 
               onClick={() => activeTripId ? setShowAddExpense(true) : setShowAddTrip(true)}
             >
-              <Plus className="h-6 w-6" />
+              <Plus className="h-5 w-5" />
             </Button>
           </div>
         </header>
 
-        <ScrollArea className="flex-1 w-full">
+        <ScrollArea className="flex-1 w-full h-full">
           <div className="max-w-4xl mx-auto p-4 pb-24">
             {activeTripId && activeTrip ? (
               <Tabs defaultValue="expenses" className="space-y-6">
