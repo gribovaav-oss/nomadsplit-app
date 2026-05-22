@@ -8,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Participant, Expense, Receipt } from '@/lib/types';
-import { FileText, Loader2, Sparkles, Upload, User, Wallet, Tag, Calendar as CalendarIcon, Camera } from 'lucide-react';
+import { Loader2, Sparkles, User, Wallet, Tag, Calendar as CalendarIcon, Camera } from 'lucide-react';
 import { parseReceipt } from '@/ai/flows/ai-receipt-parser';
 import { useToast } from '@/hooks/use-toast';
 
@@ -25,6 +25,7 @@ interface ExpenseFormProps {
 export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, onSave, onCancel, initialData }: ExpenseFormProps) {
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  
   const [description, setDescription] = useState(initialData?.description || '');
   const [amount, setAmount] = useState(initialData?.amount?.toString() || '');
   const [currency, setCurrency] = useState(initialData?.currency || 'RUB');
@@ -34,14 +35,26 @@ export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, on
   const [receipt, setReceipt] = useState<Receipt | undefined>(initialData?.receipt);
   const [isParsing, setIsParsing] = useState(false);
 
+  // Убеждаемся, что дата заполнена при создании нового расхода
   useEffect(() => {
     if (!initialData && !date) {
       setDate(new Date().toISOString().split('T')[0]);
     }
   }, [initialData, date]);
 
+  // Синхронизируем paidBy, если список участников изменился (например, при первом рендере)
+  useEffect(() => {
+    if (!paidBy && participants.length > 0) {
+      setPaidBy(currentUser.id);
+    }
+  }, [participants, currentUser.id, paidBy]);
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!paidBy) {
+      toast({ title: "Выберите, кто оплатил", variant: "destructive" });
+      return;
+    }
     onSave({
       tripId,
       description,
@@ -119,6 +132,7 @@ export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, on
       </CardHeader>
       <CardContent className="p-6">
         <form onSubmit={handleSubmit} className="space-y-4">
+          {/* Описание */}
           <div className="space-y-1.5">
             <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1 flex items-center gap-1.5">
               <Tag className="h-3 w-3" /> Описание
@@ -132,6 +146,7 @@ export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, on
             />
           </div>
           
+          {/* Сумма и Дата */}
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1 flex items-center gap-1.5">
@@ -174,29 +189,35 @@ export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, on
             </div>
           </div>
 
+          {/* Кто платил (Выпадающий список) */}
           <div className="space-y-1.5">
             <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1 flex items-center gap-1.5">
               <User className="h-3 w-3" /> Кто платил?
             </Label>
             <Select value={paidBy} onValueChange={setPaidBy}>
               <SelectTrigger className="h-14 rounded-2xl px-4 border-primary/20 bg-primary/5 font-bold text-primary">
-                <SelectValue placeholder="Кто?" />
+                <SelectValue placeholder="Выберите плательщика" />
               </SelectTrigger>
               <SelectContent className="rounded-xl">
-                {participants.map(p => (
-                  <SelectItem key={p.id} value={p.id}>
-                    <div className="flex items-center gap-2">
-                      <div className="h-6 w-6 rounded-full bg-primary/20 flex items-center justify-center text-primary text-[8px] font-black">
-                        {p.name[0]}
+                {participants.length > 0 ? (
+                  participants.map(p => (
+                    <SelectItem key={p.id} value={p.id}>
+                      <div className="flex items-center gap-2">
+                        <div className="h-6 w-6 rounded-full bg-primary/20 flex items-center justify-center text-primary text-[8px] font-black">
+                          {p.name ? p.name[0] : '?'}
+                        </div>
+                        <span className="text-xs font-bold">{p.name} {p.id === currentUser.id ? '(Вы)' : ''}</span>
                       </div>
-                      <span className="text-xs font-bold">{p.name} {p.id === currentUser.id ? '(Вы)' : ''}</span>
-                    </div>
-                  </SelectItem>
-                ))}
+                    </SelectItem>
+                  ))
+                ) : (
+                  <div className="p-2 text-xs text-muted-foreground text-center">Нет участников</div>
+                )}
               </SelectContent>
             </Select>
           </div>
 
+          {/* Разделение */}
           <div className="space-y-2">
             <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Разделить на:</Label>
             <div className="grid grid-cols-2 gap-2 p-3 bg-muted/30 rounded-2xl border border-dashed">
@@ -207,10 +228,11 @@ export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, on
                   onClick={() => toggleParticipant(p.id)}
                 >
                   <Checkbox 
+                    id={`check-${p.id}`}
                     checked={splitWith.includes(p.id)} 
                     onCheckedChange={() => toggleParticipant(p.id)}
                   />
-                  <Label className="cursor-pointer flex-1 text-xs font-bold truncate">{p.name}</Label>
+                  <Label htmlFor={`check-${p.id}`} className="cursor-pointer flex-1 text-xs font-bold truncate">{p.name}</Label>
                 </div>
               ))}
             </div>
