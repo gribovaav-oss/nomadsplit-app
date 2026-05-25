@@ -62,8 +62,8 @@ import {
 import { collection, query, orderBy, FirestoreDataConverter, DocumentData } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 
-// Cache Buster: 2026-05-25T14:45:00 - FINAL STABLE v1.3.0
-const APP_VERSION = "v1.3.0";
+// Cache Buster: 2026-05-25T14:55:00 - FINAL STABLE v1.3.1
+const APP_VERSION = "v1.3.1";
 const APP_NAME = "Money & Travel";
 
 const getConverter = <T,>(): FirestoreDataConverter<T> => ({
@@ -141,10 +141,7 @@ export default function MoneyTravelApp() {
 
   const confirmDeleteTrip = () => {
     if (!db || !tripToDelete) return;
-    
-    console.log("Confirming delete for trip:", tripToDelete);
     handleDeleteTrip(db, tripToDelete, toast, () => {
-      console.log("Deletion successful, resetting states");
       if (activeTripId === tripToDelete) {
         setActiveTripId(null);
       }
@@ -382,7 +379,6 @@ export default function MoneyTravelApp() {
                       </CardContent>
                     </Card>
                     
-                    {/* Floating controls for the main screen */}
                     <div className="absolute top-4 right-4 flex gap-2 z-[60]">
                       <Button 
                         variant="ghost" 
@@ -403,7 +399,6 @@ export default function MoneyTravelApp() {
                         onClick={(e) => { 
                           e.stopPropagation(); 
                           e.preventDefault();
-                          console.log("Delete button clicked for:", trip.id);
                           setTripToDelete(trip.id); 
                         }}
                       >
@@ -433,9 +428,8 @@ export default function MoneyTravelApp() {
         </div>
       </main>
 
-      {/* Delete Confirmation Dialog with portal and high z-index */}
       <AlertDialog open={!!tripToDelete} onOpenChange={(open) => !open && setTripToDelete(null)}>
-        <AlertDialogContent className="rounded-[3rem] z-[1000] border-none shadow-2xl p-8 max-w-sm">
+        <AlertDialogContent className="rounded-[3rem] z-[500] border-none shadow-2xl p-8 max-w-sm">
           <AlertDialogHeader className="space-y-4">
             <div className="h-20 w-20 rounded-full bg-destructive/10 flex items-center justify-center text-destructive mx-auto">
               <Trash2 className="h-10 w-10" />
@@ -641,7 +635,6 @@ export default function MoneyTravelApp() {
                   onClick={(e) => {
                     e.preventDefault();
                     e.stopPropagation();
-                    console.log("Delete button clicked from settings for:", tripToEdit.id);
                     setTripToDelete(tripToEdit.id);
                   }}
                 >

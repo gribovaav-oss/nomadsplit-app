@@ -6,6 +6,7 @@ import { getStorage, ref, uploadString, getDownloadURL, deleteObject } from 'fir
 import { Trip, Expense, Participant } from '@/lib/types';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
+import { getApp } from 'firebase/app';
 
 export const cleanForFirestore = (obj: any): any => {
   if (obj === null || obj === undefined) return null;
@@ -111,22 +112,15 @@ export const handleDeleteTrip = (
   toast: (options: any) => void,
   onSuccess: () => void
 ) => {
-  if (!db || !tripId) {
-    console.error("Missing DB or tripId for deletion");
-    return;
-  }
+  if (!db || !tripId) return;
   
   const tripRef = doc(db, 'trips', tripId);
-  console.log("Initiating deletion for trip:", tripRef.path);
-  
   deleteDoc(tripRef)
     .then(() => {
-      console.log("Trip deleted from Firestore successfully:", tripId);
       toast({ title: "Поездка удалена" });
       onSuccess();
     })
     .catch(async (err) => {
-      console.error("Firestore delete error:", err);
       errorEmitter.emit('permission-error', new FirestorePermissionError({
         path: tripRef.path,
         operation: 'delete',
@@ -144,7 +138,8 @@ export const handleSaveExpense = async (
 ) => {
   if (!db || !activeTripId) return;
 
-  const storage = getStorage();
+  const app = getApp();
+  const storage = getStorage(app, "studio-9950342601-eda62.firebasestorage.app");
   const expenseId = editingExpenseId || `exp_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
   
   let finalReceipt = expenseData.receipt || null;
@@ -201,7 +196,8 @@ export const handleDeleteExpense = async (
   if (!db || !tripId || !expenseId) return;
 
   const expenseRef = doc(db, 'trips', tripId, 'expenses', expenseId);
-  const storage = getStorage();
+  const app = getApp();
+  const storage = getStorage(app, "studio-9950342601-eda62.firebasestorage.app");
 
   try {
     const expenseDoc = await getDoc(expenseRef);
