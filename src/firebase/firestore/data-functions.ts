@@ -139,8 +139,7 @@ export const handleSaveExpense = async (
   if (!db || !activeTripId) return;
 
   const app = getApp("default");
-  // Explicitly reference the storage bucket to avoid 401 GetDefaultBucket errors
-  const storage = getStorage(app, "studio-9950342601-eda62.firebasestorage.app");
+  const storage = getStorage(app, "gs://studio-9950342601-eda62.appspot.com");
   const expenseId = editingExpenseId || `exp_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
   
   let finalReceipt = expenseData.receipt || null;
@@ -198,7 +197,7 @@ export const handleDeleteExpense = async (
 
   const expenseRef = doc(db, 'trips', tripId, 'expenses', expenseId);
   const app = getApp("default");
-  const storage = getStorage(app, "studio-9950342601-eda62.firebasestorage.app");
+  const storage = getStorage(app, "gs://studio-9950342601-eda62.appspot.com");
 
   try {
     const expenseDoc = await getDoc(expenseRef);
