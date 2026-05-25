@@ -1,3 +1,4 @@
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -37,10 +38,11 @@
   html, body {
     @apply h-full w-full overflow-hidden;
     overscroll-behavior: none;
+    background-color: hsl(var(--background));
   }
 
   body {
-    @apply bg-background text-foreground font-body fixed inset-0;
+    @apply font-body fixed inset-0;
     padding-top: env(safe-area-inset-top);
     padding-bottom: env(safe-area-inset-bottom);
     padding-left: env(safe-area-inset-left);
@@ -64,9 +66,9 @@
 
 @layer utilities {
   .safe-top {
-    padding-top: env(safe-area-inset-top);
+    padding-top: max(1rem, env(safe-area-inset-top));
   }
   .safe-bottom {
-    padding-bottom: env(safe-area-inset-bottom);
+    padding-bottom: max(1rem, env(safe-area-inset-bottom));
   }
 }

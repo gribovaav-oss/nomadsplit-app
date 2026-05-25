@@ -1,3 +1,4 @@
+
 'use client';
 
 import { doc, setDoc, updateDoc, deleteDoc, Firestore } from 'firebase/firestore';
@@ -7,7 +8,6 @@ import { FirestorePermissionError } from '@/firebase/errors';
 
 /**
  * Глубокая очистка объекта перед сохранением в Firestore.
- * Предотвращает ошибки из-за undefined или некорректных типов.
  */
 export const cleanForFirestore = (obj: any): any => {
   if (obj === null || obj === undefined) return null;
@@ -58,7 +58,7 @@ export const handleAddTrip = async (
   ownerId: string,
   onSuccess: (id: string) => void, 
   setShowAddTrip: (show: boolean) => void, 
-  setNewTripParticipants: (participants: any) => void, 
+  setNewTripParticipants: (participants: any[]) => void, 
   toast: (options: any) => void
 ) => {
   e.preventDefault();
@@ -75,6 +75,7 @@ export const handleAddTrip = async (
   }
 
   const tripId = `trip_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`;
+  // Объединяем текущего пользователя и добавленных участников
   const participantsList = [currentUser, ...additionalParticipants];
 
   const newTrip: Trip = {
@@ -92,6 +93,7 @@ export const handleAddTrip = async (
 
   setDoc(tripRef, cleanData).then(() => {
     onSuccess(tripId);
+    setNewTripParticipants([]); // Очищаем список временных участников
     toast({ title: "Поездка создана!" });
   }).catch((err) => {
     errorEmitter.emit('permission-error', new FirestorePermissionError({
@@ -99,7 +101,7 @@ export const handleAddTrip = async (
       operation: 'create',
       requestResourceData: cleanData,
     }));
-    toast({ title: "Ошибка доступа", variant: "destructive" });
+    toast({ title: "Ошибка создания", variant: "destructive" });
   });
 };
 
@@ -122,7 +124,7 @@ export const handleDeleteTrip = (
         path: tripRef.path,
         operation: 'delete',
       }));
-      toast({ title: "Ошибка", description: "Только владелец может удалять поездку", variant: "destructive" });
+      toast({ title: "Ошибка удаления", variant: "destructive" });
     });
 };
 

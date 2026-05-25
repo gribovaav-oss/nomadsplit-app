@@ -1,3 +1,4 @@
+
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
@@ -5,6 +6,8 @@ const config: CapacitorConfig = {
   appName: 'NomadSplit',
   webDir: 'out',
   server: {
+    url: 'https://studio-9950342601-eda62.web.app',
+    cleartext: true,
     androidScheme: 'https'
   }
 };
