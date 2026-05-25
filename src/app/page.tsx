@@ -15,7 +15,8 @@ import {
   LogIn,
   Share2,
   UserPlus,
-  Mail
+  Mail,
+  User
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -78,6 +79,7 @@ export default function NomadSplitApp() {
   const [tripToDelete, setTripToDelete] = useState<string | null>(null);
   const [joiningTrip, setJoiningTrip] = useState<Trip | null>(null);
 
+  // Состояние для новых участников при создании поездки
   const [newTripParticipants, setNewTripParticipants] = useState<{name: string, email: string}[]>([]);
   const [pName, setPName] = useState('');
   const [pEmail, setPEmail] = useState('');
@@ -85,6 +87,7 @@ export default function NomadSplitApp() {
   const tripsQuery = useMemo(() => db ? collection(db, 'trips') : null, [db]);
   const { data: allTrips = [] } = useCollection<Trip>(tripsQuery);
 
+  // Фильтрация поездок: только те, где я владелец или участник
   const trips = useMemo(() => {
     if (!authUser) return [];
     return allTrips.filter(t => 
