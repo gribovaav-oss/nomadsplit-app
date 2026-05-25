@@ -27,8 +27,12 @@ const nextConfig: NextConfig = {
         headers: [
           {
             key: 'Permissions-Policy',
-            value: 'unload=*',
+            value: 'unload=(*)',
           },
+          {
+            key: 'Access-Control-Allow-Origin',
+            value: '*',
+          }
         ],
       },
     ];

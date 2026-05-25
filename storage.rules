@@ -1,10 +1,10 @@
+
 rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
+    // Release v2.0.0: Stable explicit storage access
     match /{allPaths=**} {
-      // Разрешаем чтение, запись и просмотр списка файлов
-      // только для аутентифицированных пользователей.
-      allow list, read, write: if request.auth != null;
+      allow read, write: if request.auth != null;
     }
   }
 }

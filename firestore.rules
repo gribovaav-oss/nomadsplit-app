@@ -2,7 +2,7 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Release v1.9.0: Stable explicit rules
+    // Stable v2.0.0 Security Matrix
     match /trips/{tripId} {
       allow read, write: if request.auth != null;
       
@@ -11,12 +11,10 @@ service cloud.firestore {
       }
     }
     
-    // Explicit user profile rule (if used)
     match /users/{userId} {
       allow read, write: if request.auth != null && request.auth.uid == userId;
     }
 
-    // Fallback for other collections
     match /{document=**} {
       allow read, write: if request.auth != null;
     }

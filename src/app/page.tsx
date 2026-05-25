@@ -62,8 +62,8 @@ import {
 import { collection, query, orderBy, FirestoreDataConverter, DocumentData } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 
-// Stable Release v1.9.6
-const APP_VERSION = "v1.9.6";
+// Major Release v2.0.0
+const APP_VERSION = "v2.0.0";
 const APP_NAME = "Money & Travel";
 
 const getConverter = <T,>(): FirestoreDataConverter<T> => ({
@@ -95,11 +95,11 @@ export default function MoneyTravelApp() {
   const [pName, setPName] = useState('');
   const [pEmail, setPEmail] = useState('');
 
-  // SECURE QUERY: Only runs when user is authenticated
+  // SECURE QUERY: Absolutely gated by authUser
   const tripsQuery = useMemoFirebase(() => {
     if (!db || !authUser) return null;
     return collection(db, 'trips').withConverter(getConverter<Trip>());
-  }, [db, authUser]);
+  }, [db, !!authUser]);
   
   const { data: allTrips = [], loading: tripsLoading } = useCollection<Trip>(tripsQuery);
 
@@ -109,18 +109,18 @@ export default function MoneyTravelApp() {
       t.ownerId === authUser.uid || 
       t.participants?.some(p => p.email === authUser.email || p.id === authUser.uid)
     );
-  }, [allTrips, authUser]);
+  }, [allTrips, !!authUser]);
 
   const activeTrip = useMemo(() => trips.find((t: Trip) => t.id === activeTripId), [trips, activeTripId]);
 
-  // SECURE QUERY: Only runs when trip is selected AND user is authenticated
+  // SECURE QUERY: Gated by activeTripId and authUser
   const expensesQuery = useMemoFirebase(() => {
     if (!db || !activeTripId || !authUser) return null;
     return query(
       collection(db, 'trips', activeTripId, 'expenses'), 
       orderBy('date', 'desc')
     ).withConverter(getConverter<Expense>());
-  }, [db, activeTripId, authUser]);
+  }, [db, activeTripId, !!authUser]);
   
   const { data: tripExpenses = [] } = useCollection<Expense>(expensesQuery);
   
@@ -166,6 +166,7 @@ export default function MoneyTravelApp() {
     }
   }, [activeTripId, trips, tripsLoading]);
 
+  // AUTH LOADING STATE
   if (authLoading) return (
     <div className="h-screen w-full flex items-center justify-center bg-background">
       <div className="flex flex-col items-center gap-4">
@@ -175,6 +176,7 @@ export default function MoneyTravelApp() {
     </div>
   );
 
+  // AUTH GATE
   if (!currentUser) {
     return (
       <div className="h-screen w-full flex flex-col items-center justify-center bg-background p-6">
