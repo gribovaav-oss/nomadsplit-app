@@ -62,8 +62,8 @@ import {
 import { collection, query, orderBy, FirestoreDataConverter, DocumentData } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 
-// Diagnostic Release v1.8.0 (Fix Auth Race Condition)
-const APP_VERSION = "v1.8.0";
+// Diagnostic Release v1.9.0 (Full Fix)
+const APP_VERSION = "v1.9.0";
 const APP_NAME = "Money & Travel";
 
 const getConverter = <T,>(): FirestoreDataConverter<T> => ({
@@ -96,13 +96,13 @@ export default function MoneyTravelApp() {
   const [pName, setPName] = useState('');
   const [pEmail, setPEmail] = useState('');
 
-  // CRITICAL FIX: Ensure query only runs when user is authenticated
+  // STABILIZED QUERY: Only trigger when authUser is fully loaded and defined
   const tripsQuery = useMemoFirebase(() => {
     if (!db || !authUser) return null;
     return collection(db, 'trips').withConverter(getConverter<Trip>());
   }, [db, authUser]);
   
-  const { data: allTrips = [] } = useCollection<Trip>(tripsQuery);
+  const { data: allTrips = [], loading: tripsLoading } = useCollection<Trip>(tripsQuery);
 
   const trips = useMemo(() => {
     if (!authUser) return [];
@@ -114,7 +114,7 @@ export default function MoneyTravelApp() {
 
   const activeTrip = useMemo(() => trips.find((t: Trip) => t.id === activeTripId), [trips, activeTripId]);
 
-  // CRITICAL FIX: Ensure expenses query only runs when user is authenticated and trip is active
+  // STABILIZED QUERY: Only trigger when trip is selected AND auth is confirmed
   const expensesQuery = useMemoFirebase(() => {
     if (!db || !activeTripId || !authUser) return null;
     return query(
@@ -158,6 +158,16 @@ export default function MoneyTravelApp() {
     });
   };
 
+  // 404 Prevention: Clear non-existent trip IDs from URL if needed
+  useEffect(() => {
+    if (activeTripId && !tripsLoading && trips.length > 0) {
+      const exists = trips.some(t => t.id === activeTripId);
+      if (!exists && !tripsLoading) {
+        setActiveTripId(null);
+      }
+    }
+  }, [activeTripId, trips, tripsLoading]);
+
   if (authLoading) return (
     <div className="h-screen w-full flex items-center justify-center bg-background">
       <div className="flex flex-col items-center gap-4">
@@ -177,7 +187,7 @@ export default function MoneyTravelApp() {
               <LogIn className="h-6 w-6 mr-3" /> Войти через Google
             </Button>
           </Card>
-          <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">{APP_VERSION}</p>
+          <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">{APP_VERSION} (STABLE)</p>
         </div>
       </div>
     );
