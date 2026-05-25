@@ -73,6 +73,7 @@ export function SettlementDashboard({ trip, expenses, currentUser, onEditExpense
 
   return (
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500 pb-10">
+      {/* Статистика */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <Card className="border-none shadow-md bg-white rounded-[2rem]">
           <CardHeader className="pb-2">
@@ -107,6 +108,7 @@ export function SettlementDashboard({ trip, expenses, currentUser, onEditExpense
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Блок расчетов */}
         <Card className="border-none shadow-lg bg-white rounded-[2.5rem] overflow-hidden">
           <CardHeader className="bg-primary/5">
             <CardTitle className="text-lg font-black flex items-center gap-2 text-primary">
@@ -143,6 +145,7 @@ export function SettlementDashboard({ trip, expenses, currentUser, onEditExpense
           </CardContent>
         </Card>
 
+        {/* Участники */}
         <Card className="border-none shadow-lg bg-white rounded-[2.5rem] overflow-hidden">
           <CardHeader className="bg-accent/5">
             <CardTitle className="text-lg font-black flex items-center gap-2 text-accent">
@@ -181,6 +184,7 @@ export function SettlementDashboard({ trip, expenses, currentUser, onEditExpense
         </Card>
       </div>
 
+      {/* Галерея документов */}
       <Card className="border-none shadow-lg bg-white overflow-hidden rounded-[2.5rem]">
         <CardHeader className="bg-muted/50">
           <CardTitle className="text-lg font-black flex items-center gap-2">

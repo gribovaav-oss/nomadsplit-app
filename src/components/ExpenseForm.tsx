@@ -55,7 +55,7 @@ export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, on
     }
     onSave({
       tripId,
-      description,
+      description: description || 'Расход',
       amount: parseFloat(amount) || 0,
       currency,
       paidBy,
@@ -93,6 +93,7 @@ export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, on
         setReceipt({ url: base64, name: file.name, type: 'image' });
         
         try {
+          // ИИ пробует распознать чек только если это картинка
           const result = await parseReceipt({ photoDataUri: base64 });
           if (result) {
             setDescription(result.description);
@@ -164,7 +165,7 @@ export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, on
           </div>
 
           {receipt && (
-            <div className="p-3 bg-muted/20 rounded-xl flex items-center gap-3 border border-dashed">
+            <div className="p-3 bg-muted/20 rounded-xl flex items-center gap-3 border border-dashed animate-in slide-in-from-top-2">
               {receipt.type === 'pdf' ? <FileText className="h-6 w-6 text-primary" /> : <Camera className="h-6 w-6 text-primary" />}
               <span className="text-xs font-bold truncate flex-1">{receipt.name || 'Документ прикреплен'}</span>
               <Button type="button" variant="ghost" size="icon" className="h-6 w-6" onClick={() => setReceipt(undefined)}>

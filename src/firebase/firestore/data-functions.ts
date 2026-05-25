@@ -7,6 +7,7 @@ import { FirestorePermissionError } from '@/firebase/errors';
 
 /**
  * Глубокая очистка объекта перед сохранением в Firestore.
+ * Удаляет undefined и преобразует даты.
  */
 export const cleanForFirestore = (obj: any): any => {
   if (obj === null || obj === undefined) return null;
