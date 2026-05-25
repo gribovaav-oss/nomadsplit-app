@@ -2,7 +2,7 @@
 
 import { 
   GoogleAuthProvider, 
-  signInWithPopup, 
+  signInWithRedirect, 
   signOut, 
   setPersistence,
   browserLocalPersistence,
@@ -22,8 +22,12 @@ export async function signInWithGoogle(auth: Auth) {
       prompt: 'select_account'
     });
     
-    const result = await signInWithPopup(auth, provider);
-    return result.user;
+    // Используем signInWithRedirect вместо signInWithPopup
+    await signInWithRedirect(auth, provider);
+    // signInWithRedirect перенаправляет страницу, поэтому код ниже не будет выполнен в этот раз.
+    // Результат будет получен после перенаправления обратно в ваше приложение.
+    // Вам нужно будет обработать это в `getRedirectResult`.
+
   } catch (error: any) {
     if (error.code === 'auth/popup-closed-by-user') {
       return null;
@@ -38,6 +42,7 @@ export async function signInWithGoogle(auth: Auth) {
     }
     
     if (error.code === 'auth/popup-blocked') {
+      // Этот блок больше не нужен, но оставляю его для информации
       throw new Error('Всплывающее окно заблокировано. Пожалуйста, разрешите всплывающие окна.');
     }
 
@@ -56,13 +61,9 @@ export async function logout(auth: Auth) {
 
 export const handleLogin = async (auth: Auth, toast: any) => {
   try {
-    const user = await signInWithGoogle(auth);
-    if (user) {
-      toast({ 
-        title: "Успешный вход", 
-        description: `Добро пожаловать, ${user.displayName}!` 
-      });
-    }
+    await signInWithGoogle(auth);
+    // так как происходит редирект, тост здесь не сработает
+    // нужно обрабатывать результат после редиректа
   } catch (error: any) {
     toast({ 
       title: "Ошибка входа", 

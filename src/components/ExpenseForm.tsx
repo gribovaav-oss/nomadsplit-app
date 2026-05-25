@@ -1,14 +1,14 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Participant, Expense, Receipt } from '@/lib/types';
-import { User, Wallet, Tag, Calendar as CalendarIcon, FileText, Camera, X, Trash2, Paperclip } from 'lucide-react';
+import { Participant, Expense } from '@/lib/types';
+import { User, Wallet, Tag, Calendar as CalendarIcon, Trash2, Paperclip } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
 interface ExpenseFormProps {
@@ -24,7 +24,6 @@ interface ExpenseFormProps {
 
 export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, onSave, onDelete, onCancel, initialData }: ExpenseFormProps) {
   const { toast } = useToast();
-  const fileInputRef = useRef<HTMLInputElement>(null);
   
   const [description, setDescription] = useState(initialData?.description || '');
   const [amount, setAmount] = useState(initialData?.amount?.toString() || '');
@@ -32,7 +31,6 @@ export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, on
   const [paidBy, setPaidBy] = useState(initialData?.paidBy || currentUser.id);
   const [splitWith, setSplitWith] = useState<string[]>(initialData?.splitWith || participants.map(p => p.id));
   const [date, setDate] = useState(initialData?.date || '');
-  const [receipt, setReceipt] = useState<Receipt | undefined>(initialData?.receipt);
 
   useEffect(() => {
     if (!initialData && !date) {
@@ -60,7 +58,6 @@ export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, on
       paidBy,
       splitWith,
       date: date || new Date().toISOString().split('T')[0],
-      receipt
     });
   };
 
@@ -70,24 +67,6 @@ export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, on
         onDelete(initialData.id);
       }
     }
-  };
-
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    const isPdf = file.type === 'application/pdf';
-    
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      setReceipt({
-        url: event.target?.result as string,
-        name: file.name,
-        type: isPdf ? 'pdf' : 'image'
-      });
-      toast({ title: "Файл прикреплен", description: file.name });
-    };
-    reader.readAsDataURL(file);
   };
 
   const toggleParticipant = (id: string) => {
@@ -117,25 +96,7 @@ export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, on
               <Trash2 className="h-5 w-5" />
             </Button>
           )}
-          {!initialData && (
-            <Button 
-              type="button" 
-              variant="outline" 
-              size="icon" 
-              className="rounded-xl border-primary/20 text-primary hover:bg-primary/5 h-10 w-10"
-              onClick={() => fileInputRef.current?.click()}
-            >
-              <Camera className="h-5 w-5" />
-            </Button>
-          )}
         </div>
-        <input 
-          type="file" 
-          ref={fileInputRef} 
-          className="hidden" 
-          accept="image/*,application/pdf" 
-          onChange={handleFileUpload}
-        />
       </CardHeader>
       <CardContent className="p-6">
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -151,16 +112,6 @@ export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, on
               className="h-14 rounded-2xl px-4 text-base font-medium border-muted bg-muted/5"
             />
           </div>
-
-          {receipt && (
-            <div className="p-3 bg-muted/20 rounded-xl flex items-center gap-3 border border-dashed animate-in slide-in-from-top-2">
-              {receipt.type === 'pdf' ? <FileText className="h-6 w-6 text-primary" /> : <Camera className="h-6 w-6 text-primary" />}
-              <span className="text-xs font-bold truncate flex-1">{receipt.name || 'Файл прикреплен'}</span>
-              <Button type="button" variant="ghost" size="icon" className="h-6 w-6" onClick={() => setReceipt(undefined)}>
-                <X className="h-3 w-3" />
-              </Button>
-            </div>
-          )}
           
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">

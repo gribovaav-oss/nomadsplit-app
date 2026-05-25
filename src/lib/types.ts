@@ -24,13 +24,6 @@ export interface Expense {
   splitWith: string[];
   date: string;
   createdAt: string;
-  receipt?: Receipt;
-}
-
-export interface Receipt {
-  url: string;
-  name?: string;
-  type?: 'image' | 'pdf';
 }
 
 export interface Settlement {

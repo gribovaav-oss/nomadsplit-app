@@ -1,12 +1,9 @@
 'use client';
 
 import { doc, setDoc, updateDoc, deleteDoc, Firestore, getDoc, collection } from 'firebase/firestore';
-import { getStorage, ref, uploadString, getDownloadURL, deleteObject } from 'firebase/storage';
 import { Trip, Expense, Participant } from '@/lib/types';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
-import { getApp } from 'firebase/app';
-import { firebaseConfig } from '../config';
 
 /**
  * Очистка объекта перед сохранением в Firestore
@@ -160,24 +157,6 @@ export const handleSaveExpense = async (
     : doc(db, 'trips', activeTripId, 'expenses', editingExpenseId);
   const expenseId = expenseRef.id;
 
-  const app = getApp("default");
-  const storage = getStorage(app, `gs://${firebaseConfig.storageBucket}`);
-  
-  let finalReceipt = expenseData.receipt || null;
-
-  if (expenseData.receipt && expenseData.receipt.url && expenseData.receipt.url.startsWith('data:')) {
-    const storageRef = ref(storage, `trips/${activeTripId}/receipts/${expenseId}_${expenseData.receipt.name}`);
-    try {
-      const uploadResult = await uploadString(storageRef, expenseData.receipt.url, 'data_url');
-      const downloadURL = await getDownloadURL(uploadResult.ref);
-      finalReceipt = { ...expenseData.receipt, url: downloadURL };
-    } catch (storageError) {
-      console.error("Error uploading receipt:", storageError);
-      toast({ title: "Ошибка загрузки чека", variant: "destructive" });
-      return;
-    }
-  }
-
   const finalExpense = {
     id: expenseId,
     tripId: activeTripId,
@@ -188,7 +167,6 @@ export const handleSaveExpense = async (
     splitWith: expenseData.splitWith || [],
     date: expenseData.date || new Date().toISOString().split('T')[0],
     createdAt: isNewExpense ? new Date().toISOString() : expenseData.createdAt,
-    receipt: finalReceipt
   };
 
   const cleanData = cleanForFirestore(finalExpense);
@@ -219,25 +197,6 @@ export const handleDeleteExpense = async (
   if (!db || !tripId || !expenseId) return;
 
   const expenseRef = doc(db, 'trips', tripId, 'expenses', expenseId);
-  const app = getApp("default");
-  const storage = getStorage(app, `gs://${firebaseConfig.storageBucket}`);
-
-  try {
-    const expenseDoc = await getDoc(expenseRef);
-    if (expenseDoc.exists()) {
-      const expenseToDelete = expenseDoc.data() as Expense;
-      if (expenseToDelete.receipt && expenseToDelete.receipt.url) {
-        try {
-          const receiptRef = ref(storage, expenseToDelete.receipt.url);
-          await deleteObject(receiptRef);
-        } catch (storageError: any) {
-          console.warn("Could not delete receipt file:", storageError);
-        }
-      }
-    }
-  } catch (docError) {
-    console.error("Error fetching expense before deletion:", docError);
-  }
 
   try {
     await deleteDoc(expenseRef);

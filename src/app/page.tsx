@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
@@ -61,7 +62,7 @@ import {
 import { collection, query, orderBy, FirestoreDataConverter, DocumentData } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 
-const APP_VERSION = "v2.2.1";
+const APP_VERSION = "v2.2.2";
 const APP_NAME = "Money & Travel";
 
 const getConverter = <T,>(): FirestoreDataConverter<T> => ({
@@ -623,6 +624,9 @@ export default function MoneyTravelApp() {
               }).then(() => {
                 setShowEditTrip(false);
                 toast({ title: "Поездка обновлена" });
+              }).catch((error) => {
+                console.error("Failed to update trip:", error);
+                toast({ title: "Ошибка обновления", description: "Не удалось обновить поездку. Попробуйте снова.", variant: "destructive" });
               });
             }} className="space-y-6">
               <div className="flex justify-between items-center">
