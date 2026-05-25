@@ -7,11 +7,11 @@ import { FirestorePermissionError } from '@/firebase/errors';
 
 /**
  * Глубокая очистка объекта перед сохранением в Firestore.
- * Гарантирует отсутствие undefined и корректные типы чисел.
  */
 export const cleanForFirestore = (obj: any): any => {
   if (obj === null || obj === undefined) return null;
   if (typeof obj !== 'object') return obj;
+  if (obj instanceof Date) return obj.toISOString();
   
   if (Array.isArray(obj)) {
     return obj.map(item => cleanForFirestore(item)).filter(item => item !== null);
@@ -20,16 +20,8 @@ export const cleanForFirestore = (obj: any): any => {
   const clean: any = {};
   Object.keys(obj).forEach(key => {
     const value = obj[key];
-    
-    if (value === undefined) {
-      return; 
-    } else if (key === 'amount') {
-      clean[key] = Number(value) || 0;
-    } else if (value && typeof value === 'object' && !(value instanceof Date)) {
-      clean[key] = cleanForFirestore(value);
-    } else {
-      clean[key] = value;
-    }
+    if (value === undefined) return;
+    clean[key] = cleanForFirestore(value);
   });
   
   return clean;
@@ -55,7 +47,6 @@ export const updateTrip = async (db: Firestore, tripId: string, data: Partial<Tr
 
 /**
  * Создание новой поездки
- * Использует неблокирующую запись для отзывчивости UI
  */
 export const handleAddTrip = (
   e: React.FormEvent<HTMLFormElement>, 
@@ -81,10 +72,7 @@ export const handleAddTrip = (
     return;
   }
 
-  // Создаем уникальный ID для документа
   const tripId = `trip_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
-  
-  // Объединяем текущего пользователя и добавленных участников
   const participantsList = [currentUser, ...additionalParticipants];
 
   const newTrip: Trip = {
@@ -100,26 +88,24 @@ export const handleAddTrip = (
   const tripRef = doc(db, 'trips', tripId);
   const cleanData = cleanForFirestore(newTrip);
 
-  // Оптимистичное обновление UI: немедленно закрываем форму и переходим к поездке
+  // Оптимистичное закрытие формы
   setShowAddTrip(false);
   setNewTripParticipants([]);
   onSuccess(tripId);
 
-  // Выполняем запись в фоновом режиме без await
   setDoc(tripRef, cleanData)
     .then(() => {
-      console.log("Trip successfully saved to Firestore");
+      toast({ title: "Поездка создана!" });
     })
-    .catch(async (err) => {
-      // Если возникла ошибка доступа, уведомляем пользователя через централизованный эмиттер
+    .catch((err) => {
       errorEmitter.emit('permission-error', new FirestorePermissionError({
         path: tripRef.path,
         operation: 'create',
         requestResourceData: cleanData,
       }));
       toast({ 
-        title: "Ошибка синхронизации", 
-        description: "Не удалось сохранить поездку в облаке. Проверьте права доступа.",
+        title: "Ошибка сохранения", 
+        description: "Проверьте соединение с интернетом.",
         variant: "destructive" 
       });
     });
@@ -151,7 +137,7 @@ export const handleDeleteTrip = async (
 };
 
 /**
- * Сохранение расхода (создание или редактирование)
+ * Сохранение расхода
  */
 export const handleSaveExpense = (
   expenseData: Partial<Expense>, 
@@ -181,11 +167,13 @@ export const handleSaveExpense = (
   const expenseRef = doc(db, 'trips', activeTripId, 'expenses', expenseId);
   const cleanData = cleanForFirestore(finalExpense);
 
-  // Закрываем форму сразу (оптимистично)
   onSuccess();
 
   setDoc(expenseRef, cleanData, { merge: true })
-    .catch(async (err) => {
+    .then(() => {
+      toast({ title: "Расход сохранен" });
+    })
+    .catch((err) => {
       errorEmitter.emit('permission-error', new FirestorePermissionError({
         path: expenseRef.path,
         operation: editingExpenseId ? 'update' : 'create',

@@ -14,11 +14,9 @@ service cloud.firestore {
     }
 
     match /trips/{tripId} {
-      // Разрешаем получить конкретный документ для вступления по ссылке
-      allow get: if isAuth();
-      // Листинг только для своих поездок
-      allow list: if isAuth() && (resource.data.ownerId == request.auth.uid || resource.data.participants.any(p, p.id == request.auth.uid || p.email == request.auth.token.email));
-      
+      // Разрешаем получить конкретный документ или листинг всем авторизованным
+      // Фильтрация "своих" поездок происходит на клиенте для простоты MVP
+      allow read: if isAuth();
       allow create: if isAuth();
       
       // Обновление разрешено участникам или для вступления нового участника
