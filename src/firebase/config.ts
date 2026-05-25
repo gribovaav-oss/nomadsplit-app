@@ -2,9 +2,9 @@
 'use client';
 
 /**
- * Firebase Configuration v1.7.0
- * Last Stable Deploy Attempt: 2026-05-25T15:20:00
- * Forced Build Buster ID: studio-9950342601-V170-FINAL-DIAGNOSTIC-DEPLOY
+ * Firebase Configuration v1.8.0
+ * Last Stable Deploy Attempt: 2026-05-25T16:00:00
+ * Forced Build Buster ID: studio-9950342601-V180-FIX-AUTH-RACE-CONDITION
  */
 export const firebaseConfig = {
   apiKey: "AIzaSyAzaXnYUQBKReBp8uUqs9YrmGK11jFiZUU",

@@ -62,8 +62,8 @@ import {
 import { collection, query, orderBy, FirestoreDataConverter, DocumentData } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 
-// Diagnostic Release v1.7.0 (Force Deploy + Permissions Fix)
-const APP_VERSION = "v1.7.0";
+// Diagnostic Release v1.8.0 (Fix Auth Race Condition)
+const APP_VERSION = "v1.8.0";
 const APP_NAME = "Money & Travel";
 
 const getConverter = <T,>(): FirestoreDataConverter<T> => ({
@@ -96,9 +96,12 @@ export default function MoneyTravelApp() {
   const [pName, setPName] = useState('');
   const [pEmail, setPEmail] = useState('');
 
-  const tripsQuery = useMemoFirebase(() => 
-    db ? collection(db, 'trips').withConverter(getConverter<Trip>()) : null, 
-  [db]);
+  // CRITICAL FIX: Ensure query only runs when user is authenticated
+  const tripsQuery = useMemoFirebase(() => {
+    if (!db || !authUser) return null;
+    return collection(db, 'trips').withConverter(getConverter<Trip>());
+  }, [db, authUser]);
+  
   const { data: allTrips = [] } = useCollection<Trip>(tripsQuery);
 
   const trips = useMemo(() => {
@@ -111,10 +114,15 @@ export default function MoneyTravelApp() {
 
   const activeTrip = useMemo(() => trips.find((t: Trip) => t.id === activeTripId), [trips, activeTripId]);
 
+  // CRITICAL FIX: Ensure expenses query only runs when user is authenticated and trip is active
   const expensesQuery = useMemoFirebase(() => {
-    if (!db || !activeTripId) return null;
-    return query(collection(db, 'trips', activeTripId, 'expenses'), orderBy('date', 'desc')).withConverter(getConverter<Expense>());
-  }, [db, activeTripId]);
+    if (!db || !activeTripId || !authUser) return null;
+    return query(
+      collection(db, 'trips', activeTripId, 'expenses'), 
+      orderBy('date', 'desc')
+    ).withConverter(getConverter<Expense>());
+  }, [db, activeTripId, authUser]);
+  
   const { data: tripExpenses = [] } = useCollection<Expense>(expensesQuery);
   
   const currentUser = useMemo(() => {
@@ -154,7 +162,7 @@ export default function MoneyTravelApp() {
     <div className="h-screen w-full flex items-center justify-center bg-background">
       <div className="flex flex-col items-center gap-4">
         <div className="h-12 w-12 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
-        <p className="text-[10px] font-black uppercase text-primary animate-pulse">{APP_VERSION} INITIALIZING</p>
+        <p className="text-[10px] font-black uppercase text-primary animate-pulse">{APP_VERSION} SYNCING</p>
       </div>
     </div>
   );
