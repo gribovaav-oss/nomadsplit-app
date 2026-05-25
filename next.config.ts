@@ -5,7 +5,7 @@ const nextConfig = {
     ignoreBuildErrors: true,
   },
   experimental: {
-    // Удалены проблемные экспериментальные ключи для стабильности в Cloud Workstations
+    // Чистая конфигурация для стабильности
   }
 };
 
