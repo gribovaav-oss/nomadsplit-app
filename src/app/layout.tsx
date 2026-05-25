@@ -5,7 +5,7 @@ import { FirebaseClientProvider } from '@/firebase';
 import { Toaster } from '@/components/ui/toaster';
 
 export const metadata: Metadata = {
-  title: 'NomadSplit v0.1.2',
+  title: 'NomadSplit v0.1.3',
   description: 'Умный совместный учет расходов для путешественников',
   appleWebApp: {
     capable: true,
