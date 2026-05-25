@@ -1,6 +1,6 @@
 'use client';
 
-import { doc, setDoc, updateDoc, deleteDoc, Firestore, getDoc, collection } from 'firebase/firestore';
+import { doc, setDoc, updateDoc, deleteDoc, Firestore, collection } from 'firebase/firestore';
 import { Trip, Expense, Participant } from '@/lib/types';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
@@ -167,6 +167,7 @@ export const handleSaveExpense = async (
     splitWith: expenseData.splitWith || [],
     date: expenseData.date || new Date().toISOString().split('T')[0],
     createdAt: isNewExpense ? new Date().toISOString() : expenseData.createdAt,
+    receipt: expenseData.receipt || null
   };
 
   const cleanData = cleanForFirestore(finalExpense);
