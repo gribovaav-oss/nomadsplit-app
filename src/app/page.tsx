@@ -1,6 +1,7 @@
+
 'use client';
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo } from 'react';
 import { 
   Plus, 
   Calendar, 
@@ -15,9 +16,7 @@ import {
   LogIn,
   Share2,
   UserPlus,
-  Mail,
-  User,
-  Info
+  Settings2
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -48,7 +47,7 @@ import {
   useAuth,
   handleDeleteTrip
 } from '@/firebase';
-import { collection, query, orderBy, doc, getDoc } from 'firebase/firestore';
+import { collection, query, orderBy } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 
 export default function NomadSplitApp() {
@@ -75,7 +74,6 @@ export default function NomadSplitApp() {
   const tripsQuery = useMemo(() => db ? collection(db, 'trips') : null, [db]);
   const { data: allTrips = [] } = useCollection<Trip>(tripsQuery);
 
-  // Фильтрация поездок: только мои или где я участник
   const trips = useMemo(() => {
     if (!authUser) return [];
     return allTrips.filter(t => 
@@ -192,7 +190,7 @@ export default function NomadSplitApp() {
       </aside>
 
       <main className="flex-1 flex flex-col h-full bg-background relative overflow-hidden">
-        {/* Шапка с центрированным заголовком и иконками */}
+        {/* Шапка с центрированным заголовком */}
         <header className="h-16 bg-white border-b flex items-center px-4 sticky top-0 z-40 w-full shrink-0">
           <div className="w-12 flex items-center">
             {activeTripId ? (
@@ -227,7 +225,6 @@ export default function NomadSplitApp() {
           <div className="max-w-4xl mx-auto p-4 pb-24">
             {activeTripId && activeTrip ? (
               <Tabs defaultValue="expenses" className="space-y-6">
-                {/* Карточка поездки с участниками */}
                 <div className="bg-white p-6 rounded-[2.5rem] shadow-xl border border-primary/5 animate-in slide-in-from-top-4 duration-500">
                   <div className="flex flex-col gap-3">
                     <div className="flex items-center justify-between">
@@ -237,7 +234,7 @@ export default function NomadSplitApp() {
                           <Share2 className="h-5 w-5 text-muted-foreground" />
                         </Button>
                         <Button variant="ghost" size="icon" className="rounded-xl h-10 w-10" onClick={() => { setTripToEdit(activeTrip); setShowEditTrip(true); }}>
-                          <Settings className="h-5 w-5 text-muted-foreground" />
+                          <Settings2 className="h-5 w-5 text-muted-foreground" />
                         </Button>
                       </div>
                     </div>
@@ -337,7 +334,7 @@ export default function NomadSplitApp() {
                             <Share2 className="h-5 w-5" />
                           </Button>
                           <Button variant="ghost" size="icon" className="rounded-xl h-10 w-10" onClick={(e) => { e.stopPropagation(); setTripToEdit(trip); setShowEditTrip(true); }}>
-                            <Settings className="h-5 w-5" />
+                            <Settings2 className="h-5 w-5" />
                           </Button>
                         </div>
                       </div>
@@ -399,7 +396,6 @@ export default function NomadSplitApp() {
                   </div>
                 </div>
 
-                {/* Добавление участников */}
                 <div className="space-y-3 pt-4 border-t border-dashed">
                   <Label className="text-xs font-bold text-muted-foreground uppercase ml-1">Добавить участников</Label>
                   <div className="flex gap-2">
@@ -464,7 +460,6 @@ export default function NomadSplitApp() {
         </div>
       )}
 
-      {/* Форма добавления расхода */}
       {(showAddExpense || editingExpense) && (
         <div className="fixed inset-0 z-[110] flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm p-0 sm:p-4 animate-in fade-in duration-300">
           <div className="w-full max-w-md bg-white rounded-t-[3rem] sm:rounded-[3rem] p-2 animate-in slide-in-from-bottom duration-300">
@@ -481,7 +476,6 @@ export default function NomadSplitApp() {
         </div>
       )}
 
-      {/* Профиль */}
       <Dialog open={showProfileSettings} onOpenChange={setShowProfileSettings}>
         <DialogContent className="max-w-sm rounded-[3rem] p-10">
           <DialogHeader>
@@ -506,7 +500,6 @@ export default function NomadSplitApp() {
         </DialogContent>
       </Dialog>
       
-      {/* Редактирование поездки */}
       {showEditTrip && tripToEdit && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto">
           <Card className="w-full max-w-md bg-white rounded-[3rem] p-8 shadow-2xl">

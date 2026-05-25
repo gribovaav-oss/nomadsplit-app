@@ -1,3 +1,4 @@
+
 'use client';
 
 import { doc, setDoc, updateDoc, deleteDoc, Firestore } from 'firebase/firestore';
@@ -5,10 +6,6 @@ import { Trip, Expense, Participant } from '@/lib/types';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 
-/**
- * Глубокая очистка объекта перед сохранением в Firestore.
- * Удаляет undefined и преобразует даты.
- */
 export const cleanForFirestore = (obj: any): any => {
   if (obj === null || obj === undefined) return null;
   if (typeof obj !== 'object') return obj;
@@ -28,9 +25,6 @@ export const cleanForFirestore = (obj: any): any => {
   return clean;
 };
 
-/**
- * Обновление данных поездки
- */
 export const updateTrip = async (db: Firestore, tripId: string, data: Partial<Trip>) => {
   if (!db || !tripId) return;
   const tripRef = doc(db, 'trips', tripId);
@@ -46,9 +40,6 @@ export const updateTrip = async (db: Firestore, tripId: string, data: Partial<Tr
   });
 };
 
-/**
- * Создание новой поездки
- */
 export const handleAddTrip = (
   e: React.FormEvent<HTMLFormElement>, 
   db: Firestore, 
@@ -74,7 +65,6 @@ export const handleAddTrip = (
   }
 
   const tripId = `trip_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
-  // Собираем всех участников: владелец + приглашенные
   const participantsList = [currentUser, ...additionalParticipants];
 
   const newTrip: Trip = {
@@ -90,7 +80,6 @@ export const handleAddTrip = (
   const tripRef = doc(db, 'trips', tripId);
   const cleanData = cleanForFirestore(newTrip);
 
-  // Оптимистичное закрытие формы
   setShowAddTrip(false);
   setNewTripParticipants([]);
   onSuccess(tripId);
@@ -113,9 +102,6 @@ export const handleAddTrip = (
     });
 };
 
-/**
- * Удаление поездки
- */
 export const handleDeleteTrip = async (
   db: Firestore,
   tripId: string,
@@ -138,9 +124,6 @@ export const handleDeleteTrip = async (
   }
 };
 
-/**
- * Сохранение расхода
- */
 export const handleSaveExpense = (
   expenseData: Partial<Expense>, 
   db: Firestore, 
