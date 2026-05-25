@@ -116,11 +116,11 @@ export const handleDeleteTrip = (
   }
   
   const tripRef = doc(db, 'trips', tripId);
-  console.log("Deleting trip document:", tripRef.path);
+  console.log("Initiating deletion for trip:", tripRef.path);
   
   deleteDoc(tripRef)
     .then(() => {
-      console.log("Trip deleted from Firestore successfully");
+      console.log("Trip deleted from Firestore successfully:", tripId);
       toast({ title: "Поездка удалена" });
       onSuccess();
     })

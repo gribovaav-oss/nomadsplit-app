@@ -62,8 +62,8 @@ import {
 import { collection, query, orderBy, FirestoreDataConverter, DocumentData } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 
-// Cache Buster: 2026-05-25T14:30:00 - CRITICAL RESET v1.1.0
-const APP_VERSION = "v1.1.0";
+// Cache Buster: 2026-05-25T14:35:00 - PROTOCOL FINAL STABLE v1.2.0
+const APP_VERSION = "v1.2.0";
 const APP_NAME = "Money & Travel";
 
 const getConverter = <T,>(): FirestoreDataConverter<T> => ({
@@ -142,7 +142,9 @@ export default function MoneyTravelApp() {
   const confirmDeleteTrip = () => {
     if (!db || !tripToDelete) return;
     
+    console.log("Confirming delete for trip:", tripToDelete);
     handleDeleteTrip(db, tripToDelete, toast, () => {
+      console.log("Deletion successful, resetting states");
       if (activeTripId === tripToDelete) {
         setActiveTripId(null);
       }
@@ -401,6 +403,7 @@ export default function MoneyTravelApp() {
                         onClick={(e) => { 
                           e.stopPropagation(); 
                           e.preventDefault();
+                          console.log("Delete button clicked for:", trip.id);
                           setTripToDelete(trip.id); 
                         }}
                       >
@@ -430,23 +433,26 @@ export default function MoneyTravelApp() {
         </div>
       </main>
 
-      {/* Delete Confirmation Dialog with high z-index portal */}
+      {/* Delete Confirmation Dialog with portal and high z-index */}
       <AlertDialog open={!!tripToDelete} onOpenChange={(open) => !open && setTripToDelete(null)}>
-        <AlertDialogContent className="rounded-[2.5rem] z-[1000] border-none shadow-2xl">
-          <AlertDialogHeader>
-            <AlertDialogTitle className="font-black text-xl">Удалить поездку?</AlertDialogTitle>
-            <AlertDialogDescription className="font-bold text-muted-foreground">
-              Это действие необратимо. Все расходы и данные этой поездки будут удалены навсегда.
+        <AlertDialogContent className="rounded-[3rem] z-[1000] border-none shadow-2xl p-8 max-w-sm">
+          <AlertDialogHeader className="space-y-4">
+            <div className="h-20 w-20 rounded-full bg-destructive/10 flex items-center justify-center text-destructive mx-auto">
+              <Trash2 className="h-10 w-10" />
+            </div>
+            <AlertDialogTitle className="font-black text-2xl text-center">Удалить?</AlertDialogTitle>
+            <AlertDialogDescription className="font-bold text-muted-foreground text-center text-base">
+              Все расходы и данные этой поездки будут удалены навсегда.
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter className="gap-2 sm:gap-0">
-            <AlertDialogCancel className="rounded-2xl h-12 font-bold">Отмена</AlertDialogCancel>
+          <AlertDialogFooter className="flex-col gap-3 mt-8">
             <AlertDialogAction 
               onClick={confirmDeleteTrip}
-              className="rounded-2xl h-12 bg-destructive text-white font-bold hover:bg-destructive/90"
+              className="rounded-2xl h-14 bg-destructive text-white font-black hover:bg-destructive/90 w-full"
             >
               Удалить навсегда
             </AlertDialogAction>
+            <AlertDialogCancel className="rounded-2xl h-14 font-black border-none bg-muted hover:bg-muted/80 w-full">Отмена</AlertDialogCancel>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -635,6 +641,7 @@ export default function MoneyTravelApp() {
                   onClick={(e) => {
                     e.preventDefault();
                     e.stopPropagation();
+                    console.log("Delete button clicked from settings for:", tripToEdit.id);
                     setTripToDelete(tripToEdit.id);
                   }}
                 >
