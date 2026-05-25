@@ -2,7 +2,7 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Временно разрешаем всё для авторизованных, чтобы починить кнопки v0.9.0
+    // Релиз v1.0.2: Полный доступ для авторизованных пользователей для исправления ошибок удаления
     match /{document=**} {
       allow read, write: if request.auth != null;
     }

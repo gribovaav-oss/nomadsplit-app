@@ -62,8 +62,8 @@ import {
 import { collection, query, orderBy, FirestoreDataConverter, DocumentData } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 
-// Cache Buster: 2026-05-25T13:00:00 - CRITICAL Z-INDEX FIX v1.0.1
-const APP_VERSION = "v1.0.1";
+// Cache Buster: 2026-05-25T13:30:00 - CRITICAL BUILD FIX v1.0.2
+const APP_VERSION = "v1.0.2";
 const APP_NAME = "Money & Travel";
 
 const getConverter = <T,>(): FirestoreDataConverter<T> => ({
@@ -140,7 +140,7 @@ export default function MoneyTravelApp() {
   };
 
   const confirmDeleteTrip = () => {
-    console.log("CONFIRM DELETE v1.0.1:", tripToDelete);
+    console.log("EXECUTE DELETE v1.0.2:", tripToDelete);
     if (!db || !tripToDelete) return;
     
     handleDeleteTrip(db, tripToDelete, toast, () => {
