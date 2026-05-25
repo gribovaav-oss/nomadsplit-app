@@ -165,7 +165,6 @@ export const handleSaveExpense = async (
   
   let finalReceipt = expenseData.receipt || null;
 
-  // Если есть новое фото чека (base64), загружаем его в Storage
   if (expenseData.receipt && expenseData.receipt.url && expenseData.receipt.url.startsWith('data:')) {
     const storageRef = ref(storage, `trips/${activeTripId}/receipts/${expenseId}_${expenseData.receipt.name}`);
     try {
@@ -208,7 +207,7 @@ export const handleSaveExpense = async (
 };
 
 /**
- * Удаление расхода и связанного с ним файла чека
+ * Удаление расхода
  */
 export const handleDeleteExpense = async (
   db: Firestore,
@@ -229,18 +228,10 @@ export const handleDeleteExpense = async (
       const expenseToDelete = expenseDoc.data() as Expense;
       if (expenseToDelete.receipt && expenseToDelete.receipt.url) {
         try {
-          // Пытаемся удалить файл из Storage
           const receiptRef = ref(storage, expenseToDelete.receipt.url);
           await deleteObject(receiptRef);
         } catch (storageError: any) {
-          if (storageError.code !== 'storage/object-not-found') {
-            console.warn("Could not delete receipt file:", storageError);
-            toast({ 
-              title: "Ошибка при удалении чека", 
-              description: "Расход был удален, но связанный с ним файл чека не удалось удалить из хранилища.",
-              variant: "destructive" 
-            });
-          }
+          console.warn("Could not delete receipt file:", storageError);
         }
       }
     }

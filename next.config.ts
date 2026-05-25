@@ -9,20 +9,7 @@ const nextConfig: NextConfig = {
   },
   eslint: {
     ignoreDuringBuilds: true,
-  },
-  async headers() {
-    return [
-      {
-        source: '/:path*',
-        headers: [
-          {
-            key: 'Permissions-Policy',
-            value: 'unload=(*)',
-          }
-        ],
-      },
-    ];
-  },
+  }
 };
 
 export default nextConfig;

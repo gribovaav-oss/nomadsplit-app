@@ -61,8 +61,7 @@ import {
 import { collection, query, orderBy, FirestoreDataConverter, DocumentData } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 
-// Final Stability Build v2.1.1
-const APP_VERSION = "v2.1.1";
+const APP_VERSION = "v2.2.0";
 const APP_NAME = "Money & Travel";
 
 const getConverter = <T,>(): FirestoreDataConverter<T> => ({
@@ -94,7 +93,6 @@ export default function MoneyTravelApp() {
   const [pName, setPName] = useState('');
   const [pEmail, setPEmail] = useState('');
 
-  // Hydration fix
   const [isMounted, setIsMounted] = useState(false);
   useEffect(() => {
     setIsMounted(true);
@@ -106,7 +104,6 @@ export default function MoneyTravelApp() {
     setActiveTripId(null);
   };
 
-  // SECURE QUERY: Gated by authUser
   const tripsQuery = useMemoFirebase(() => {
     if (!db || !authUser) return null;
     return collection(db, 'trips').withConverter(getConverter<Trip>());
@@ -445,7 +442,7 @@ export default function MoneyTravelApp() {
         
         <div className="fixed bottom-4 left-4 z-[200]">
           <Badge variant="outline" className="bg-white/80 backdrop-blur-sm rounded-full px-3 py-1 text-[9px] font-black uppercase text-muted-foreground tracking-widest shadow-sm border-primary/10">
-            {APP_VERSION} SECURE
+            {APP_VERSION} SYNCED
           </Badge>
         </div>
       </main>
