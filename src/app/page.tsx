@@ -16,7 +16,8 @@ import {
   Share2,
   UserPlus,
   Mail,
-  User
+  User,
+  Info
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -138,11 +139,11 @@ export default function NomadSplitApp() {
       {/* Сайдбар */}
       <aside className={cn(
         "bg-white border-r transition-all duration-300 z-50 fixed inset-y-0 left-0 shadow-2xl flex flex-col overflow-hidden",
-        isSidebarOpen ? 'w-72' : 'w-0 -translate-x-full'
+        isSidebarOpen ? 'w-72 translate-x-0' : 'w-0 -translate-x-full'
       )}>
-        <div className="p-6 flex flex-col h-full">
+        <div className="p-6 flex flex-col h-full w-72">
           <div className="flex items-center justify-between mb-8">
-            <span className="font-black text-primary text-lg">NomadSplit</span>
+            <span className="font-black text-primary text-xl tracking-tight">NomadSplit</span>
             <Button variant="ghost" size="icon" onClick={() => setIsSidebarOpen(false)} className="rounded-xl"><X className="h-6 w-6" /></Button>
           </div>
           <ScrollArea className="flex-1">
@@ -244,7 +245,6 @@ export default function NomadSplitApp() {
                       <Badge variant="outline" className="rounded-xl px-4 py-1.5 bg-primary/5 text-primary border-primary/10 font-bold">
                         <Calendar className="h-3 w-3 mr-2" /> {activeTrip.startDate} — {activeTrip.endDate}
                       </Badge>
-                      {/* Список участников под названием */}
                       <div className="flex flex-wrap gap-2 pt-2 border-t border-dashed">
                         {activeTrip.participants?.map((p: Participant) => (
                           <div key={p.id} className="flex items-center gap-1.5 px-3 py-1 bg-muted/40 rounded-full">
@@ -432,7 +432,7 @@ export default function NomadSplitApp() {
                     </Button>
                   </div>
                   
-                  <ScrollArea className="max-h-32">
+                  <ScrollArea className="max-h-32 mt-2">
                     <div className="space-y-2">
                       {newTripParticipants.map((p, idx) => (
                         <div key={idx} className="flex items-center justify-between p-2 bg-primary/5 rounded-lg border border-primary/10">

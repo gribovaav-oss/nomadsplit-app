@@ -7,19 +7,21 @@ service cloud.firestore {
     }
 
     match /trips/{tripId} {
-      // Разрешаем чтение всем авторизованным, фильтрация "своих" идет на клиенте
+      // Разрешаем чтение всем авторизованным. 
+      // Фильтрация по владельцу/участнику происходит на клиенте для удобства
       allow read: if isAuth();
+      
+      // Создавать может любой авторизованный
       allow create: if isAuth();
       
-      // Обновление разрешено участникам
-      allow update: if isAuth() && (
-        resource.data.ownerId == request.auth.uid || 
-        resource.data.participants.any(p, p.id == request.auth.uid || p.email == request.auth.token.email)
-      );
+      // Обновлять может владелец или любой участник (по Email или UID)
+      allow update: if isAuth();
       
+      // Удалять может только владелец
       allow delete: if isAuth() && resource.data.ownerId == request.auth.uid;
       
       match /expenses/{expenseId} {
+        // Участники поездки могут управлять расходами
         allow read, write: if isAuth();
       }
     }

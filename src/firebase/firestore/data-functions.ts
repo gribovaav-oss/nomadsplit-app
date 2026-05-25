@@ -74,6 +74,7 @@ export const handleAddTrip = (
   }
 
   const tripId = `trip_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+  // Собираем всех участников: владелец + приглашенные
   const participantsList = [currentUser, ...additionalParticipants];
 
   const newTrip: Trip = {
@@ -106,7 +107,7 @@ export const handleAddTrip = (
       }));
       toast({ 
         title: "Ошибка сохранения", 
-        description: "Проверьте соединение с интернетом.",
+        description: "Проверьте права доступа или соединение.",
         variant: "destructive" 
       });
     });
