@@ -62,8 +62,8 @@ import {
 import { collection, query, orderBy, FirestoreDataConverter, DocumentData } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 
-// Cache Buster: 2026-05-25T12:00:00 - MAJOR FIX v1.0.0
-const APP_VERSION = "v1.0.0";
+// Cache Buster: 2026-05-25T13:00:00 - CRITICAL Z-INDEX FIX v1.0.1
+const APP_VERSION = "v1.0.1";
 const APP_NAME = "Money & Travel";
 
 const getConverter = <T,>(): FirestoreDataConverter<T> => ({
@@ -140,7 +140,7 @@ export default function MoneyTravelApp() {
   };
 
   const confirmDeleteTrip = () => {
-    console.log("CONFIRM DELETE v1.0.0:", tripToDelete);
+    console.log("CONFIRM DELETE v1.0.1:", tripToDelete);
     if (!db || !tripToDelete) return;
     
     handleDeleteTrip(db, tripToDelete, toast, () => {
@@ -148,6 +148,7 @@ export default function MoneyTravelApp() {
         setActiveTripId(null);
       }
       setTripToDelete(null);
+      setShowEditTrip(false);
     });
   };
 
@@ -380,7 +381,6 @@ export default function MoneyTravelApp() {
                       </CardContent>
                     </Card>
                     
-                    {/* Кнопки управления v1.0.0 - ВЫСШИЙ ПРИОРИТЕТ */}
                     <div className="absolute top-6 right-6 flex gap-2 z-[60]">
                       <button 
                         className="h-10 w-10 flex items-center justify-center rounded-xl bg-white/90 backdrop-blur shadow-md hover:bg-primary hover:text-white transition-all text-muted-foreground"
@@ -425,7 +425,7 @@ export default function MoneyTravelApp() {
       </main>
 
       <AlertDialog open={!!tripToDelete} onOpenChange={(open) => !open && setTripToDelete(null)}>
-        <AlertDialogContent className="rounded-[2.5rem] z-[300]">
+        <AlertDialogContent className="rounded-[2.5rem] z-[500] border-none shadow-2xl">
           <AlertDialogHeader>
             <AlertDialogTitle className="font-black text-xl">Удалить поездку?</AlertDialogTitle>
             <AlertDialogDescription className="font-bold text-muted-foreground">
@@ -625,7 +625,9 @@ export default function MoneyTravelApp() {
                   type="button" 
                   variant="destructive"
                   className="w-full h-12 rounded-xl font-bold" 
-                  onClick={() => {
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
                     setTripToDelete(tripToEdit.id);
                   }}
                 >
