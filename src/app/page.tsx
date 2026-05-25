@@ -50,7 +50,7 @@ import {
 import { collection, query, orderBy } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 
-const APP_VERSION = "v0.1.4";
+const APP_VERSION = "v0.1.5";
 
 export default function NomadSplitApp() {
   const { toast } = useToast();
