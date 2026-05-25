@@ -52,7 +52,7 @@ import {
 import { collection, query, orderBy, FirestoreDataConverter, DocumentData } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 
-const APP_VERSION = "v0.2.9";
+const APP_VERSION = "v0.3.0";
 const APP_NAME = "Money & Travel";
 
 const getConverter = <T,>(): FirestoreDataConverter<T> => ({
@@ -360,7 +360,7 @@ export default function MoneyTravelApp() {
                           <Button variant="ghost" size="icon" className="rounded-xl h-10 w-10" onClick={(e) => { e.stopPropagation(); handleShareTrip(trip); }}>
                             <Share2 className="h-5 w-5" />
                           </Button>
-                          {trip.ownerId === currentUser.id && (
+                          {(trip.ownerId === currentUser.id || !trip.ownerId) && (
                             <button 
                               type="button"
                               className="h-10 w-10 flex items-center justify-center rounded-xl text-destructive hover:bg-destructive/10 transition-colors z-10" 
@@ -570,7 +570,7 @@ export default function MoneyTravelApp() {
               </div>
               <div className="space-y-3 pt-6 border-t">
                 <Button type="submit" className="w-full h-12 rounded-xl bg-primary text-white font-bold">Сохранить</Button>
-                {tripToEdit.ownerId === currentUser?.id && (
+                {(tripToEdit.ownerId === currentUser?.id || !tripToEdit.ownerId) && (
                   <button 
                     type="button" 
                     className="w-full h-12 flex items-center justify-center rounded-xl text-destructive font-bold hover:bg-destructive/10 transition-colors" 
