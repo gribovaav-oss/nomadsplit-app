@@ -1,4 +1,3 @@
-
 'use client';
 
 import { doc, setDoc, updateDoc, deleteDoc, Firestore } from 'firebase/firestore';
@@ -65,7 +64,15 @@ export const handleAddTrip = (
   }
 
   const tripId = `trip_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
-  const participantsList = [currentUser, ...additionalParticipants];
+  // Гарантируем, что список участников не пустой и содержит текущего пользователя
+  const participantsList = [
+    { id: currentUser.id, name: currentUser.name, email: currentUser.email || '' },
+    ...additionalParticipants.map(p => ({
+      id: p.id || `p_${Math.random().toString(36).substring(2, 9)}`,
+      name: p.name,
+      email: p.email || ''
+    }))
+  ];
 
   const newTrip: Trip = {
     id: tripId,
@@ -80,15 +87,14 @@ export const handleAddTrip = (
   const tripRef = doc(db, 'trips', tripId);
   const cleanData = cleanForFirestore(newTrip);
 
-  // Оптимистичное поведение UI: закрываем окно сразу
+  // Закрываем модалку сразу для лучшего UX
   setShowAddTrip(false);
   setNewTripParticipants([]);
-  onSuccess(tripId);
 
-  // Прямое сохранение без await для предотвращения блокировок UI
   setDoc(tripRef, cleanData)
     .then(() => {
       toast({ title: "Поездка создана!" });
+      onSuccess(tripId);
     })
     .catch((err) => {
       errorEmitter.emit('permission-error', new FirestorePermissionError({
@@ -98,7 +104,7 @@ export const handleAddTrip = (
       }));
       toast({ 
         title: "Ошибка сохранения", 
-        description: "Проверьте права доступа или соединение.",
+        description: "Не удалось сохранить поездку в облако.",
         variant: "destructive" 
       });
     });
