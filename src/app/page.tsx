@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
@@ -205,7 +204,7 @@ export default function NomadSplitApp() {
               </Button>
             )}
           </div>
-          <div className="flex-1 flex justify-center overflow-hidden px-2">
+          <div className="flex-1 flex justify-center items-center overflow-hidden px-2">
             <h1 className="font-black text-foreground truncate text-sm uppercase tracking-tight text-center">
               {activeTripId ? (activeTrip?.name || 'Поездка') : 'Мои поездки'}
             </h1>
@@ -308,7 +307,17 @@ export default function NomadSplitApp() {
       {showAddTrip && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto">
           <Card className="w-full max-w-md bg-white rounded-[3rem] p-8 shadow-2xl">
-            <form onSubmit={(e: any) => handleAddTrip(e, db!, currentUser, newTripParticipants.map(p => ({ id: `p_${Math.random().toString(36).substr(2, 9)}`, ...p })), currentUser.id, (id) => { setActiveTripId(id); setShowAddTrip(false); setNewTripParticipants([]); }, setShowAddTrip, setNewTripParticipants, toast)} className="space-y-6">
+            <form onSubmit={(e: any) => handleAddTrip(
+              e, 
+              db!, 
+              currentUser, 
+              newTripParticipants.map(p => ({ id: `p_${Math.random().toString(36).substring(2, 9)}`, ...p })), 
+              currentUser.id, 
+              (id) => setActiveTripId(id), 
+              setShowAddTrip, 
+              setNewTripParticipants, 
+              toast
+            )} className="space-y-6">
               <div className="flex justify-between items-center mb-4">
                 <h3 className="text-2xl font-black text-primary">Создать поездку</h3>
                 <Button variant="ghost" size="icon" onClick={() => setShowAddTrip(false)} className="rounded-full"><X className="h-6 w-6" /></Button>
