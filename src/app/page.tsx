@@ -35,16 +35,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
 import { 
   useFirestore, 
@@ -53,11 +43,11 @@ import {
   handleLogout, 
   handleAddTrip, 
   handleSaveExpense, 
-  handleDeleteTrip,
   useFirebaseAuth,
   updateTrip,
   useAuth,
-  cleanForFirestore
+  cleanForFirestore,
+  handleDeleteTrip
 } from '@/firebase';
 import { collection, query, orderBy, doc, getDoc } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
@@ -134,20 +124,6 @@ export default function NomadSplitApp() {
     }
   }, [db, currentUser, trips]);
 
-  const handleJoinTrip = async () => {
-    if (!db || !currentUser || !joiningTrip) return;
-    const updatedParticipants = [...(joiningTrip.participants || []), currentUser];
-    const cleanData = cleanForFirestore({ participants: updatedParticipants });
-    updateTrip(db, joiningTrip.id, cleanData).then(() => {
-      toast({ title: "Вы присоединились!" });
-      setActiveTripId(joiningTrip.id);
-      setJoiningTrip(null);
-      window.history.replaceState({}, '', window.location.pathname);
-    }).catch(() => {
-      toast({ title: "Ошибка вступления", variant: "destructive" });
-    });
-  };
-
   const handleShareTrip = (trip: Trip) => {
     const shareUrl = `${window.location.origin}${window.location.pathname}?tripId=${trip.id}`;
     if (navigator.share) {
@@ -186,8 +162,8 @@ export default function NomadSplitApp() {
         {isSidebarOpen && (
           <div className="p-6 flex flex-col h-full">
             <div className="flex items-center justify-between mb-8">
-              <h2 className="font-black text-primary text-lg">NomadSplit</h2>
-              <Button variant="ghost" size="icon" onClick={() => setIsSidebarOpen(false)}><X className="h-6 w-6" /></Button>
+              <span className="font-black text-primary text-lg">NomadSplit</span>
+              <Button variant="ghost" size="icon" onClick={() => setIsSidebarOpen(false)} className="rounded-xl"><X className="h-6 w-6" /></Button>
             </div>
             <ScrollArea className="flex-1">
               <div className="space-y-1">
@@ -395,7 +371,7 @@ export default function NomadSplitApp() {
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto">
           <Card className="w-full max-w-md bg-white rounded-[3rem] p-8 shadow-2xl">
             <form onSubmit={(e: any) => { e.preventDefault(); const fd = new FormData(e.currentTarget); updateTrip(db!, tripToEdit.id, { name: fd.get('name') as string, startDate: fd.get('start') as string, endDate: fd.get('end') as string }).then(() => { setShowEditTrip(false); toast({ title: "Поездка обновлена" }); }); }} className="space-y-6">
-              <div className="flex justify-between items-center"><h3 className="text-2xl font-black text-primary">Настройки</h3><Button variant="ghost" size="icon" onClick={() => setShowEditTrip(false)}><X className="h-5 w-5" /></Button></div>
+              <div className="flex justify-between items-center"><h3 className="text-2xl font-black text-primary">Настройки</h3><Button variant="ghost" size="icon" onClick={() => setShowEditTrip(false)} className="rounded-xl"><X className="h-5 w-5" /></Button></div>
               <div className="space-y-4">
                 <div className="space-y-1.5"><Label className="text-xs font-bold text-muted-foreground uppercase">Название</Label><Input name="name" defaultValue={tripToEdit.name} required className="h-12 rounded-xl bg-muted/40 border-none font-bold" /></div>
                 <div className="grid grid-cols-2 gap-4">
@@ -406,7 +382,7 @@ export default function NomadSplitApp() {
               <div className="space-y-3 pt-6 border-t">
                 <Button type="submit" className="w-full h-12 rounded-xl bg-primary text-white font-bold">Сохранить</Button>
                 <Button type="button" variant="ghost" className="w-full h-12 rounded-xl font-bold" onClick={() => handleShareTrip(tripToEdit)}><Share2 className="h-4 w-4 mr-2" /> Поделиться</Button>
-                {tripToEdit.ownerId === currentUser.id && <Button type="button" variant="ghost" className="w-full h-12 rounded-xl text-destructive font-bold" onClick={() => setTripToDelete(tripToEdit.id)}><Trash2 className="h-4 w-4 mr-2" /> Удалить</Button>}
+                {tripToEdit.ownerId === currentUser.id && <Button type="button" variant="ghost" className="w-full h-12 rounded-xl text-destructive font-bold" onClick={() => { setTripToDelete(tripToEdit.id); handleDeleteTrip(db!, tripToEdit.id, toast, () => { setShowEditTrip(false); setActiveTripId(null); }); }}><Trash2 className="h-4 w-4 mr-2" /> Удалить</Button>}
               </div>
             </form>
           </Card>
