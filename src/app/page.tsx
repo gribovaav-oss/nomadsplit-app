@@ -62,8 +62,8 @@ import {
 import { collection, query, orderBy, FirestoreDataConverter, DocumentData } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 
-// Stable Release v2.0.2
-const APP_VERSION = "v2.0.2";
+// Stable Release v2.0.3
+const APP_VERSION = "v2.0.3";
 const APP_NAME = "Money & Travel";
 
 const getConverter = <T,>(): FirestoreDataConverter<T> => ({
