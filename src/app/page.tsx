@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
@@ -51,7 +52,7 @@ import {
 import { collection, query, orderBy, FirestoreDataConverter, DocumentData } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 
-const APP_VERSION = "v0.3.1";
+const APP_VERSION = "v0.4.0";
 const APP_NAME = "Money & Travel";
 
 const getConverter = <T,>(): FirestoreDataConverter<T> => ({
@@ -139,7 +140,11 @@ export default function MoneyTravelApp() {
     }
   };
 
-  if (authLoading) return null;
+  if (authLoading) return (
+    <div className="h-screen w-full flex items-center justify-center bg-background">
+      <div className="h-12 w-12 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
+    </div>
+  );
 
   if (!currentUser) {
     return (
@@ -356,22 +361,18 @@ export default function MoneyTravelApp() {
                           <MapPin className="h-7 w-7" />
                         </div>
                         <div className="flex gap-2 items-center">
-                          <Button 
-                            variant="ghost" 
-                            size="icon" 
-                            className="rounded-xl h-10 w-10 text-muted-foreground hover:text-primary z-20" 
+                          <button 
+                            className="p-2 rounded-xl text-muted-foreground hover:text-primary hover:bg-muted transition-colors z-20" 
                             onClick={(e) => { e.stopPropagation(); handleShareTrip(trip); }}
                           >
                             <Share2 className="h-5 w-5" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="rounded-xl h-10 w-10 text-destructive hover:bg-destructive/10 z-30"
+                          </button>
+                          <button
+                            className="p-2 rounded-xl text-destructive hover:bg-destructive/10 transition-colors z-30"
                             onClick={(e) => onDeleteTripClick(e, trip.id)}
                           >
                             <Trash2 className="h-5 w-5" />
-                          </Button>
+                          </button>
                         </div>
                       </div>
                       <h3 className="text-2xl font-black text-primary truncate mb-2">{trip.name}</h3>
@@ -472,6 +473,7 @@ export default function MoneyTravelApp() {
                             {p.email && <span className="text-[10px] text-muted-foreground">{p.email}</span>}
                           </div>
                           <Button 
+                            type="button" 
                             variant="ghost" 
                             size="icon" 
                             className="h-6 w-6 rounded-full"
