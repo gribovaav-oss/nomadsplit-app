@@ -62,8 +62,8 @@ import {
 import { collection, query, orderBy, FirestoreDataConverter, DocumentData } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 
-// Cache Buster: 2026-05-25T14:50:00 - DEPLOY FORCE v1.6.0
-const APP_VERSION = "v1.6.0";
+// Cache Buster: 2026-05-25T14:55:00 - DEPLOY v1.6.1 (Permissions Policy Fix)
+const APP_VERSION = "v1.6.1";
 const APP_NAME = "Money & Travel";
 
 const getConverter = <T,>(): FirestoreDataConverter<T> => ({
