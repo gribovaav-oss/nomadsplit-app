@@ -1,3 +1,4 @@
+
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -7,21 +8,12 @@ service cloud.firestore {
     }
 
     match /trips/{tripId} {
-      // Разрешаем чтение всем авторизованным. 
-      // Фильтрация по владельцу/участнику происходит на клиенте для удобства
       allow read: if isAuth();
-      
-      // Создавать может любой авторизованный
       allow create: if isAuth();
-      
-      // Обновлять может владелец или любой участник (по Email или UID)
       allow update: if isAuth();
-      
-      // Удалять может только владелец
       allow delete: if isAuth() && resource.data.ownerId == request.auth.uid;
       
       match /expenses/{expenseId} {
-        // Участники поездки могут управлять расходами
         allow read, write: if isAuth();
       }
     }

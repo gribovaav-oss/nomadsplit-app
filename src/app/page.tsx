@@ -66,6 +66,7 @@ export default function NomadSplitApp() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
 
+  // Состояние для добавления участников при создании поездки
   const [newTripParticipants, setNewTripParticipants] = useState<{name: string, email: string}[]>([]);
   const [pName, setPName] = useState('');
   const [pEmail, setPEmail] = useState('');
@@ -133,7 +134,7 @@ export default function NomadSplitApp() {
       {/* Overlay */}
       {isSidebarOpen && <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-[45]" onClick={() => setIsSidebarOpen(false)} />}
       
-      {/* Sidebar with visibility control to prevent overlaps when closed */}
+      {/* Sidebar с принудительным скрытием при закрытии */}
       <aside className={cn(
         "bg-white border-r transition-all duration-300 z-50 fixed inset-y-0 left-0 shadow-2xl flex flex-col overflow-hidden",
         isSidebarOpen ? 'w-72 translate-x-0' : 'w-0 -translate-x-full invisible'
@@ -189,7 +190,7 @@ export default function NomadSplitApp() {
       </aside>
 
       <main className="flex-1 flex flex-col h-full bg-background relative overflow-hidden">
-        {/* Header with centered title and icons only buttons */}
+        {/* Чистая шапка с иконками и центрированным заголовком */}
         <header className="h-16 bg-white border-b flex items-center px-4 sticky top-0 z-40 w-full shrink-0">
           <div className="w-12 flex items-center">
             {activeTripId ? (
@@ -298,11 +299,6 @@ export default function NomadSplitApp() {
                           </CardContent>
                         </Card>
                       ))}
-                    {tripExpenses.length === 0 && (
-                      <div className="py-20 text-center text-muted-foreground">
-                        Трат пока нет. Нажмите «Плюс», чтобы добавить.
-                      </div>
-                    )}
                   </div>
                 </TabsContent>
 
@@ -332,9 +328,6 @@ export default function NomadSplitApp() {
                           <Button variant="ghost" size="icon" className="rounded-xl h-10 w-10" onClick={(e) => { e.stopPropagation(); handleShareTrip(trip); }}>
                             <Share2 className="h-5 w-5" />
                           </Button>
-                          <Button variant="ghost" size="icon" className="rounded-xl h-10 w-10" onClick={(e) => { e.stopPropagation(); setTripToEdit(trip); setShowEditTrip(true); }}>
-                            <Settings2 className="h-5 w-5" />
-                          </Button>
                         </div>
                       </div>
                       <h3 className="text-2xl font-black text-primary truncate mb-2">{trip.name}</h3>
@@ -360,7 +353,7 @@ export default function NomadSplitApp() {
         </ScrollArea>
       </main>
 
-      {/* Form Add Trip */}
+      {/* Модальное окно создания поездки */}
       {showAddTrip && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto animate-in fade-in duration-300">
           <Card className="w-full max-w-md bg-white rounded-[3rem] p-8 shadow-2xl">
@@ -395,6 +388,7 @@ export default function NomadSplitApp() {
                   </div>
                 </div>
 
+                {/* Секция добавления участников */}
                 <div className="space-y-3 pt-4 border-t border-dashed">
                   <Label className="text-xs font-bold text-muted-foreground uppercase ml-1">Добавить участников</Label>
                   <div className="flex gap-2">
@@ -536,9 +530,6 @@ export default function NomadSplitApp() {
               </div>
               <div className="space-y-3 pt-6 border-t">
                 <Button type="submit" className="w-full h-12 rounded-xl bg-primary text-white font-bold">Сохранить</Button>
-                <Button type="button" variant="ghost" className="w-full h-12 rounded-xl font-bold" onClick={() => handleShareTrip(tripToEdit)}>
-                  <Share2 className="h-4 w-4 mr-2" /> Поделиться
-                </Button>
                 {tripToEdit.ownerId === currentUser.id && (
                   <Button 
                     type="button" 

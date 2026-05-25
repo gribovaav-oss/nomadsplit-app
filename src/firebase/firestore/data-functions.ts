@@ -80,11 +80,12 @@ export const handleAddTrip = (
   const tripRef = doc(db, 'trips', tripId);
   const cleanData = cleanForFirestore(newTrip);
 
-  // Optimistic UI behavior: close dialog first
+  // Оптимистичное поведение UI: закрываем окно сразу
   setShowAddTrip(false);
   setNewTripParticipants([]);
   onSuccess(tripId);
 
+  // Прямое сохранение без await для предотвращения блокировок UI
   setDoc(tripRef, cleanData)
     .then(() => {
       toast({ title: "Поездка создана!" });
@@ -112,17 +113,18 @@ export const handleDeleteTrip = async (
   if (!db || !tripId) return;
   const tripRef = doc(db, 'trips', tripId);
   
-  try {
-    await deleteDoc(tripRef);
-    toast({ title: "Поездка удалена" });
-    onSuccess();
-  } catch (err) {
-    errorEmitter.emit('permission-error', new FirestorePermissionError({
-      path: tripRef.path,
-      operation: 'delete',
-    }));
-    toast({ title: "Ошибка удаления", variant: "destructive" });
-  }
+  deleteDoc(tripRef)
+    .then(() => {
+      toast({ title: "Поездка удалена" });
+      onSuccess();
+    })
+    .catch((err) => {
+      errorEmitter.emit('permission-error', new FirestorePermissionError({
+        path: tripRef.path,
+        operation: 'delete',
+      }));
+      toast({ title: "Ошибка удаления", variant: "destructive" });
+    });
 };
 
 export const handleSaveExpense = (
