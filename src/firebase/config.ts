@@ -1,8 +1,8 @@
 
 'use client';
 
-// Firebase Studio Deployment Buster: v1.0.2 (2026-05-25T13:30:00)
-// This file is used to trigger a fresh build and deploy cycle.
+// Firebase Studio Deployment Buster: v1.0.3 (2026-05-25T14:00:00)
+// Force update ID: 9950342601-eda62-RESET-V103
 export const firebaseConfig = {
   apiKey: "AIzaSyAzaXnYUQBKReBp8uUqs9YrmGK11jFiZUU",
   authDomain: "studio-9950342601-eda62.firebaseapp.com",
