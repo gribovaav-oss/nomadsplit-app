@@ -18,10 +18,7 @@ const nextConfig: NextConfig = {
         'studio-9950342601-eda62.web.app',
         'localhost:9002'
       ]
-    },
-    allowedDevOrigins: [
-      '6000-firebase-studio-1779350087691.cluster-wedahaehd5aywvfphtlyiyof4i.cloudworkstations.dev'
-    ]
+    }
   },
   async headers() {
     return [
