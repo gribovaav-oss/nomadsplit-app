@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
@@ -62,8 +61,8 @@ import {
 import { collection, query, orderBy, FirestoreDataConverter, DocumentData } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 
-// Stable Release v2.1.0
-const APP_VERSION = "v2.1.0";
+// Final Stability Build v2.1.1
+const APP_VERSION = "v2.1.1";
 const APP_NAME = "Money & Travel";
 
 const getConverter = <T,>(): FirestoreDataConverter<T> => ({
@@ -107,13 +106,13 @@ export default function MoneyTravelApp() {
     setActiveTripId(null);
   };
 
-  // SECURE QUERY: Gated by authUser to prevent premature data fetching
+  // SECURE QUERY: Gated by authUser
   const tripsQuery = useMemoFirebase(() => {
     if (!db || !authUser) return null;
     return collection(db, 'trips').withConverter(getConverter<Trip>());
   }, [db, !!authUser]);
   
-  const { data: allTrips = [], loading: tripsLoading } = useCollection<Trip>(tripsQuery);
+  const { data: allTrips = [] } = useCollection<Trip>(tripsQuery);
 
   const trips = useMemo(() => {
     if (!authUser) return [];
@@ -174,7 +173,7 @@ export default function MoneyTravelApp() {
     <div className="h-screen w-full flex items-center justify-center bg-background">
       <div className="flex flex-col items-center gap-4">
         <div className="h-12 w-12 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
-        <p className="text-[10px] font-black uppercase text-primary animate-pulse">{APP_VERSION} SECURE BOOT</p>
+        <p className="text-[10px] font-black uppercase text-primary animate-pulse">{APP_VERSION} SYNCING</p>
       </div>
     </div>
   );
@@ -189,7 +188,7 @@ export default function MoneyTravelApp() {
               <LogIn className="h-6 w-6 mr-3" /> Войти через Google
             </Button>
           </Card>
-          <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">{APP_VERSION} SYNCED</p>
+          <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">{APP_VERSION} SECURE</p>
         </div>
       </div>
     );
@@ -446,7 +445,7 @@ export default function MoneyTravelApp() {
         
         <div className="fixed bottom-4 left-4 z-[200]">
           <Badge variant="outline" className="bg-white/80 backdrop-blur-sm rounded-full px-3 py-1 text-[9px] font-black uppercase text-muted-foreground tracking-widest shadow-sm border-primary/10">
-            {APP_VERSION} SYNCED
+            {APP_VERSION} SECURE
           </Badge>
         </div>
       </main>
