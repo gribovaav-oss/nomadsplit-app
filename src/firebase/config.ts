@@ -2,9 +2,9 @@
 'use client';
 
 /**
- * Firebase Configuration v2.0.3 (Indigo Revert)
- * Deployment Timestamp: 2026-05-25T15:30:00
- * Final Build Identifier: STUDIO-V203-INDIGO
+ * Firebase Configuration v2.1.0 (Indigo Revert)
+ * Deployment Timestamp: 2026-05-25T15:40:00
+ * Final Build Identifier: STUDIO-V210-INDIGO
  */
 export const firebaseConfig = {
   apiKey: "AIzaSyAzaXnYUQBKReBp8uUqs9YrmGK11jFiZUU",

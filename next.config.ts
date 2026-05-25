@@ -11,15 +11,6 @@ const nextConfig: NextConfig = {
   eslint: {
     ignoreDuringBuilds: true,
   },
-  experimental: {
-    serverActions: {
-      allowedOrigins: [
-        '6000-firebase-studio-1779350087691.cluster-wedahaehd5aywvfphtlyiyof4i.cloudworkstations.dev',
-        'studio-9950342601-eda62.web.app',
-        'localhost:9002'
-      ]
-    }
-  },
   async headers() {
     return [
       {
@@ -28,10 +19,6 @@ const nextConfig: NextConfig = {
           {
             key: 'Permissions-Policy',
             value: 'unload=(*)',
-          },
-          {
-            key: 'Access-Control-Allow-Origin',
-            value: '*',
           }
         ],
       },

@@ -1,6 +1,7 @@
+
 'use client';
 
-import { doc, setDoc, updateDoc, deleteDoc, Firestore, getDoc, collection, addDoc } from 'firebase/firestore';
+import { doc, setDoc, updateDoc, deleteDoc, Firestore, getDoc, collection } from 'firebase/firestore';
 import { getStorage, ref, uploadString, getDownloadURL, deleteObject } from 'firebase/storage';
 import { Trip, Expense, Participant } from '@/lib/types';
 import { errorEmitter } from '@/firebase/error-emitter';
@@ -8,6 +9,9 @@ import { FirestorePermissionError } from '@/firebase/errors';
 import { getApp } from 'firebase/app';
 import { firebaseConfig } from '../config';
 
+/**
+ * Очистка объекта перед сохранением в Firestore
+ */
 export const cleanForFirestore = (obj: any): any => {
   if (obj === null || obj === undefined) return null;
   if (typeof obj !== 'object') return obj;
@@ -27,6 +31,9 @@ export const cleanForFirestore = (obj: any): any => {
   return clean;
 };
 
+/**
+ * Обновление данных поездки
+ */
 export const updateTrip = async (db: Firestore, tripId: string, data: Partial<Trip>) => {
   if (!db || !tripId) return;
   const tripRef = doc(db, 'trips', tripId);
@@ -42,6 +49,9 @@ export const updateTrip = async (db: Firestore, tripId: string, data: Partial<Tr
   });
 };
 
+/**
+ * Создание новой поездки
+ */
 export const handleAddTrip = (
   e: React.FormEvent<HTMLFormElement>, 
   db: Firestore, 
@@ -107,6 +117,9 @@ export const handleAddTrip = (
     });
 };
 
+/**
+ * Удаление поездки
+ */
 export const handleDeleteTrip = (
   db: Firestore,
   tripId: string,
@@ -129,6 +142,9 @@ export const handleDeleteTrip = (
     });
 };
 
+/**
+ * Сохранение расхода (создание или редактирование)
+ */
 export const handleSaveExpense = async (
   expenseData: Partial<Expense>, 
   db: Firestore, 
@@ -150,6 +166,7 @@ export const handleSaveExpense = async (
   
   let finalReceipt = expenseData.receipt || null;
 
+  // Если есть новое фото чека (base64), загружаем его в Storage
   if (expenseData.receipt && expenseData.receipt.url && expenseData.receipt.url.startsWith('data:')) {
     const storageRef = ref(storage, `trips/${activeTripId}/receipts/${expenseId}_${expenseData.receipt.name}`);
     try {
@@ -191,6 +208,9 @@ export const handleSaveExpense = async (
   }
 };
 
+/**
+ * Удаление расхода и связанного с ним файла чека
+ */
 export const handleDeleteExpense = async (
   db: Firestore,
   tripId: string,
@@ -210,6 +230,7 @@ export const handleDeleteExpense = async (
       const expenseToDelete = expenseDoc.data() as Expense;
       if (expenseToDelete.receipt && expenseToDelete.receipt.url) {
         try {
+          // Пытаемся удалить файл из Storage
           const receiptRef = ref(storage, expenseToDelete.receipt.url);
           await deleteObject(receiptRef);
         } catch (storageError: any) {

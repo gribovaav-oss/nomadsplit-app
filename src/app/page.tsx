@@ -62,8 +62,8 @@ import {
 import { collection, query, orderBy, FirestoreDataConverter, DocumentData } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 
-// Stable Release v2.0.3
-const APP_VERSION = "v2.0.3";
+// Stable Release v2.1.0
+const APP_VERSION = "v2.1.0";
 const APP_NAME = "Money & Travel";
 
 const getConverter = <T,>(): FirestoreDataConverter<T> => ({
@@ -95,13 +95,19 @@ export default function MoneyTravelApp() {
   const [pName, setPName] = useState('');
   const [pEmail, setPEmail] = useState('');
 
+  // Hydration fix
+  const [isMounted, setIsMounted] = useState(false);
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
+
   const doLogout = async () => {
     await handleLogout(auth, toast);
     setShowProfileSettings(false);
     setActiveTripId(null);
   };
 
-  // SECURE QUERY: Absolutely gated by authUser to prevent 403/401
+  // SECURE QUERY: Gated by authUser to prevent premature data fetching
   const tripsQuery = useMemoFirebase(() => {
     if (!db || !authUser) return null;
     return collection(db, 'trips').withConverter(getConverter<Trip>());
@@ -119,7 +125,6 @@ export default function MoneyTravelApp() {
 
   const activeTrip = useMemo(() => trips.find((t: Trip) => t.id === activeTripId), [trips, activeTripId]);
 
-  // SECURE QUERY: Gated by activeTripId and authUser
   const expensesQuery = useMemoFirebase(() => {
     if (!db || !activeTripId || !authUser) return null;
     return query(
@@ -163,16 +168,8 @@ export default function MoneyTravelApp() {
     });
   };
 
-  useEffect(() => {
-    if (activeTripId && !tripsLoading && trips.length > 0) {
-      const exists = trips.some(t => t.id === activeTripId);
-      if (!exists && !tripsLoading) {
-        setActiveTripId(null);
-      }
-    }
-  }, [activeTripId, trips, tripsLoading]);
+  if (!isMounted) return null;
 
-  // AUTH LOADING STATE
   if (authLoading) return (
     <div className="h-screen w-full flex items-center justify-center bg-background">
       <div className="flex flex-col items-center gap-4">
@@ -182,7 +179,6 @@ export default function MoneyTravelApp() {
     </div>
   );
 
-  // AUTH GATE
   if (!currentUser) {
     return (
       <div className="h-screen w-full flex flex-col items-center justify-center bg-background p-6">
