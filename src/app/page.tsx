@@ -52,7 +52,7 @@ import {
 import { collection, query, orderBy, FirestoreDataConverter, DocumentData } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 
-const APP_VERSION = "v0.5.0";
+const APP_VERSION = "v0.5.1";
 const APP_NAME = "Money & Travel";
 
 const getConverter = <T,>(): FirestoreDataConverter<T> => ({
@@ -350,38 +350,43 @@ export default function MoneyTravelApp() {
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                 {trips.map((trip: Trip) => (
-                  <Card 
-                    key={trip.id} 
-                    className="border-none shadow-xl rounded-[2.5rem] bg-white cursor-pointer hover:shadow-2xl transition-all group overflow-hidden relative" 
-                    onClick={() => setActiveTripId(trip.id)}
-                  >
-                    <CardContent className="p-8">
-                      <div className="flex justify-between items-start mb-4">
-                        <div className="h-14 w-14 rounded-2xl bg-primary/5 flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
-                          <MapPin className="h-7 w-7" />
+                  <div key={trip.id} className="relative group">
+                    <Card 
+                      className="border-none shadow-xl rounded-[2.5rem] bg-white cursor-pointer hover:shadow-2xl transition-all overflow-hidden h-full" 
+                      onClick={() => setActiveTripId(trip.id)}
+                    >
+                      <CardContent className="p-8">
+                        <div className="flex justify-between items-start mb-4">
+                          <div className="h-14 w-14 rounded-2xl bg-primary/5 flex items-center justify-center text-primary">
+                            <MapPin className="h-7 w-7" />
+                          </div>
+                          {/* Место для кнопок, чтобы они не перекрывались текстом */}
+                          <div className="w-20" />
                         </div>
-                        <div className="flex gap-2 items-center">
-                          <button 
-                            className="p-2 rounded-xl text-muted-foreground hover:text-primary hover:bg-muted transition-colors z-20" 
-                            onClick={(e) => { e.stopPropagation(); handleShareTrip(trip); }}
-                          >
-                            <Share2 className="h-5 w-5" />
-                          </button>
-                          <button
-                            className="p-2 rounded-xl text-destructive hover:bg-destructive/10 transition-colors z-30"
-                            onClick={(e) => onDeleteTripClick(e, trip.id)}
-                          >
-                            <Trash2 className="h-5 w-5" />
-                          </button>
+                        <h3 className="text-2xl font-black text-primary truncate mb-2">{trip.name}</h3>
+                        <div className="flex items-center gap-2 text-muted-foreground text-xs font-bold">
+                          <Calendar className="h-3.5 w-3.5" /> 
+                          <span>{trip.startDate} — {trip.endDate}</span>
                         </div>
-                      </div>
-                      <h3 className="text-2xl font-black text-primary truncate mb-2">{trip.name}</h3>
-                      <div className="flex items-center gap-2 text-muted-foreground text-xs font-bold">
-                        <Calendar className="h-3.5 w-3.5" /> 
-                        <span>{trip.startDate} — {trip.endDate}</span>
-                      </div>
-                    </CardContent>
-                  </Card>
+                      </CardContent>
+                    </Card>
+                    
+                    {/* Кнопки управления вынесены поверх карточки */}
+                    <div className="absolute top-6 right-6 flex gap-2 z-50">
+                      <button 
+                        className="h-10 w-10 flex items-center justify-center rounded-xl bg-muted/20 hover:bg-primary hover:text-white transition-all text-muted-foreground"
+                        onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleShareTrip(trip); }}
+                      >
+                        <Share2 className="h-5 w-5" />
+                      </button>
+                      <button 
+                        className="h-10 w-10 flex items-center justify-center rounded-xl bg-destructive/10 hover:bg-destructive hover:text-white transition-all text-destructive"
+                        onClick={(e) => onDeleteTripClick(e, trip.id)}
+                      >
+                        <Trash2 className="h-5 w-5" />
+                      </button>
+                    </div>
+                  </div>
                 ))}
                 <Card 
                   className="border-2 border-dashed border-primary/20 bg-primary/5 rounded-[2.5rem] cursor-pointer flex flex-col items-center justify-center py-16 group hover:bg-primary/[0.08] transition-colors"
@@ -396,6 +401,13 @@ export default function MoneyTravelApp() {
             )}
           </div>
         </ScrollArea>
+        
+        {/* Индикатор версии */}
+        <div className="fixed bottom-4 right-4 z-[200] opacity-30 hover:opacity-100 transition-opacity">
+          <Badge variant="outline" className="bg-white/80 backdrop-blur-sm rounded-full px-3 py-1 text-[9px] font-black uppercase text-muted-foreground tracking-widest">
+            {APP_VERSION}
+          </Badge>
+        </div>
       </main>
 
       {showAddTrip && (

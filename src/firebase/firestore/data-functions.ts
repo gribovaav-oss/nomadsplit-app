@@ -1,3 +1,4 @@
+
 'use client';
 
 import { doc, setDoc, updateDoc, deleteDoc, Firestore } from 'firebase/firestore';
@@ -109,15 +110,22 @@ export const handleDeleteTrip = (
   toast: (options: any) => void,
   onSuccess: () => void
 ) => {
-  if (!db || !tripId) return;
+  if (!db || !tripId) {
+    console.error("Missing DB or tripId for deletion");
+    return;
+  }
+  
   const tripRef = doc(db, 'trips', tripId);
+  console.log("Deleting trip document:", tripRef.path);
   
   deleteDoc(tripRef)
     .then(() => {
+      console.log("Trip deleted from Firestore successfully");
       toast({ title: "Поездка удалена" });
       onSuccess();
     })
     .catch(async (err) => {
+      console.error("Firestore delete error:", err);
       errorEmitter.emit('permission-error', new FirestorePermissionError({
         path: tripRef.path,
         operation: 'delete',
