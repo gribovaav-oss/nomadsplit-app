@@ -7,6 +7,7 @@ import { Trip, Expense, Participant } from '@/lib/types';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 import { getApp } from 'firebase/app';
+import { firebaseConfig } from '../config';
 
 export const cleanForFirestore = (obj: any): any => {
   if (obj === null || obj === undefined) return null;
@@ -139,7 +140,8 @@ export const handleSaveExpense = async (
   if (!db || !activeTripId) return;
 
   const app = getApp("default");
-  const storage = getStorage(app, "gs://studio-9950342601-eda62.appspot.com");
+  // Explicitly use bucket from config to avoid 401 GetDefaultBucket errors
+  const storage = getStorage(app, `gs://${firebaseConfig.storageBucket}`);
   const expenseId = editingExpenseId || `exp_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
   
   let finalReceipt = expenseData.receipt || null;
@@ -197,7 +199,7 @@ export const handleDeleteExpense = async (
 
   const expenseRef = doc(db, 'trips', tripId, 'expenses', expenseId);
   const app = getApp("default");
-  const storage = getStorage(app, "gs://studio-9950342601-eda62.appspot.com");
+  const storage = getStorage(app, `gs://${firebaseConfig.storageBucket}`);
 
   try {
     const expenseDoc = await getDoc(expenseRef);
@@ -205,6 +207,8 @@ export const handleDeleteExpense = async (
       const expenseToDelete = expenseDoc.data() as Expense;
       if (expenseToDelete.receipt && expenseToDelete.receipt.url) {
         try {
+          // If the URL is a full download URL, we might need to handle it differently, 
+          // but ref(storage, url) usually works for Firebase Storage URLs.
           const receiptRef = ref(storage, expenseToDelete.receipt.url);
           await deleteObject(receiptRef);
         } catch (storageError: any) {

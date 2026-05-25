@@ -62,8 +62,8 @@ import {
 import { collection, query, orderBy, FirestoreDataConverter, DocumentData } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 
-// Diagnostic Release v1.9.0 (Full Fix)
-const APP_VERSION = "v1.9.0";
+// Stable Release v1.9.1
+const APP_VERSION = "v1.9.1";
 const APP_NAME = "Money & Travel";
 
 const getConverter = <T,>(): FirestoreDataConverter<T> => ({
@@ -89,14 +89,13 @@ export default function MoneyTravelApp() {
   const [editingExpense, setEditingExpense] = useState<Expense | undefined>();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  
   const [tripToDelete, setTripToDelete] = useState<string | null>(null);
 
   const [newTripParticipants, setNewTripParticipants] = useState<{name: string, email: string}[]>([]);
   const [pName, setPName] = useState('');
   const [pEmail, setPEmail] = useState('');
 
-  // STABILIZED QUERY: Only trigger when authUser is fully loaded and defined
+  // SECURE QUERY: Only runs when user is authenticated
   const tripsQuery = useMemoFirebase(() => {
     if (!db || !authUser) return null;
     return collection(db, 'trips').withConverter(getConverter<Trip>());
@@ -114,7 +113,7 @@ export default function MoneyTravelApp() {
 
   const activeTrip = useMemo(() => trips.find((t: Trip) => t.id === activeTripId), [trips, activeTripId]);
 
-  // STABILIZED QUERY: Only trigger when trip is selected AND auth is confirmed
+  // SECURE QUERY: Only runs when trip is selected AND user is authenticated
   const expensesQuery = useMemoFirebase(() => {
     if (!db || !activeTripId || !authUser) return null;
     return query(
@@ -158,7 +157,6 @@ export default function MoneyTravelApp() {
     });
   };
 
-  // 404 Prevention: Clear non-existent trip IDs from URL if needed
   useEffect(() => {
     if (activeTripId && !tripsLoading && trips.length > 0) {
       const exists = trips.some(t => t.id === activeTripId);
@@ -172,7 +170,7 @@ export default function MoneyTravelApp() {
     <div className="h-screen w-full flex items-center justify-center bg-background">
       <div className="flex flex-col items-center gap-4">
         <div className="h-12 w-12 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
-        <p className="text-[10px] font-black uppercase text-primary animate-pulse">{APP_VERSION} SYNCING</p>
+        <p className="text-[10px] font-black uppercase text-primary animate-pulse">{APP_VERSION} SECURE BOOT</p>
       </div>
     </div>
   );
@@ -187,7 +185,7 @@ export default function MoneyTravelApp() {
               <LogIn className="h-6 w-6 mr-3" /> Войти через Google
             </Button>
           </Card>
-          <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">{APP_VERSION} (STABLE)</p>
+          <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">{APP_VERSION} SYNCED</p>
         </div>
       </div>
     );
