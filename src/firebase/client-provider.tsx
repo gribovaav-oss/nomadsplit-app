@@ -14,9 +14,9 @@ import { firebaseConfig } from './config';
 
 function getFirebaseApp(): FirebaseApp {
   if (getApps().length === 0) {
-    return initializeApp(firebaseConfig);
+    return initializeApp(firebaseConfig, "default");
   }
-  return getApp();
+  return getApp("default");
 }
 
 export const FirebaseClientProvider: React.FC<{ children: ReactNode }> = ({ children }) => {

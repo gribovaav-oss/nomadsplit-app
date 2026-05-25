@@ -11,7 +11,6 @@ const nextConfig: NextConfig = {
   eslint: {
     ignoreDuringBuilds: true,
   },
-  // Добавление заголовков для исправления предупреждения Permissions Policy (unload)
   async headers() {
     return [
       {

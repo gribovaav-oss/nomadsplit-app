@@ -62,8 +62,8 @@ import {
 import { collection, query, orderBy, FirestoreDataConverter, DocumentData } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 
-// Cache Buster: 2026-05-25T14:55:00 - DEPLOY v1.6.1 (Permissions Policy Fix)
-const APP_VERSION = "v1.6.1";
+// Diagnostic Release v1.7.0 (Force Deploy + Permissions Fix)
+const APP_VERSION = "v1.7.0";
 const APP_NAME = "Money & Travel";
 
 const getConverter = <T,>(): FirestoreDataConverter<T> => ({
@@ -152,7 +152,10 @@ export default function MoneyTravelApp() {
 
   if (authLoading) return (
     <div className="h-screen w-full flex items-center justify-center bg-background">
-      <div className="h-12 w-12 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
+      <div className="flex flex-col items-center gap-4">
+        <div className="h-12 w-12 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
+        <p className="text-[10px] font-black uppercase text-primary animate-pulse">{APP_VERSION} INITIALIZING</p>
+      </div>
     </div>
   );
 
@@ -421,9 +424,9 @@ export default function MoneyTravelApp() {
           </div>
         </ScrollArea>
         
-        <div className="fixed bottom-4 right-4 z-[200]">
-          <Badge variant="outline" className="bg-white/80 backdrop-blur-sm rounded-full px-3 py-1 text-[9px] font-black uppercase text-muted-foreground tracking-widest shadow-sm">
-            {APP_VERSION}
+        <div className="fixed bottom-4 left-4 z-[200]">
+          <Badge variant="outline" className="bg-white/80 backdrop-blur-sm rounded-full px-3 py-1 text-[9px] font-black uppercase text-muted-foreground tracking-widest shadow-sm border-primary/10">
+            {APP_VERSION} SYNCED
           </Badge>
         </div>
       </main>
