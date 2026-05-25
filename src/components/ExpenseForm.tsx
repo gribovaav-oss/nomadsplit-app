@@ -8,8 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Participant, Expense, Receipt } from '@/lib/types';
-import { Loader2, Sparkles, User, Wallet, Tag, Calendar as CalendarIcon, FileText, Camera, X, Trash2 } from 'lucide-react';
-import { parseReceipt } from '@/ai/flows/ai-receipt-parser';
+import { User, Wallet, Tag, Calendar as CalendarIcon, FileText, Camera, X, Trash2, Paperclip } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
 interface ExpenseFormProps {
@@ -34,7 +33,6 @@ export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, on
   const [splitWith, setSplitWith] = useState<string[]>(initialData?.splitWith || participants.map(p => p.id));
   const [date, setDate] = useState(initialData?.date || '');
   const [receipt, setReceipt] = useState<Receipt | undefined>(initialData?.receipt);
-  const [isParsing, setIsParsing] = useState(false);
 
   useEffect(() => {
     if (!initialData && !date) {
@@ -80,46 +78,16 @@ export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, on
 
     const isPdf = file.type === 'application/pdf';
     
-    if (isPdf) {
-      toast({ title: "PDF добавлен", description: "Документ прикреплен к расходу." });
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        setReceipt({
-          url: event.target?.result as string,
-          name: file.name,
-          type: 'pdf'
-        });
-      };
-      reader.readAsDataURL(file);
-      return;
-    }
-
-    setIsParsing(true);
-    try {
-      const reader = new FileReader();
-      reader.onload = async (event) => {
-        const base64 = event.target?.result as string;
-        setReceipt({ url: base64, name: file.name, type: 'image' });
-        
-        try {
-          const result = await parseReceipt({ photoDataUri: base64 });
-          if (result) {
-            setDescription(result.description);
-            setAmount(result.amount.toString());
-            setCurrency(result.currency);
-            setDate(result.date);
-            toast({ title: "Чек распознан!", description: "Данные заполнены автоматически." });
-          }
-        } catch (aiError) {
-          console.error("AI Error:", aiError);
-        }
-      };
-      reader.readAsDataURL(file);
-    } catch (error) {
-      toast({ title: "Ошибка чтения", variant: "destructive" });
-    } finally {
-      setIsParsing(false);
-    }
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      setReceipt({
+        url: event.target?.result as string,
+        name: file.name,
+        type: isPdf ? 'pdf' : 'image'
+      });
+      toast({ title: "Файл прикреплен", description: file.name });
+    };
+    reader.readAsDataURL(file);
   };
 
   const toggleParticipant = (id: string) => {
@@ -133,7 +101,7 @@ export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, on
       <CardHeader className="bg-primary/5 pb-6 pt-6 flex flex-row items-center justify-between">
         <CardTitle className="flex items-center gap-3 text-xl font-headline font-bold text-primary">
           <div className="h-10 w-10 rounded-xl bg-primary flex items-center justify-center text-white shadow-lg shadow-primary/20">
-            {isParsing ? <Loader2 className="animate-spin h-5 w-5" /> : <Sparkles className="h-5 w-5" />}
+            <Paperclip className="h-5 w-5" />
           </div>
           <p className="truncate">{initialData ? 'Изменить' : 'Расход'}</p>
         </CardTitle>
@@ -156,7 +124,6 @@ export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, on
               size="icon" 
               className="rounded-xl border-primary/20 text-primary hover:bg-primary/5 h-10 w-10"
               onClick={() => fileInputRef.current?.click()}
-              disabled={isParsing}
             >
               <Camera className="h-5 w-5" />
             </Button>
@@ -188,7 +155,7 @@ export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, on
           {receipt && (
             <div className="p-3 bg-muted/20 rounded-xl flex items-center gap-3 border border-dashed animate-in slide-in-from-top-2">
               {receipt.type === 'pdf' ? <FileText className="h-6 w-6 text-primary" /> : <Camera className="h-6 w-6 text-primary" />}
-              <span className="text-xs font-bold truncate flex-1">{receipt.name || 'Документ прикреплен'}</span>
+              <span className="text-xs font-bold truncate flex-1">{receipt.name || 'Файл прикреплен'}</span>
               <Button type="button" variant="ghost" size="icon" className="h-6 w-6" onClick={() => setReceipt(undefined)}>
                 <X className="h-3 w-3" />
               </Button>
@@ -282,7 +249,7 @@ export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, on
 
           <div className="flex gap-2 pt-4 border-t">
             <Button type="button" variant="ghost" onClick={onCancel} className="h-14 rounded-2xl flex-1 font-bold">Отмена</Button>
-            <Button type="submit" disabled={isParsing} className="bg-primary h-14 rounded-2xl flex-1 font-bold shadow-lg shadow-primary/20 text-white">Сохранить</Button>
+            <Button type="submit" className="bg-primary h-14 rounded-2xl flex-1 font-bold shadow-lg shadow-primary/20 text-white">Сохранить</Button>
           </div>
         </form>
       </CardContent>
