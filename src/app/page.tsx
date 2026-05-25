@@ -62,8 +62,8 @@ import {
 import { collection, query, orderBy, FirestoreDataConverter, DocumentData } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 
-// Cache Buster: 2026-05-25T10:00:00 - Deployment Fix
-const APP_VERSION = "v0.8.0";
+// Cache Buster: 2026-05-25T11:45:00 - EMERGENCY FIX v0.9.0
+const APP_VERSION = "v0.9.0";
 const APP_NAME = "Money & Travel";
 
 const getConverter = <T,>(): FirestoreDataConverter<T> => ({
@@ -140,9 +140,14 @@ export default function MoneyTravelApp() {
   };
 
   const confirmDeleteTrip = () => {
-    if (!db || !tripToDelete) return;
+    console.log("Attempting to delete trip:", tripToDelete);
+    if (!db || !tripToDelete) {
+      console.warn("Delete aborted: db or tripId missing");
+      return;
+    }
     
     handleDeleteTrip(db, tripToDelete, toast, () => {
+      console.log("Delete success! Updating UI state.");
       if (activeTripId === tripToDelete) {
         setActiveTripId(null);
       }
@@ -360,7 +365,7 @@ export default function MoneyTravelApp() {
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                 {trips.map((trip: Trip) => (
-                  <div key={trip.id} className="relative group">
+                  <div key={trip.id} className="relative">
                     <Card 
                       className="border-none shadow-xl rounded-[2.5rem] bg-white cursor-pointer hover:shadow-2xl transition-all overflow-hidden h-full" 
                       onClick={() => setActiveTripId(trip.id)}
@@ -380,8 +385,8 @@ export default function MoneyTravelApp() {
                       </CardContent>
                     </Card>
                     
-                    {/* Кнопки управления вынесены в отдельный слой с высшим z-index */}
-                    <div className="absolute top-6 right-6 flex gap-2 z-[60]">
+                    {/* Кнопки управления гарантированно сверху */}
+                    <div className="absolute top-6 right-6 flex gap-2 z-[100]">
                       <button 
                         className="h-10 w-10 flex items-center justify-center rounded-xl bg-white shadow-md hover:bg-primary hover:text-white transition-all text-muted-foreground"
                         onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleShareTrip(trip); }}
@@ -391,7 +396,12 @@ export default function MoneyTravelApp() {
                       </button>
                       <button 
                         className="h-10 w-10 flex items-center justify-center rounded-xl bg-white shadow-md hover:bg-destructive hover:text-white transition-all text-destructive"
-                        onClick={(e) => { e.preventDefault(); e.stopPropagation(); setTripToDelete(trip.id); }}
+                        onClick={(e) => { 
+                          e.preventDefault(); 
+                          e.stopPropagation(); 
+                          console.log("Delete button clicked for trip:", trip.id);
+                          setTripToDelete(trip.id); 
+                        }}
                         type="button"
                       >
                         <Trash2 className="h-5 w-5" />
@@ -442,7 +452,7 @@ export default function MoneyTravelApp() {
       </AlertDialog>
 
       {showAddTrip && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto animate-in fade-in duration-300">
+        <div className="fixed inset-0 z-[150] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto animate-in fade-in duration-300">
           <Card className="w-full max-md:max-w-md bg-white rounded-[3rem] p-8 shadow-2xl">
             <form onSubmit={(e: any) => handleAddTrip(
               e, 
@@ -541,7 +551,7 @@ export default function MoneyTravelApp() {
       )}
 
       {(showAddExpense || editingExpense) && (
-        <div className="fixed inset-0 z-[110] flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm p-0 sm:p-4 animate-in fade-in duration-300">
+        <div className="fixed inset-0 z-[160] flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm p-0 sm:p-4 animate-in fade-in duration-300">
           <div className="w-full max-w-md bg-white rounded-t-[3rem] sm:rounded-[3rem] p-2 animate-in slide-in-from-bottom duration-300">
             <ExpenseForm 
               tripId={activeTripId!} 
@@ -582,7 +592,7 @@ export default function MoneyTravelApp() {
       </Dialog>
       
       {showEditTrip && tripToEdit && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto">
+        <div className="fixed inset-0 z-[150] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto">
           <Card className="w-full max-md:max-w-md bg-white rounded-[3rem] p-8 shadow-2xl">
             <form onSubmit={(e: any) => {
               e.preventDefault();
@@ -622,7 +632,10 @@ export default function MoneyTravelApp() {
                   type="button" 
                   variant="destructive"
                   className="w-full h-12 rounded-xl font-bold" 
-                  onClick={() => setTripToDelete(tripToEdit.id)}
+                  onClick={() => {
+                    console.log("Delete button in Edit Dialog clicked for trip:", tripToEdit.id);
+                    setTripToDelete(tripToEdit.id);
+                  }}
                 >
                   <Trash2 className="h-4 w-4 mr-2" /> Удалить поездку
                 </Button>

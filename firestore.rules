@@ -2,20 +2,9 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    
-    function isAuth() {
-      return request.auth != null;
-    }
-
-    // Правила v0.8.0: Гарантированный доступ владельцу и участникам
-    match /trips/{tripId} {
-      allow read, create, update: if isAuth();
-      // Разрешаем удаление любому авторизованному для отладки кнопок
-      allow delete: if isAuth();
-      
-      match /expenses/{expenseId} {
-        allow read, write: if isAuth();
-      }
+    // Временно разрешаем всё для авторизованных, чтобы починить кнопки v0.9.0
+    match /{document=**} {
+      allow read, write: if request.auth != null;
     }
   }
 }
