@@ -50,7 +50,7 @@ import {
 import { collection, query, orderBy } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 
-const APP_VERSION = "v0.1.5";
+const APP_VERSION = "v0.1.6";
 
 export default function NomadSplitApp() {
   const { toast } = useToast();
@@ -240,7 +240,7 @@ export default function NomadSplitApp() {
                     </div>
                     <div className="space-y-3">
                       <Badge variant="outline" className="rounded-xl px-4 py-1.5 bg-primary/5 text-primary border-primary/10 font-bold">
-                        <Calendar className="h-3 w-3 mr-2" /> {activeTrip.startDate} — {activeTrip.endDate}
+                        <Calendar className="h-3.3 w-3 mr-2" /> {activeTrip.startDate} — {activeTrip.endDate}
                       </Badge>
                       <div className="flex flex-wrap gap-2 pt-2 border-t border-dashed">
                         {activeTrip.participants?.map((p: Participant) => (

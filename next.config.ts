@@ -5,7 +5,7 @@ const nextConfig = {
     ignoreBuildErrors: true,
   },
   experimental: {
-    // Удален проблемный ключ allowedDevOrigins, вызывавший сбой сервера
+    // Удалены проблемные экспериментальные ключи для стабильности в Cloud Workstations
   }
 };
 
