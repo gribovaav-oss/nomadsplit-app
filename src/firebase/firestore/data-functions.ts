@@ -1,3 +1,4 @@
+
 'use client';
 
 import { doc, setDoc, updateDoc, deleteDoc, Firestore } from 'firebase/firestore';
@@ -64,7 +65,6 @@ export const handleAddTrip = (
   }
 
   const tripId = `trip_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
-  // Гарантируем, что список участников не пустой и содержит текущего пользователя
   const participantsList = [
     { id: currentUser.id, name: currentUser.name, email: currentUser.email || '' },
     ...additionalParticipants.map(p => ({
@@ -87,7 +87,6 @@ export const handleAddTrip = (
   const tripRef = doc(db, 'trips', tripId);
   const cleanData = cleanForFirestore(newTrip);
 
-  // Закрываем модалку сразу для лучшего UX
   setShowAddTrip(false);
   setNewTripParticipants([]);
 

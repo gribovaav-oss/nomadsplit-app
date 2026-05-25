@@ -1,6 +1,7 @@
+
 'use client';
 
-import type {Metadata, Viewport} from 'next';
+import React from 'react';
 import './globals.css';
 import { FirebaseClientProvider } from '@/firebase';
 import { Toaster } from '@/components/ui/toaster';
