@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
@@ -51,7 +52,7 @@ import {
 import { collection, query, orderBy, FirestoreDataConverter, DocumentData } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 
-const APP_VERSION = "v0.2.8";
+const APP_VERSION = "v0.2.9";
 const APP_NAME = "Money & Travel";
 
 const getConverter = <T,>(): FirestoreDataConverter<T> => ({
@@ -130,7 +131,7 @@ export default function MoneyTravelApp() {
     e.stopPropagation();
     if (!db) return;
     
-    if (confirm('Удалить эту поездку навсегда? Все расходы будут потеряны.')) {
+    if (window.confirm('Удалить эту поездку навсегда? Все расходы будут потеряны.')) {
       handleDeleteTrip(db, tripId, toast, () => {
         if (activeTripId === tripId) {
           setActiveTripId(null);
@@ -360,14 +361,13 @@ export default function MoneyTravelApp() {
                             <Share2 className="h-5 w-5" />
                           </Button>
                           {trip.ownerId === currentUser.id && (
-                            <Button 
-                              variant="ghost" 
-                              size="icon" 
-                              className="rounded-xl h-10 w-10 text-destructive hover:bg-destructive/10" 
+                            <button 
+                              type="button"
+                              className="h-10 w-10 flex items-center justify-center rounded-xl text-destructive hover:bg-destructive/10 transition-colors z-10" 
                               onClick={(e) => onDeleteTripClick(e, trip.id)}
                             >
                               <Trash2 className="h-5 w-5" />
-                            </Button>
+                            </button>
                           )}
                         </div>
                       </div>
@@ -571,12 +571,11 @@ export default function MoneyTravelApp() {
               <div className="space-y-3 pt-6 border-t">
                 <Button type="submit" className="w-full h-12 rounded-xl bg-primary text-white font-bold">Сохранить</Button>
                 {tripToEdit.ownerId === currentUser?.id && (
-                  <Button 
+                  <button 
                     type="button" 
-                    variant="ghost" 
-                    className="w-full h-12 rounded-xl text-destructive font-bold hover:bg-destructive/10" 
+                    className="w-full h-12 flex items-center justify-center rounded-xl text-destructive font-bold hover:bg-destructive/10 transition-colors" 
                     onClick={() => {
-                      if (confirm('Удалить эту поездку навсегда?')) {
+                      if (window.confirm('Удалить эту поездку навсегда?')) {
                         handleDeleteTrip(db!, tripToEdit.id, toast, () => {
                           setShowEditTrip(false);
                           setActiveTripId(null);
@@ -585,7 +584,7 @@ export default function MoneyTravelApp() {
                     }}
                   >
                     <Trash2 className="h-4 w-4 mr-2" /> Удалить
-                  </Button>
+                  </button>
                 )}
               </div>
             </form>

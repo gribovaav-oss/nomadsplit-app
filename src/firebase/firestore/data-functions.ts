@@ -1,3 +1,4 @@
+
 'use client';
 
 import { doc, setDoc, updateDoc, deleteDoc, Firestore } from 'firebase/firestore';
@@ -100,11 +101,6 @@ export const handleAddTrip = (
         operation: 'create',
         requestResourceData: cleanData,
       }));
-      toast({ 
-        title: "Ошибка сохранения", 
-        description: "Не удалось сохранить поездку в облако.",
-        variant: "destructive" 
-      });
     });
 };
 
@@ -123,12 +119,10 @@ export const handleDeleteTrip = (
       onSuccess();
     })
     .catch(async (err) => {
-      const permissionError = new FirestorePermissionError({
+      errorEmitter.emit('permission-error', new FirestorePermissionError({
         path: tripRef.path,
         operation: 'delete',
-      });
-      errorEmitter.emit('permission-error', permissionError);
-      toast({ title: "Ошибка удаления", variant: "destructive" });
+      }));
     });
 };
 
@@ -171,7 +165,6 @@ export const handleSaveExpense = (
         operation: editingExpenseId ? 'update' : 'create',
         requestResourceData: cleanData,
       }));
-      toast({ title: "Ошибка сохранения расхода", variant: "destructive" });
     });
 };
 
@@ -195,6 +188,5 @@ export const handleDeleteExpense = (
         path: expenseRef.path,
         operation: 'delete',
       }));
-      toast({ title: "Ошибка удаления расхода", variant: "destructive" });
     });
 };
