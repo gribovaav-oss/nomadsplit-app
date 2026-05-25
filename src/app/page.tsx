@@ -62,8 +62,8 @@ import {
 import { collection, query, orderBy, FirestoreDataConverter, DocumentData } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 
-// Cache Buster: 2026-05-25T13:15:00 - DEPLOY FORCE v1.5.1
-const APP_VERSION = "v1.5.1";
+// Cache Buster: 2026-05-25T14:50:00 - DEPLOY FORCE v1.6.0
+const APP_VERSION = "v1.6.0";
 const APP_NAME = "Money & Travel";
 
 const getConverter = <T,>(): FirestoreDataConverter<T> => ({
@@ -429,7 +429,7 @@ export default function MoneyTravelApp() {
       </main>
 
       <AlertDialog open={!!tripToDelete} onOpenChange={(open) => !open && setTripToDelete(null)}>
-        <AlertDialogContent className="rounded-[3rem] z-[500] border-none shadow-2xl p-8 max-w-sm">
+        <AlertDialogContent className="rounded-[3rem] z-[1000] border-none shadow-2xl p-8 max-w-sm">
           <AlertDialogHeader className="space-y-4">
             <div className="h-20 w-20 rounded-full bg-destructive/10 flex items-center justify-center text-destructive mx-auto">
               <Trash2 className="h-10 w-10" />
