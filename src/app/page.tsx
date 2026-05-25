@@ -62,8 +62,8 @@ import {
 import { collection, query, orderBy, FirestoreDataConverter, DocumentData } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 
-// Cache Buster: 2026-05-25T14:30:00 - CRITICAL RESET v1.0.4
-const APP_VERSION = "v1.0.4";
+// Cache Buster: 2026-05-25T14:30:00 - CRITICAL RESET v1.1.0
+const APP_VERSION = "v1.1.0";
 const APP_NAME = "Money & Travel";
 
 const getConverter = <T,>(): FirestoreDataConverter<T> => ({
@@ -361,7 +361,7 @@ export default function MoneyTravelApp() {
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                 {trips.map((trip: Trip) => (
-                  <div key={trip.id} className="relative">
+                  <div key={trip.id} className="relative group">
                     <Card 
                       className="border-none shadow-xl rounded-[2.5rem] bg-white cursor-pointer hover:shadow-2xl transition-all overflow-hidden h-full" 
                       onClick={() => setActiveTripId(trip.id)}
@@ -380,20 +380,29 @@ export default function MoneyTravelApp() {
                       </CardContent>
                     </Card>
                     
+                    {/* Floating controls for the main screen */}
                     <div className="absolute top-4 right-4 flex gap-2 z-[60]">
                       <Button 
                         variant="ghost" 
                         size="icon" 
-                        className="h-10 w-10 rounded-xl bg-white/80 backdrop-blur shadow-sm hover:bg-primary hover:text-white"
-                        onClick={(e) => { e.stopPropagation(); handleShareTrip(trip); }}
+                        className="h-10 w-10 rounded-xl bg-white/90 backdrop-blur shadow-sm hover:bg-primary hover:text-white"
+                        onClick={(e) => { 
+                          e.stopPropagation(); 
+                          e.preventDefault();
+                          handleShareTrip(trip); 
+                        }}
                       >
                         <Share2 className="h-5 w-5" />
                       </Button>
                       <Button 
                         variant="ghost" 
                         size="icon" 
-                        className="h-10 w-10 rounded-xl bg-white/80 backdrop-blur shadow-sm hover:bg-destructive hover:text-white"
-                        onClick={(e) => { e.stopPropagation(); setTripToDelete(trip.id); }}
+                        className="h-10 w-10 rounded-xl bg-white/90 backdrop-blur shadow-sm hover:bg-destructive hover:text-white"
+                        onClick={(e) => { 
+                          e.stopPropagation(); 
+                          e.preventDefault();
+                          setTripToDelete(trip.id); 
+                        }}
                       >
                         <Trash2 className="h-5 w-5" />
                       </Button>
@@ -421,8 +430,9 @@ export default function MoneyTravelApp() {
         </div>
       </main>
 
+      {/* Delete Confirmation Dialog with high z-index portal */}
       <AlertDialog open={!!tripToDelete} onOpenChange={(open) => !open && setTripToDelete(null)}>
-        <AlertDialogContent className="rounded-[2.5rem] z-[500] border-none shadow-2xl">
+        <AlertDialogContent className="rounded-[2.5rem] z-[1000] border-none shadow-2xl">
           <AlertDialogHeader>
             <AlertDialogTitle className="font-black text-xl">Удалить поездку?</AlertDialogTitle>
             <AlertDialogDescription className="font-bold text-muted-foreground">

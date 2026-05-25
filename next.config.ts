@@ -11,6 +11,7 @@ const nextConfig: NextConfig = {
   eslint: {
     ignoreDuringBuilds: true,
   },
+  // В Next.js 15 лимит bodySizeLimit настраивается через экспериментальный флаг serverActions
   experimental: {
     serverActions: {
       bodySizeLimit: '10mb',
