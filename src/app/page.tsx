@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
@@ -86,6 +87,7 @@ export default function NomadSplitApp() {
   const tripsQuery = useMemo(() => db ? collection(db, 'trips') : null, [db]);
   const { data: allTrips = [] } = useCollection<Trip>(tripsQuery);
 
+  // Фильтрация поездок: только те, где я владелец или участник
   const trips = useMemo(() => {
     if (!authUser) return [];
     return allTrips.filter(t => 
@@ -113,6 +115,7 @@ export default function NomadSplitApp() {
     return null;
   }, [authUser]);
 
+  // Обработка приглашения по ссылке
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const inviteTripId = params.get('tripId');
@@ -241,6 +244,7 @@ export default function NomadSplitApp() {
         />
       )}
 
+      {/* Сайдбар */}
       <aside className={cn(
         "bg-white border-r transition-all duration-300 z-50 fixed inset-y-0 left-0 shadow-2xl flex flex-col overflow-hidden",
         isSidebarOpen ? 'w-72' : 'w-0 -translate-x-full'
@@ -298,6 +302,7 @@ export default function NomadSplitApp() {
       </aside>
 
       <main className="flex-1 flex flex-col h-full bg-background relative overflow-hidden">
+        {/* Шапка с центрированным заголовком и иконками */}
         <header className="h-16 bg-white border-b flex items-center px-4 sticky top-0 safe-top z-40 w-full shrink-0">
           <div className="w-10 flex items-center justify-start">
             {activeTripId ? (
@@ -381,10 +386,12 @@ export default function NomadSplitApp() {
                     </div>
                   </div>
                 </div>
+
                 <TabsList className="bg-muted/50 p-1.5 rounded-2xl h-14 w-full grid grid-cols-2">
                   <TabsTrigger value="expenses" className="rounded-xl font-bold h-full">Траты</TabsTrigger>
                   <TabsTrigger value="settle" className="rounded-xl font-bold h-full">Расчеты</TabsTrigger>
                 </TabsList>
+
                 <TabsContent value="expenses" className="space-y-4">
                   <div className="relative">
                     <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -423,6 +430,7 @@ export default function NomadSplitApp() {
                     ))}
                   </div>
                 </TabsContent>
+
                 <TabsContent value="settle">
                   <SettlementDashboard 
                     trip={activeTrip} 
@@ -479,6 +487,7 @@ export default function NomadSplitApp() {
                     </CardContent>
                   </Card>
                 ))}
+                
                 <Card 
                   className="border-2 border-dashed border-primary/20 bg-primary/5 rounded-[2.5rem] cursor-pointer flex flex-col items-center justify-center py-16 group hover:bg-primary/[0.08] transition-all" 
                   onClick={() => setShowAddTrip(true)}
@@ -494,6 +503,7 @@ export default function NomadSplitApp() {
         </ScrollArea>
       </main>
 
+      {/* Диалоги */}
       <AlertDialog open={!!joiningTrip} onOpenChange={(open) => !open && setJoiningTrip(null)}>
         <AlertDialogContent className="rounded-[2.5rem] p-8 border-none">
           <AlertDialogHeader>
@@ -537,31 +547,7 @@ export default function NomadSplitApp() {
         </AlertDialogContent>
       </AlertDialog>
 
-      <Dialog open={showProfileSettings} onOpenChange={setShowProfileSettings}>
-        <DialogContent className="max-w-sm rounded-[3rem] p-10 border-none">
-          <DialogHeader><DialogTitle className="text-2xl font-black text-primary mb-6 text-center">Профиль</DialogTitle></DialogHeader>
-          <div className="space-y-4">
-             <Button variant="destructive" onClick={() => handleLogout(auth, toast, setShowProfileSettings, setActiveTripId)} className="w-full h-14 rounded-2xl font-bold"><LogOut className="h-5 w-5 mr-3" /> Выйти</Button>
-          </div>
-        </DialogContent>
-      </Dialog>
-
-      {(showAddExpense || editingExpense) && (
-        <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm p-0 sm:p-4 overflow-hidden">
-          <div className="w-full max-w-md bg-white rounded-t-[3rem] sm:rounded-[3rem] p-2 animate-in slide-in-from-bottom duration-300">
-            <ExpenseForm 
-              tripId={activeTripId!}
-              tripOwnerId={activeTrip?.ownerId || ''}
-              participants={activeTrip?.participants || []}
-              currentUser={currentUser!}
-              onSave={onSaveExpenseHandler}
-              onCancel={() => { setShowAddExpense(false); setEditingExpense(undefined); }}
-              initialData={editingExpense}
-            />
-          </div>
-        </div>
-      )}
-
+      {/* Форма добавления поездки с участниками */}
       {showAddTrip && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto">
           <Card className="w-full max-w-md bg-white rounded-[3rem] p-8 border-none shadow-2xl">
@@ -594,7 +580,7 @@ export default function NomadSplitApp() {
                   </div>
                 </div>
 
-                {/* Блок добавления участников по почте */}
+                {/* Блок добавления участников при создании */}
                 <div className="space-y-3 pt-4 border-t border-dashed">
                   <Label className="text-xs font-bold text-muted-foreground uppercase ml-1">Участники</Label>
                   <div className="flex gap-2">
@@ -651,6 +637,34 @@ export default function NomadSplitApp() {
         </div>
       )}
 
+      {/* Форма расхода */}
+      {(showAddExpense || editingExpense) && (
+        <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm p-0 sm:p-4 overflow-hidden">
+          <div className="w-full max-w-md bg-white rounded-t-[3rem] sm:rounded-[3rem] p-2 animate-in slide-in-from-bottom duration-300">
+            <ExpenseForm 
+              tripId={activeTripId!}
+              tripOwnerId={activeTrip?.ownerId || ''}
+              participants={activeTrip?.participants || []}
+              currentUser={currentUser!}
+              onSave={onSaveExpenseHandler}
+              onCancel={() => { setShowAddExpense(false); setEditingExpense(undefined); }}
+              initialData={editingExpense}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Настройки профиля */}
+      <Dialog open={showProfileSettings} onOpenChange={setShowProfileSettings}>
+        <DialogContent className="max-w-sm rounded-[3rem] p-10 border-none">
+          <DialogHeader><DialogTitle className="text-2xl font-black text-primary mb-6 text-center">Профиль</DialogTitle></DialogHeader>
+          <div className="space-y-4">
+             <Button variant="destructive" onClick={() => handleLogout(auth, toast, setShowProfileSettings, setActiveTripId)} className="w-full h-14 rounded-2xl font-bold"><LogOut className="h-5 w-5 mr-3" /> Выйти</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+      
+      {/* Настройки поездки */}
       {showEditTrip && tripToEdit && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto">
           <Card className="w-full max-w-md bg-white rounded-[3rem] p-8 border-none shadow-2xl">

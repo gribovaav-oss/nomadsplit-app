@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
@@ -8,7 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Participant, Expense, Receipt } from '@/lib/types';
-import { Loader2, Sparkles, User, Wallet, Tag, Calendar as CalendarIcon, FileText, Camera } from 'lucide-react';
+import { Loader2, Sparkles, User, Wallet, Tag, Calendar as CalendarIcon, FileText, Camera, X } from 'lucide-react';
 import { parseReceipt } from '@/ai/flows/ai-receipt-parser';
 import { useToast } from '@/hooks/use-toast';
 
@@ -71,7 +72,6 @@ export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, on
 
     const isPdf = file.type === 'application/pdf';
     
-    // Если PDF, просто сохраняем как документ без AI парсинга (или с уведомлением)
     if (isPdf) {
       toast({ title: "PDF добавлен", description: "Документы PDF сохраняются без автозаполнения." });
       const reader = new FileReader();
@@ -121,7 +121,7 @@ export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, on
   };
 
   return (
-    <Card className="w-full max-w-md mx-auto border-none shadow-2xl bg-white overflow-hidden rounded-[2rem]">
+    <Card className="w-full max-sm:max-w-md mx-auto border-none shadow-2xl bg-white overflow-hidden rounded-[2rem]">
       <CardHeader className="bg-primary/5 pb-6 pt-6 flex flex-row items-center justify-between">
         <CardTitle className="flex items-center gap-3 text-xl font-headline font-bold text-primary">
           <div className="h-10 w-10 rounded-xl bg-primary flex items-center justify-center text-white shadow-lg shadow-primary/20">
