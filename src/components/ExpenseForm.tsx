@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
@@ -9,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Participant, Expense, Receipt } from '@/lib/types';
-import { Loader2, Sparkles, User, Wallet, Tag, Calendar as CalendarIcon, Camera } from 'lucide-react';
+import { Loader2, Sparkles, User, Wallet, Tag, Calendar as CalendarIcon, FileText, Camera } from 'lucide-react';
 import { parseReceipt } from '@/ai/flows/ai-receipt-parser';
 import { useToast } from '@/hooks/use-toast';
 
@@ -70,24 +69,46 @@ export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, on
     const file = e.target.files?.[0];
     if (!file) return;
 
+    const isPdf = file.type === 'application/pdf';
+    
+    // Если PDF, просто сохраняем как документ без AI парсинга (или с уведомлением)
+    if (isPdf) {
+      toast({ title: "PDF добавлен", description: "Документы PDF сохраняются без автозаполнения." });
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        setReceipt({
+          url: event.target?.result as string,
+          name: file.name,
+          type: 'pdf'
+        });
+      };
+      reader.readAsDataURL(file);
+      return;
+    }
+
     setIsParsing(true);
     try {
       const reader = new FileReader();
       reader.onload = async (event) => {
         const base64 = event.target?.result as string;
-        const result = await parseReceipt({ photoDataUri: base64 });
+        setReceipt({ url: base64, name: file.name, type: 'image' });
         
-        if (result) {
-          setDescription(result.description);
-          setAmount(result.amount.toString());
-          setCurrency(result.currency);
-          setDate(result.date);
-          toast({ title: "Чек распознан!", description: "Данные заполнены автоматически." });
+        try {
+          const result = await parseReceipt({ photoDataUri: base64 });
+          if (result) {
+            setDescription(result.description);
+            setAmount(result.amount.toString());
+            setCurrency(result.currency);
+            setDate(result.date);
+            toast({ title: "Чек распознан!", description: "Данные заполнены автоматически." });
+          }
+        } catch (aiError) {
+          console.error("AI Error:", aiError);
         }
       };
       reader.readAsDataURL(file);
     } catch (error) {
-      toast({ title: "Ошибка распознавания", variant: "destructive" });
+      toast({ title: "Ошибка чтения", variant: "destructive" });
     } finally {
       setIsParsing(false);
     }
@@ -124,7 +145,7 @@ export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, on
           type="file" 
           ref={fileInputRef} 
           className="hidden" 
-          accept="image/*" 
+          accept="image/*,application/pdf" 
           onChange={handleFileUpload}
         />
       </CardHeader>
@@ -142,6 +163,16 @@ export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, on
               className="h-14 rounded-2xl px-4 text-base font-medium border-muted bg-muted/5"
             />
           </div>
+
+          {receipt && (
+            <div className="p-3 bg-muted/20 rounded-xl flex items-center gap-3 border border-dashed">
+              {receipt.type === 'pdf' ? <FileText className="h-6 w-6 text-primary" /> : <Camera className="h-6 w-6 text-primary" />}
+              <span className="text-xs font-bold truncate flex-1">{receipt.name || 'Документ прикреплен'}</span>
+              <Button type="button" variant="ghost" size="icon" className="h-6 w-6" onClick={() => setReceipt(undefined)}>
+                <X className="h-3 w-3" />
+              </Button>
+            </div>
+          )}
           
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">

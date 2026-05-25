@@ -29,6 +29,8 @@ export interface Expense {
 
 export interface Receipt {
   url: string;
+  name?: string;
+  type?: 'image' | 'pdf';
   parsedData?: any; 
 }
 

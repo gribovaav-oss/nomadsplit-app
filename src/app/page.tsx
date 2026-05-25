@@ -13,7 +13,9 @@ import {
   Settings,
   Trash2,
   LogIn,
-  Share2
+  Share2,
+  UserPlus,
+  Mail
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -21,7 +23,7 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Label } from '@/components/ui/label';
-import { Trip, Expense } from '@/lib/types';
+import { Trip, Expense, Participant } from '@/lib/types';
 import { ExpenseForm } from '@/components/ExpenseForm';
 import { SettlementDashboard } from '@/components/SettlementDashboard';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -76,6 +78,11 @@ export default function NomadSplitApp() {
   const [tripToDelete, setTripToDelete] = useState<string | null>(null);
   const [joiningTrip, setJoiningTrip] = useState<Trip | null>(null);
 
+  // Состояние для добавления участников при создании поездки
+  const [newTripParticipants, setNewTripParticipants] = useState<{name: string, email: string}[]>([]);
+  const [pName, setPName] = useState('');
+  const [pEmail, setPEmail] = useState('');
+
   const tripsQuery = useMemo(() => db ? collection(db, 'trips') : null, [db]);
   const { data: allTrips = [] } = useCollection<Trip>(tripsQuery);
 
@@ -83,7 +90,7 @@ export default function NomadSplitApp() {
     if (!authUser) return [];
     return allTrips.filter(t => 
       t.ownerId === authUser.uid || 
-      t.participants?.some(p => p.id === authUser.uid)
+      t.participants?.some(p => p.email === authUser.email || p.id === authUser.uid)
     );
   }, [allTrips, authUser]);
 
@@ -185,6 +192,13 @@ export default function NomadSplitApp() {
       setShowEditTrip(false);
       setTripToEdit(null);
     });
+  };
+
+  const addParticipantToNewTrip = () => {
+    if (!pName) return;
+    setNewTripParticipants([...newTripParticipants, { name: pName, email: pEmail }]);
+    setPName('');
+    setPEmail('');
   };
 
   if (authLoading) {
@@ -297,8 +311,8 @@ export default function NomadSplitApp() {
             )}
           </div>
           
-          <div className="flex-1 flex justify-center overflow-hidden">
-            <h1 className="font-black text-foreground truncate text-sm uppercase tracking-tight px-2 text-center w-full">
+          <div className="flex-1 flex justify-center overflow-hidden px-2">
+            <h1 className="font-black text-foreground truncate text-sm uppercase tracking-tight text-center w-full">
               {activeTripId ? (activeTrip?.name || 'Поездка') : 'Мои поездки'}
             </h1>
           </div>
@@ -319,7 +333,7 @@ export default function NomadSplitApp() {
             {activeTripId && activeTrip ? (
               <Tabs defaultValue="expenses" className="space-y-6">
                 <div className="bg-white p-6 rounded-[2.5rem] shadow-xl border border-primary/5">
-                  <div className="flex flex-col gap-2">
+                  <div className="flex flex-col gap-3">
                     <div className="flex items-center justify-between">
                       <h2 className="text-2xl font-black text-primary leading-tight truncate">{activeTrip.name}</h2>
                       <div className="flex items-center gap-1">
@@ -344,17 +358,32 @@ export default function NomadSplitApp() {
                         </Button>
                       </div>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <Badge variant="outline" className="rounded-xl px-4 py-1.5 bg-primary/5 text-primary border-primary/10 font-bold">
-                        <Calendar className="h-3 w-3 mr-2" />
-                        {activeTrip.startDate} — {activeTrip.endDate}
-                      </Badge>
+                    
+                    <div className="space-y-3">
+                      <div className="flex items-center gap-2">
+                        <Badge variant="outline" className="rounded-xl px-4 py-1.5 bg-primary/5 text-primary border-primary/10 font-bold">
+                          <Calendar className="h-3 w-3 mr-2" />
+                          {activeTrip.startDate} — {activeTrip.endDate}
+                        </Badge>
+                      </div>
+                      
+                      {/* Список участников под названием */}
+                      <div className="flex flex-wrap gap-2 pt-2 border-t border-dashed">
+                        {activeTrip.participants?.map((p: Participant) => (
+                          <div key={p.id} className="flex items-center gap-1.5 px-3 py-1 bg-muted/40 rounded-full">
+                            <div className="h-5 w-5 rounded-full bg-primary/10 flex items-center justify-center text-primary text-[10px] font-black">
+                              {p.name[0]}
+                            </div>
+                            <span className="text-[11px] font-bold text-muted-foreground">{p.name}</span>
+                          </div>
+                        ))}
+                      </div>
                     </div>
                   </div>
                 </div>
                 <TabsList className="bg-muted/50 p-1.5 rounded-2xl h-14 w-full grid grid-cols-2">
                   <TabsTrigger value="expenses" className="rounded-xl font-bold h-full">Траты</TabsTrigger>
-                  <TabsTrigger value="settle" className="rounded-xl font-bold h-full">Расчеты</TabsTrigger>
+                  <TabsTrigger value="settle" className="rounded-xl font-bold h-full">Документы</TabsTrigger>
                 </TabsList>
                 <TabsContent value="expenses" className="space-y-4">
                   <div className="relative">
@@ -537,9 +566,15 @@ export default function NomadSplitApp() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto">
           <Card className="w-full max-w-md bg-white rounded-[3rem] p-8 border-none shadow-2xl">
             <form onSubmit={(e: any) => {
-              handleAddTrip(e, db!, currentUser, [], currentUser.id, (id) => {
+              const participantsAsObjects = newTripParticipants.map(p => ({ 
+                id: `p_${Math.random().toString(36).substr(2, 9)}`, 
+                name: p.name, 
+                email: p.email 
+              }));
+              handleAddTrip(e, db!, currentUser, participantsAsObjects, currentUser.id, (id) => {
                  setActiveTripId(id);
                  setShowAddTrip(false);
+                 setNewTripParticipants([]);
               }, setShowAddTrip, () => {}, toast);
             }} className="space-y-6">
               <h3 className="text-2xl font-black text-primary text-center">Создать поездку</h3>
@@ -557,6 +592,54 @@ export default function NomadSplitApp() {
                     <Label className="text-xs font-bold text-muted-foreground uppercase ml-1">Конец</Label>
                     <Input name="end" type="date" required className="h-12 rounded-xl bg-muted/40 border-none font-bold" />
                   </div>
+                </div>
+
+                {/* Блок добавления участников по почте */}
+                <div className="space-y-3 pt-4 border-t border-dashed">
+                  <Label className="text-xs font-bold text-muted-foreground uppercase ml-1">Участники</Label>
+                  <div className="flex gap-2">
+                    <div className="flex-1 space-y-2">
+                      <Input 
+                        placeholder="Имя" 
+                        value={pName} 
+                        onChange={e => setPName(e.target.value)} 
+                        className="h-10 rounded-xl bg-muted/20 border-none"
+                      />
+                      <Input 
+                        placeholder="Email (необязательно)" 
+                        value={pEmail} 
+                        onChange={e => setPEmail(e.target.value)} 
+                        className="h-10 rounded-xl bg-muted/20 border-none"
+                      />
+                    </div>
+                    <Button 
+                      type="button" 
+                      onClick={addParticipantToNewTrip} 
+                      className="h-22 self-stretch rounded-xl"
+                    >
+                      <UserPlus className="h-5 w-5" />
+                    </Button>
+                  </div>
+                  <ScrollArea className="max-h-24">
+                    <div className="space-y-2">
+                      {newTripParticipants.map((p, idx) => (
+                        <div key={idx} className="flex items-center justify-between p-2 bg-primary/5 rounded-lg border border-primary/10">
+                          <div className="flex flex-col">
+                            <span className="text-xs font-bold text-primary">{p.name}</span>
+                            {p.email && <span className="text-[10px] text-muted-foreground">{p.email}</span>}
+                          </div>
+                          <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            className="h-6 w-6 rounded-full" 
+                            onClick={() => setNewTripParticipants(newTripParticipants.filter((_, i) => i !== idx))}
+                          >
+                            <X className="h-3 w-3" />
+                          </Button>
+                        </div>
+                      ))}
+                    </div>
+                  </ScrollArea>
                 </div>
               </div>
               <div className="flex gap-4 pt-4 border-t">
