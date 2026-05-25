@@ -5,10 +5,6 @@ import './globals.css';
 import { FirebaseClientProvider } from '@/firebase';
 import { Toaster } from '@/components/ui/toaster';
 
-// Мы используем клиентский провайдер, поэтому метаданные здесь не будут работать как в серверных компонентах,
-// но мы можем установить их через useEffect или оставить для статической генерации.
-// Для уверенности пользователя в обновлении, мы меняем заголовок в HEAD.
-
 export default function RootLayout({
   children,
 }: Readonly<{
