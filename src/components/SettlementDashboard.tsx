@@ -173,7 +173,6 @@ export function SettlementDashboard({ trip, expenses, currentUser, onEditExpense
                       <p className="text-sm font-black truncate">{p.name}</p>
                       {p.id === trip.ownerId && <p className="text-[9px] font-bold uppercase text-accent tracking-widest">Администратор</p>}
                     </div>
-                    {p.id === currentUser.id && <Badge className="rounded-lg bg-accent text-white border-none text-[9px] font-black px-2 py-0.5">ВЫ</Badge>}
                   </div>
                 ))}
               </div>

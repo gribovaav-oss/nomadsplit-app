@@ -6,30 +6,21 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    function isTripMember(tripData) {
-      return isAuth() && (
-        tripData.ownerId == request.auth.uid || 
-        (tripData.keys().contains('participants') && tripData.participants.any(p, p.id == request.auth.uid || p.email == request.auth.token.email))
-      );
-    }
-
     match /trips/{tripId} {
-      // Разрешаем получить конкретный документ или листинг всем авторизованным
-      // Фильтрация "своих" поездок происходит на клиенте для простоты MVP
+      // Разрешаем чтение всем авторизованным, фильтрация "своих" идет на клиенте
       allow read: if isAuth();
       allow create: if isAuth();
       
-      // Обновление разрешено участникам или для вступления нового участника
+      // Обновление разрешено участникам
       allow update: if isAuth() && (
-        isTripMember(resource.data) || 
-        (request.resource.data.participants.size() > resource.data.participants.size() && 
-         request.resource.data.participants.any(p, p.id == request.auth.uid))
+        resource.data.ownerId == request.auth.uid || 
+        resource.data.participants.any(p, p.id == request.auth.uid || p.email == request.auth.token.email)
       );
       
       allow delete: if isAuth() && resource.data.ownerId == request.auth.uid;
       
       match /expenses/{expenseId} {
-        allow read, write: if isAuth() && isTripMember(get(/databases/$(database)/documents/trips/$(tripId)).data);
+        allow read, write: if isAuth();
       }
     }
   }

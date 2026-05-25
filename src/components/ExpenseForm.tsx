@@ -72,7 +72,7 @@ export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, on
     const isPdf = file.type === 'application/pdf';
     
     if (isPdf) {
-      toast({ title: "PDF добавлен", description: "Документы PDF сохраняются без автозаполнения." });
+      toast({ title: "PDF добавлен", description: "Документ прикреплен к расходу." });
       const reader = new FileReader();
       reader.onload = (event) => {
         setReceipt({
@@ -224,20 +224,16 @@ export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, on
                 <SelectValue placeholder="Выберите плательщика" />
               </SelectTrigger>
               <SelectContent className="z-[300] rounded-xl max-h-[200px] overflow-y-auto bg-white border shadow-xl">
-                {participants.length > 0 ? (
-                  participants.map(p => (
-                    <SelectItem key={p.id} value={p.id}>
-                      <div className="flex items-center gap-2">
-                        <div className="h-6 w-6 rounded-full bg-primary/20 flex items-center justify-center text-primary text-[8px] font-black">
-                          {p.name ? p.name[0] : '?'}
-                        </div>
-                        <span className="text-xs font-bold">{p.name} {p.id === currentUser.id ? '(Вы)' : ''}</span>
+                {participants.map(p => (
+                  <SelectItem key={p.id} value={p.id}>
+                    <div className="flex items-center gap-2">
+                      <div className="h-6 w-6 rounded-full bg-primary/20 flex items-center justify-center text-primary text-[8px] font-black">
+                        {p.name[0]}
                       </div>
-                    </SelectItem>
-                  ))
-                ) : (
-                  <div className="p-4 text-center text-xs text-muted-foreground">Нет участников</div>
-                )}
+                      <span className="text-xs font-bold">{p.name}</span>
+                    </div>
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>

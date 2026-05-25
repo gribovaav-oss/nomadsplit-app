@@ -45,7 +45,6 @@ import {
   useFirebaseAuth,
   updateTrip,
   useAuth,
-  cleanForFirestore,
   handleDeleteTrip
 } from '@/firebase';
 import { collection, query, orderBy, doc, getDoc } from 'firebase/firestore';
@@ -66,8 +65,6 @@ export default function NomadSplitApp() {
   const [editingExpense, setEditingExpense] = useState<Expense | undefined>();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [tripToDelete, setTripToDelete] = useState<string | null>(null);
-  const [joiningTrip, setJoiningTrip] = useState<Trip | null>(null);
 
   // Состояние для новых участников при создании поездки
   const [newTripParticipants, setNewTripParticipants] = useState<{name: string, email: string}[]>([]);
@@ -104,25 +101,6 @@ export default function NomadSplitApp() {
     return null;
   }, [authUser]);
 
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const inviteTripId = params.get('tripId');
-    
-    if (inviteTripId && db && currentUser) {
-      const isMember = trips.some(t => t.id === inviteTripId);
-      if (!isMember) {
-        getDoc(doc(db, 'trips', inviteTripId)).then((snap) => {
-          if (snap.exists()) {
-            setJoiningTrip({ id: snap.id, ...snap.data() } as Trip);
-          }
-        });
-      } else {
-        setActiveTripId(inviteTripId);
-        window.history.replaceState({}, '', window.location.pathname);
-      }
-    }
-  }, [db, currentUser, trips]);
-
   const handleShareTrip = (trip: Trip) => {
     const shareUrl = `${window.location.origin}${window.location.pathname}?tripId=${trip.id}`;
     if (navigator.share) {
@@ -158,37 +136,35 @@ export default function NomadSplitApp() {
         "bg-white border-r transition-all duration-300 z-50 fixed inset-y-0 left-0 shadow-2xl flex flex-col overflow-hidden",
         isSidebarOpen ? 'w-72' : 'w-0 -translate-x-full'
       )}>
-        {isSidebarOpen && (
-          <div className="p-6 flex flex-col h-full">
-            <div className="flex items-center justify-between mb-8">
-              <span className="font-black text-primary text-lg">NomadSplit</span>
-              <Button variant="ghost" size="icon" onClick={() => setIsSidebarOpen(false)} className="rounded-xl"><X className="h-6 w-6" /></Button>
-            </div>
-            <ScrollArea className="flex-1">
-              <div className="space-y-1">
-                <button onClick={() => { setActiveTripId(null); setIsSidebarOpen(false); }} className={cn("w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all", activeTripId === null ? 'bg-primary text-white shadow-lg' : 'hover:bg-muted text-muted-foreground')}>
-                  <MapPin className="h-5 w-5" /> <span className="text-sm font-bold">Все поездки</span>
-                </button>
-                {trips.map((trip: Trip) => (
-                  <button key={trip.id} onClick={() => { setActiveTripId(trip.id); setIsSidebarOpen(false); }} className={cn("w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all", activeTripId === trip.id ? 'bg-primary text-white shadow-lg' : 'hover:bg-muted text-muted-foreground')}>
-                    <div className={cn("h-2 w-2 rounded-full", activeTripId === trip.id ? 'bg-white' : 'bg-primary/40')} />
-                    <span className="text-sm font-bold truncate">{trip.name}</span>
-                  </button>
-                ))}
-              </div>
-            </ScrollArea>
-            <div className="pt-6 border-t mt-auto">
-              <button onClick={() => { setShowProfileSettings(true); setIsSidebarOpen(false); }} className="w-full flex items-center gap-3 p-3 bg-muted/40 rounded-2xl text-left hover:bg-muted/60 transition-colors">
-                <div className="h-10 w-10 rounded-full bg-primary flex items-center justify-center text-white font-black">{currentUser.name[0]}</div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-bold truncate">{currentUser.name}</p>
-                  <p className="text-[10px] text-muted-foreground font-bold uppercase">Профиль</p>
-                </div>
-                <Settings className="h-4 w-4 text-muted-foreground" />
-              </button>
-            </div>
+        <div className="p-6 flex flex-col h-full">
+          <div className="flex items-center justify-between mb-8">
+            <span className="font-black text-primary text-lg">NomadSplit</span>
+            <Button variant="ghost" size="icon" onClick={() => setIsSidebarOpen(false)} className="rounded-xl"><X className="h-6 w-6" /></Button>
           </div>
-        )}
+          <ScrollArea className="flex-1">
+            <div className="space-y-1">
+              <button onClick={() => { setActiveTripId(null); setIsSidebarOpen(false); }} className={cn("w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all", activeTripId === null ? 'bg-primary text-white shadow-lg' : 'hover:bg-muted text-muted-foreground')}>
+                <MapPin className="h-5 w-5" /> <span className="text-sm font-bold">Все поездки</span>
+              </button>
+              {trips.map((trip: Trip) => (
+                <button key={trip.id} onClick={() => { setActiveTripId(trip.id); setIsSidebarOpen(false); }} className={cn("w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all", activeTripId === trip.id ? 'bg-primary text-white shadow-lg' : 'hover:bg-muted text-muted-foreground')}>
+                  <div className={cn("h-2 w-2 rounded-full", activeTripId === trip.id ? 'bg-white' : 'bg-primary/40')} />
+                  <span className="text-sm font-bold truncate">{trip.name}</span>
+                </button>
+              ))}
+            </div>
+          </ScrollArea>
+          <div className="pt-6 border-t mt-auto">
+            <button onClick={() => { setShowProfileSettings(true); setIsSidebarOpen(false); }} className="w-full flex items-center gap-3 p-3 bg-muted/40 rounded-2xl text-left hover:bg-muted/60 transition-colors">
+              <div className="h-10 w-10 rounded-full bg-primary flex items-center justify-center text-white font-black">{currentUser.name[0]}</div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-bold truncate">{currentUser.name}</p>
+                <p className="text-[10px] text-muted-foreground font-bold uppercase">Профиль</p>
+              </div>
+              <Settings className="h-4 w-4 text-muted-foreground" />
+            </button>
+          </div>
+        </div>
       </aside>
 
       <main className="flex-1 flex flex-col h-full bg-background relative overflow-hidden">
@@ -391,7 +367,7 @@ export default function NomadSplitApp() {
               <div className="space-y-3 pt-6 border-t">
                 <Button type="submit" className="w-full h-12 rounded-xl bg-primary text-white font-bold">Сохранить</Button>
                 <Button type="button" variant="ghost" className="w-full h-12 rounded-xl font-bold" onClick={() => handleShareTrip(tripToEdit)}><Share2 className="h-4 w-4 mr-2" /> Поделиться</Button>
-                {tripToEdit.ownerId === currentUser.id && <Button type="button" variant="ghost" className="w-full h-12 rounded-xl text-destructive font-bold" onClick={() => { setTripToDelete(tripToEdit.id); handleDeleteTrip(db!, tripToEdit.id, toast, () => { setShowEditTrip(false); setActiveTripId(null); }); }}><Trash2 className="h-4 w-4 mr-2" /> Удалить</Button>}
+                {tripToEdit.ownerId === currentUser.id && <Button type="button" variant="ghost" className="w-full h-12 rounded-xl text-destructive font-bold" onClick={() => { handleDeleteTrip(db!, tripToEdit.id, toast, () => { setShowEditTrip(false); setActiveTripId(null); }); }}><Trash2 className="h-4 w-4 mr-2" /> Удалить</Button>}
               </div>
             </form>
           </Card>

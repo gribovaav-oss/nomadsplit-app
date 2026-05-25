@@ -31,7 +31,6 @@ export interface Receipt {
   url: string;
   name?: string;
   type?: 'image' | 'pdf';
-  parsedData?: any; 
 }
 
 export interface Settlement {
