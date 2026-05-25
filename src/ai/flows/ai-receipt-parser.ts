@@ -30,7 +30,7 @@ const parseReceiptFlow = ai.defineFlow(
   },
   async input => {
     const {output} = await ai.generate({
-      model: 'gemini-pro',
+      model: 'googleai/gemini-1.5-flash',
       prompt: `Ты — эксперт по анализу чеков. Распознай данные с предоставленного изображения. 
       Если на чеке несколько покупок, выдели общую сумму. 
       Верни описание (что куплено), сумму (число), валюту и дату.
