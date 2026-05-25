@@ -11,7 +11,14 @@ const nextConfig: NextConfig = {
   eslint: {
     ignoreDuringBuilds: true,
   },
-  // Удалены экспериментальные ключи, вызывающие предупреждения в логах
+  experimental: {
+    // Исправление предупреждений CORS в облачной среде
+    allowedDevOrigins: [
+      "*.cloudworkstations.dev",
+      "*.web.app",
+      "*.firebaseapp.com"
+    ]
+  }
 };
 
 export default nextConfig;

@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
@@ -52,7 +51,7 @@ import {
 import { collection, query, orderBy, FirestoreDataConverter, DocumentData } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 
-const APP_VERSION = "v0.3.0";
+const APP_VERSION = "v0.3.1";
 const APP_NAME = "Money & Travel";
 
 const getConverter = <T,>(): FirestoreDataConverter<T> => ({
@@ -126,7 +125,7 @@ export default function MoneyTravelApp() {
     }
   };
 
-  const onDeleteTripClick = (e: React.MouseEvent, tripId: string) => {
+  const onDeleteTripClick = (e: React.MouseEvent | React.TouchEvent, tripId: string) => {
     e.preventDefault();
     e.stopPropagation();
     if (!db) return;
@@ -356,19 +355,23 @@ export default function MoneyTravelApp() {
                         <div className="h-14 w-14 rounded-2xl bg-primary/5 flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
                           <MapPin className="h-7 w-7" />
                         </div>
-                        <div className="flex gap-1">
-                          <Button variant="ghost" size="icon" className="rounded-xl h-10 w-10" onClick={(e) => { e.stopPropagation(); handleShareTrip(trip); }}>
+                        <div className="flex gap-2 items-center">
+                          <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            className="rounded-xl h-10 w-10 text-muted-foreground hover:text-primary z-20" 
+                            onClick={(e) => { e.stopPropagation(); handleShareTrip(trip); }}
+                          >
                             <Share2 className="h-5 w-5" />
                           </Button>
-                          {(trip.ownerId === currentUser.id || !trip.ownerId) && (
-                            <button 
-                              type="button"
-                              className="h-10 w-10 flex items-center justify-center rounded-xl text-destructive hover:bg-destructive/10 transition-colors z-10" 
-                              onClick={(e) => onDeleteTripClick(e, trip.id)}
-                            >
-                              <Trash2 className="h-5 w-5" />
-                            </button>
-                          )}
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="rounded-xl h-10 w-10 text-destructive hover:bg-destructive/10 z-30"
+                            onClick={(e) => onDeleteTripClick(e, trip.id)}
+                          >
+                            <Trash2 className="h-5 w-5" />
+                          </Button>
                         </div>
                       </div>
                       <h3 className="text-2xl font-black text-primary truncate mb-2">{trip.name}</h3>
@@ -570,22 +573,21 @@ export default function MoneyTravelApp() {
               </div>
               <div className="space-y-3 pt-6 border-t">
                 <Button type="submit" className="w-full h-12 rounded-xl bg-primary text-white font-bold">Сохранить</Button>
-                {(tripToEdit.ownerId === currentUser?.id || !tripToEdit.ownerId) && (
-                  <button 
-                    type="button" 
-                    className="w-full h-12 flex items-center justify-center rounded-xl text-destructive font-bold hover:bg-destructive/10 transition-colors" 
-                    onClick={() => {
-                      if (window.confirm('Удалить эту поездку навсегда?')) {
-                        handleDeleteTrip(db!, tripToEdit.id, toast, () => {
-                          setShowEditTrip(false);
-                          setActiveTripId(null);
-                        });
-                      }
-                    }}
-                  >
-                    <Trash2 className="h-4 w-4 mr-2" /> Удалить
-                  </button>
-                )}
+                <Button 
+                  type="button" 
+                  variant="destructive"
+                  className="w-full h-12 rounded-xl font-bold" 
+                  onClick={() => {
+                    if (window.confirm('Удалить эту поездку навсегда?')) {
+                      handleDeleteTrip(db!, tripToEdit.id, toast, () => {
+                        setShowEditTrip(false);
+                        setActiveTripId(null);
+                      });
+                    }
+                  }}
+                >
+                  <Trash2 className="h-4 w-4 mr-2" /> Удалить поездку
+                </Button>
               </div>
             </form>
           </Card>
