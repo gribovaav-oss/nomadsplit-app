@@ -51,7 +51,7 @@ import {
 import { collection, query, orderBy, FirestoreDataConverter, DocumentData } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 
-const APP_VERSION = "v0.2.6";
+const APP_VERSION = "v0.2.7";
 const APP_NAME = "Money & Travel";
 
 const getConverter = <T,>(): FirestoreDataConverter<T> => ({
@@ -82,7 +82,6 @@ export default function MoneyTravelApp() {
   const [pName, setPName] = useState('');
   const [pEmail, setPEmail] = useState('');
 
-  // Стабилизируем запрос поездок
   const tripsQuery = useMemoFirebase(() => 
     db ? collection(db, 'trips').withConverter(getConverter<Trip>()) : null, 
   [db]);
@@ -98,7 +97,6 @@ export default function MoneyTravelApp() {
 
   const activeTrip = useMemo(() => trips.find((t: Trip) => t.id === activeTripId), [trips, activeTripId]);
 
-  // Стабилизируем запрос трат
   const expensesQuery = useMemoFirebase(() => {
     if (!db || !activeTripId) return null;
     return query(collection(db, 'trips', activeTripId, 'expenses'), orderBy('date', 'desc')).withConverter(getConverter<Expense>());
@@ -128,10 +126,15 @@ export default function MoneyTravelApp() {
   };
 
   const onDeleteTripClick = (e: React.MouseEvent, tripId: string) => {
+    e.preventDefault();
     e.stopPropagation();
+    if (!db) return;
+    
     if (confirm('Удалить эту поездку навсегда? Все расходы будут потеряны.')) {
-      handleDeleteTrip(db!, tripId, toast, () => {
-        if (activeTripId === tripId) setActiveTripId(null);
+      handleDeleteTrip(db, tripId, toast, () => {
+        if (activeTripId === tripId) {
+          setActiveTripId(null);
+        }
       });
     }
   };
@@ -357,7 +360,12 @@ export default function MoneyTravelApp() {
                             <Share2 className="h-5 w-5" />
                           </Button>
                           {trip.ownerId === currentUser.id && (
-                            <Button variant="ghost" size="icon" className="rounded-xl h-10 w-10 text-destructive hover:bg-destructive/10" onClick={(e) => onDeleteTripClick(e, trip.id)}>
+                            <Button 
+                              variant="ghost" 
+                              size="icon" 
+                              className="rounded-xl h-10 w-10 text-destructive hover:bg-destructive/10" 
+                              onClick={(e) => onDeleteTripClick(e, trip.id)}
+                            >
                               <Trash2 className="h-5 w-5" />
                             </Button>
                           )}

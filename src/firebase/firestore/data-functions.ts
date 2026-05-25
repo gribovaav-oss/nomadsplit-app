@@ -108,7 +108,7 @@ export const handleAddTrip = (
   toast({ title: "Поездка создана!" });
 };
 
-export const handleDeleteTrip = async (
+export const handleDeleteTrip = (
   db: Firestore,
   tripId: string,
   toast: (options: any) => void,
@@ -175,7 +175,7 @@ export const handleSaveExpense = (
     });
 };
 
-export const handleDeleteExpense = async (
+export const handleDeleteExpense = (
   db: Firestore,
   tripId: string,
   expenseId: string,
