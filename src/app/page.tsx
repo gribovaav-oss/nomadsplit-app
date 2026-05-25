@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
@@ -62,8 +61,8 @@ import {
 import { collection, query, orderBy, FirestoreDataConverter, DocumentData } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 
-// Major Release v2.0.0
-const APP_VERSION = "v2.0.0";
+// Major Release v2.0.1 (Hotfix)
+const APP_VERSION = "v2.0.1";
 const APP_NAME = "Money & Travel";
 
 const getConverter = <T,>(): FirestoreDataConverter<T> => ({
@@ -94,6 +93,12 @@ export default function MoneyTravelApp() {
   const [newTripParticipants, setNewTripParticipants] = useState<{name: string, email: string}[]>([]);
   const [pName, setPName] = useState('');
   const [pEmail, setPEmail] = useState('');
+
+  const doLogout = async () => {
+    await handleLogout(auth, toast);
+    setShowProfileSettings(false);
+    setActiveTripId(null);
+  };
 
   // SECURE QUERY: Absolutely gated by authUser
   const tripsQuery = useMemoFirebase(() => {
@@ -604,7 +609,7 @@ export default function MoneyTravelApp() {
           </div>
           <Button 
             variant="destructive" 
-            onClick={() => handleLogout(auth, toast, setShowProfileSettings, setActiveTripId)} 
+            onClick={doLogout} 
             className="w-full h-14 rounded-2xl font-bold"
           >
             <LogOut className="h-5 w-5 mr-3" /> Выйти

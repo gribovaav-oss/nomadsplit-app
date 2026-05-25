@@ -1,7 +1,6 @@
-
 'use client';
 
-import { doc, setDoc, updateDoc, deleteDoc, Firestore, getDoc } from 'firebase/firestore';
+import { doc, setDoc, updateDoc, deleteDoc, Firestore, getDoc, collection, addDoc } from 'firebase/firestore';
 import { getStorage, ref, uploadString, getDownloadURL, deleteObject } from 'firebase/storage';
 import { Trip, Expense, Participant } from '@/lib/types';
 import { errorEmitter } from '@/firebase/error-emitter';
@@ -67,7 +66,9 @@ export const handleAddTrip = (
     return;
   }
 
-  const tripId = `trip_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+  const newTripRef = doc(collection(db, 'trips'));
+  const tripId = newTripRef.id;
+
   const participantsList = [
     { id: currentUser.id, name: currentUser.name, email: currentUser.email || '' },
     ...additionalParticipants.map(p => ({
@@ -87,20 +88,19 @@ export const handleAddTrip = (
     currency: 'RUB'
   };
 
-  const tripRef = doc(db, 'trips', tripId);
   const cleanData = cleanForFirestore(newTrip);
 
   setShowAddTrip(false);
   setNewTripParticipants([]);
 
-  setDoc(tripRef, cleanData)
+  setDoc(newTripRef, cleanData)
     .then(() => {
       onSuccess(tripId);
       toast({ title: "Поездка создана!" });
     })
     .catch(async (err) => {
       errorEmitter.emit('permission-error', new FirestorePermissionError({
-        path: tripRef.path,
+        path: newTripRef.path,
         operation: 'create',
         requestResourceData: cleanData,
       }));
@@ -139,9 +139,14 @@ export const handleSaveExpense = async (
 ) => {
   if (!db || !activeTripId) return;
 
+  const isNewExpense = !editingExpenseId;
+  const expenseRef = isNewExpense
+    ? doc(collection(db, 'trips', activeTripId, 'expenses'))
+    : doc(db, 'trips', activeTripId, 'expenses', editingExpenseId);
+  const expenseId = expenseRef.id;
+
   const app = getApp("default");
   const storage = getStorage(app, `gs://${firebaseConfig.storageBucket}`);
-  const expenseId = editingExpenseId || `exp_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
   
   let finalReceipt = expenseData.receipt || null;
 
@@ -167,11 +172,10 @@ export const handleSaveExpense = async (
     paidBy: expenseData.paidBy || '',
     splitWith: expenseData.splitWith || [],
     date: expenseData.date || new Date().toISOString().split('T')[0],
-    createdAt: expenseData.createdAt || new Date().toISOString(),
+    createdAt: isNewExpense ? new Date().toISOString() : expenseData.createdAt,
     receipt: finalReceipt
   };
 
-  const expenseRef = doc(db, 'trips', activeTripId, 'expenses', expenseId);
   const cleanData = cleanForFirestore(finalExpense);
 
   try {
@@ -181,7 +185,7 @@ export const handleSaveExpense = async (
   } catch (err) {
     errorEmitter.emit('permission-error', new FirestorePermissionError({
       path: expenseRef.path,
-      operation: editingExpenseId ? 'update' : 'create',
+      operation: isNewExpense ? 'create' : 'update',
       requestResourceData: cleanData,
     }));
   }
@@ -211,6 +215,11 @@ export const handleDeleteExpense = async (
         } catch (storageError: any) {
           if (storageError.code !== 'storage/object-not-found') {
             console.warn("Could not delete receipt file:", storageError);
+            toast({ 
+              title: "Ошибка при удалении чека", 
+              description: "Расход был удален, но связанный с ним файл чека не удалось удалить из хранилища.",
+              variant: "destructive" 
+            });
           }
         }
       }

@@ -72,11 +72,9 @@ export const handleLogin = async (auth: Auth, toast: any) => {
   }
 };
 
-export const handleLogout = async (auth: Auth, toast: any, setShowProfileSettings: any, setActiveTripId: any) => {
+export const handleLogout = async (auth: Auth, toast: any) => {
   try {
     await logout(auth);
-    if (setShowProfileSettings) setShowProfileSettings(false);
-    if (setActiveTripId) setActiveTripId(null);
     toast({ title: "Вы вышли из системы" });
   } catch (error) {
     toast({ title: "Ошибка выхода", variant: "destructive" });
