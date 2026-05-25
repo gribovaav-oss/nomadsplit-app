@@ -1,10 +1,11 @@
+
 import type {Metadata, Viewport} from 'next';
 import './globals.css';
 import { FirebaseClientProvider } from '@/firebase';
 import { Toaster } from '@/components/ui/toaster';
 
 export const metadata: Metadata = {
-  title: 'NomadSplit',
+  title: 'NomadSplit v0.1.2',
   description: 'Умный совместный учет расходов для путешественников',
   appleWebApp: {
     capable: true,

@@ -80,6 +80,7 @@ export const handleAddTrip = (
   const tripRef = doc(db, 'trips', tripId);
   const cleanData = cleanForFirestore(newTrip);
 
+  // Optimistic UI behavior: close dialog first
   setShowAddTrip(false);
   setNewTripParticipants([]);
   onSuccess(tripId);

@@ -66,7 +66,6 @@ export default function NomadSplitApp() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
 
-  // Состояние для добавления участников в новую поездку
   const [newTripParticipants, setNewTripParticipants] = useState<{name: string, email: string}[]>([]);
   const [pName, setPName] = useState('');
   const [pEmail, setPEmail] = useState('');
@@ -131,13 +130,13 @@ export default function NomadSplitApp() {
 
   return (
     <div className="flex h-screen overflow-hidden bg-background">
-      {/* Overlay для сайдбара */}
+      {/* Overlay */}
       {isSidebarOpen && <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-[45]" onClick={() => setIsSidebarOpen(false)} />}
       
-      {/* Сайдбар */}
+      {/* Sidebar with visibility control to prevent overlaps when closed */}
       <aside className={cn(
         "bg-white border-r transition-all duration-300 z-50 fixed inset-y-0 left-0 shadow-2xl flex flex-col overflow-hidden",
-        isSidebarOpen ? 'w-72 translate-x-0' : 'w-0 -translate-x-full'
+        isSidebarOpen ? 'w-72 translate-x-0' : 'w-0 -translate-x-full invisible'
       )}>
         <div className="p-6 flex flex-col h-full w-72">
           <div className="flex items-center justify-between mb-8">
@@ -190,7 +189,7 @@ export default function NomadSplitApp() {
       </aside>
 
       <main className="flex-1 flex flex-col h-full bg-background relative overflow-hidden">
-        {/* Шапка с центрированным заголовком */}
+        {/* Header with centered title and icons only buttons */}
         <header className="h-16 bg-white border-b flex items-center px-4 sticky top-0 z-40 w-full shrink-0">
           <div className="w-12 flex items-center">
             {activeTripId ? (
@@ -361,7 +360,7 @@ export default function NomadSplitApp() {
         </ScrollArea>
       </main>
 
-      {/* Форма добавления поездки */}
+      {/* Form Add Trip */}
       {showAddTrip && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto animate-in fade-in duration-300">
           <Card className="w-full max-w-md bg-white rounded-[3rem] p-8 shadow-2xl">
