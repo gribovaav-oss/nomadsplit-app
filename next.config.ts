@@ -11,12 +11,7 @@ const nextConfig: NextConfig = {
   eslint: {
     ignoreDuringBuilds: true,
   },
-  // Стандартная конфигурация для Next.js 15 без экспериментальных конфликтов
-  experimental: {
-    serverActions: {
-      bodySizeLimit: '10mb',
-    },
-  }
+  // Удалены все экспериментальные ключи, вызывавшие ошибку сборки
 };
 
 export default nextConfig;

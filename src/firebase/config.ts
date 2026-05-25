@@ -1,8 +1,11 @@
 
 'use client';
 
-// Firebase Studio Deployment Buster: v1.1.0 (2026-05-25T14:30:00)
-// Force update ID: 9950342601-eda62-RESET-V110-PROTOCOL-CLEAN
+/**
+ * Firebase Configuration v1.3.0
+ * Last Stable Deploy Attempt: 2026-05-25T14:45:00
+ * Forced Build Buster ID: studio-9950342601-V130-STORAGE-AUTH-FIX
+ */
 export const firebaseConfig = {
   apiKey: "AIzaSyAzaXnYUQBKReBp8uUqs9YrmGK11jFiZUU",
   authDomain: "studio-9950342601-eda62.firebaseapp.com",

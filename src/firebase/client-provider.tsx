@@ -6,8 +6,7 @@ import {
   getFirestore, 
   Firestore, 
   initializeFirestore, 
-  persistentLocalCache, 
-  persistentSingleTabManager
+  persistentLocalCache
 } from 'firebase/firestore';
 import { getAuth } from 'firebase/auth';
 import { FirebaseProvider } from './provider';
@@ -28,14 +27,10 @@ export const FirebaseClientProvider: React.FC<{ children: ReactNode }> = ({ chil
   useEffect(() => {
     let firestore: Firestore;
     try {
-      // Пытаемся получить существующий экземпляр, чтобы избежать ошибки "Already Initialized"
       firestore = getFirestore(app);
     } catch (e) {
-      // Если не инициализировано, создаем с поддержкой кэширования
       firestore = initializeFirestore(app, {
-        localCache: persistentLocalCache({
-          tabManager: persistentSingleTabManager()
-        })
+        localCache: persistentLocalCache()
       });
     }
     setDb(firestore);

@@ -1,7 +1,8 @@
 
 'use client';
 
-import { doc, setDoc, updateDoc, deleteDoc, Firestore } from 'firebase/firestore';
+import { doc, setDoc, updateDoc, deleteDoc, Firestore, getDoc } from 'firebase/firestore';
+import { getStorage, ref, uploadString, getDownloadURL, deleteObject } from 'firebase/storage';
 import { Trip, Expense, Participant } from '@/lib/types';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
@@ -133,7 +134,7 @@ export const handleDeleteTrip = (
     });
 };
 
-export const handleSaveExpense = (
+export const handleSaveExpense = async (
   expenseData: Partial<Expense>, 
   db: Firestore, 
   activeTripId: string, 
@@ -143,8 +144,24 @@ export const handleSaveExpense = (
 ) => {
   if (!db || !activeTripId) return;
 
+  const storage = getStorage();
   const expenseId = editingExpenseId || `exp_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
   
+  let finalReceipt = expenseData.receipt || null;
+
+  if (expenseData.receipt && expenseData.receipt.url && expenseData.receipt.url.startsWith('data:')) {
+    const storageRef = ref(storage, `trips/${activeTripId}/receipts/${expenseId}_${expenseData.receipt.name}`);
+    try {
+      const uploadResult = await uploadString(storageRef, expenseData.receipt.url, 'data_url');
+      const downloadURL = await getDownloadURL(uploadResult.ref);
+      finalReceipt = { ...expenseData.receipt, url: downloadURL };
+    } catch (storageError) {
+      console.error("Error uploading receipt:", storageError);
+      toast({ title: "Ошибка загрузки чека", variant: "destructive" });
+      return;
+    }
+  }
+
   const finalExpense = {
     id: expenseId,
     tripId: activeTripId,
@@ -155,27 +172,26 @@ export const handleSaveExpense = (
     splitWith: expenseData.splitWith || [],
     date: expenseData.date || new Date().toISOString().split('T')[0],
     createdAt: expenseData.createdAt || new Date().toISOString(),
-    receipt: expenseData.receipt || null
+    receipt: finalReceipt
   };
 
   const expenseRef = doc(db, 'trips', activeTripId, 'expenses', expenseId);
   const cleanData = cleanForFirestore(finalExpense);
 
-  setDoc(expenseRef, cleanData, { merge: true })
-    .then(() => {
-      toast({ title: "Расход сохранен" });
-      onSuccess();
-    })
-    .catch(async (err) => {
-      errorEmitter.emit('permission-error', new FirestorePermissionError({
-        path: expenseRef.path,
-        operation: editingExpenseId ? 'update' : 'create',
-        requestResourceData: cleanData,
-      }));
-    });
+  try {
+    await setDoc(expenseRef, cleanData, { merge: true });
+    toast({ title: "Расход сохранен" });
+    onSuccess();
+  } catch (err) {
+    errorEmitter.emit('permission-error', new FirestorePermissionError({
+      path: expenseRef.path,
+      operation: editingExpenseId ? 'update' : 'create',
+      requestResourceData: cleanData,
+    }));
+  }
 };
 
-export const handleDeleteExpense = (
+export const handleDeleteExpense = async (
   db: Firestore,
   tripId: string,
   expenseId: string,
@@ -183,17 +199,37 @@ export const handleDeleteExpense = (
   onSuccess: () => void
 ) => {
   if (!db || !tripId || !expenseId) return;
+
   const expenseRef = doc(db, 'trips', tripId, 'expenses', expenseId);
-  
-  deleteDoc(expenseRef)
-    .then(() => {
-      toast({ title: "Расход удален" });
-      onSuccess();
-    })
-    .catch(async (err) => {
-      errorEmitter.emit('permission-error', new FirestorePermissionError({
-        path: expenseRef.path,
-        operation: 'delete',
-      }));
-    });
+  const storage = getStorage();
+
+  try {
+    const expenseDoc = await getDoc(expenseRef);
+    if (expenseDoc.exists()) {
+      const expenseToDelete = expenseDoc.data() as Expense;
+      if (expenseToDelete.receipt && expenseToDelete.receipt.url) {
+        try {
+          const receiptRef = ref(storage, expenseToDelete.receipt.url);
+          await deleteObject(receiptRef);
+        } catch (storageError: any) {
+          if (storageError.code !== 'storage/object-not-found') {
+            console.warn("Could not delete receipt file:", storageError);
+          }
+        }
+      }
+    }
+  } catch (docError) {
+    console.error("Error fetching expense before deletion:", docError);
+  }
+
+  try {
+    await deleteDoc(expenseRef);
+    toast({ title: "Расход удален" });
+    onSuccess();
+  } catch (err) {
+    errorEmitter.emit('permission-error', new FirestorePermissionError({
+      path: expenseRef.path,
+      operation: 'delete',
+    }));
+  }
 };
