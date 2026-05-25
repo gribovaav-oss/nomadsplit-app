@@ -41,6 +41,7 @@ import {
   handleLogout, 
   handleAddTrip, 
   handleSaveExpense, 
+  handleDeleteExpense,
   useFirebaseAuth,
   updateTrip,
   useAuth,
@@ -49,7 +50,7 @@ import {
 import { collection, query, orderBy, FirestoreDataConverter, DocumentData } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 
-const APP_VERSION = "v0.2.3";
+const APP_VERSION = "v0.2.4";
 const APP_NAME = "Money & Travel";
 
 const getConverter = <T,>(): FirestoreDataConverter<T> => ({
@@ -473,6 +474,7 @@ export default function MoneyTravelApp() {
               participants={activeTrip?.participants || []} 
               currentUser={currentUser!}
               onSave={(data) => handleSaveExpense(data, db!, activeTripId!, editingExpense?.id, toast, () => { setShowAddExpense(false); setEditingExpense(undefined); })}
+              onDelete={(expenseId) => handleDeleteExpense(db!, activeTripId!, expenseId, toast, () => { setShowAddExpense(false); setEditingExpense(undefined); })}
               onCancel={() => { setShowAddExpense(false); setEditingExpense(undefined); }}
               initialData={editingExpense}
             />

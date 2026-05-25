@@ -1,4 +1,3 @@
-
 'use client';
 
 import { doc, setDoc, updateDoc, deleteDoc, Firestore } from 'firebase/firestore';
@@ -173,5 +172,29 @@ export const handleSaveExpense = (
         requestResourceData: cleanData,
       }));
       toast({ title: "Ошибка сохранения расхода", variant: "destructive" });
+    });
+};
+
+export const handleDeleteExpense = async (
+  db: Firestore,
+  tripId: string,
+  expenseId: string,
+  toast: (options: any) => void,
+  onSuccess: () => void
+) => {
+  if (!db || !tripId || !expenseId) return;
+  const expenseRef = doc(db, 'trips', tripId, 'expenses', expenseId);
+  
+  deleteDoc(expenseRef)
+    .then(() => {
+      toast({ title: "Расход удален" });
+      onSuccess();
+    })
+    .catch((err) => {
+      errorEmitter.emit('permission-error', new FirestorePermissionError({
+        path: expenseRef.path,
+        operation: 'delete',
+      }));
+      toast({ title: "Ошибка удаления расхода", variant: "destructive" });
     });
 };

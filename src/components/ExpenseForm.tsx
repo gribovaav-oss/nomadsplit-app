@@ -8,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Participant, Expense, Receipt } from '@/lib/types';
-import { Loader2, Sparkles, User, Wallet, Tag, Calendar as CalendarIcon, FileText, Camera, X } from 'lucide-react';
+import { Loader2, Sparkles, User, Wallet, Tag, Calendar as CalendarIcon, FileText, Camera, X, Trash2 } from 'lucide-react';
 import { parseReceipt } from '@/ai/flows/ai-receipt-parser';
 import { useToast } from '@/hooks/use-toast';
 
@@ -18,11 +18,12 @@ interface ExpenseFormProps {
   participants: Participant[];
   currentUser: Participant;
   onSave: (expense: Partial<Expense>) => void;
+  onDelete?: (expenseId: string) => void;
   onCancel: () => void;
   initialData?: Expense;
 }
 
-export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, onSave, onCancel, initialData }: ExpenseFormProps) {
+export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, onSave, onDelete, onCancel, initialData }: ExpenseFormProps) {
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
   
@@ -65,6 +66,14 @@ export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, on
     });
   };
 
+  const handleDeleteClick = () => {
+    if (initialData?.id && onDelete) {
+      if (confirm('Удалить этот расход?')) {
+        onDelete(initialData.id);
+      }
+    }
+  };
+
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -93,7 +102,6 @@ export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, on
         setReceipt({ url: base64, name: file.name, type: 'image' });
         
         try {
-          // ИИ пробует распознать чек только если это картинка
           const result = await parseReceipt({ photoDataUri: base64 });
           if (result) {
             setDescription(result.description);
@@ -129,18 +137,31 @@ export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, on
           </div>
           <p className="truncate">{initialData ? 'Изменить' : 'Расход'}</p>
         </CardTitle>
-        {!initialData && (
-          <Button 
-            type="button" 
-            variant="outline" 
-            size="icon" 
-            className="rounded-xl border-primary/20 text-primary hover:bg-primary/5 h-10 w-10"
-            onClick={() => fileInputRef.current?.click()}
-            disabled={isParsing}
-          >
-            <Camera className="h-5 w-5" />
-          </Button>
-        )}
+        <div className="flex gap-2">
+          {initialData && (
+            <Button 
+              type="button" 
+              variant="ghost" 
+              size="icon" 
+              className="rounded-xl text-destructive hover:bg-destructive/10 h-10 w-10"
+              onClick={handleDeleteClick}
+            >
+              <Trash2 className="h-5 w-5" />
+            </Button>
+          )}
+          {!initialData && (
+            <Button 
+              type="button" 
+              variant="outline" 
+              size="icon" 
+              className="rounded-xl border-primary/20 text-primary hover:bg-primary/5 h-10 w-10"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={isParsing}
+            >
+              <Camera className="h-5 w-5" />
+            </Button>
+          )}
+        </div>
         <input 
           type="file" 
           ref={fileInputRef} 
