@@ -383,7 +383,7 @@ export default function NomadSplitApp() {
                 </div>
                 <TabsList className="bg-muted/50 p-1.5 rounded-2xl h-14 w-full grid grid-cols-2">
                   <TabsTrigger value="expenses" className="rounded-xl font-bold h-full">Траты</TabsTrigger>
-                  <TabsTrigger value="settle" className="rounded-xl font-bold h-full">Документы</TabsTrigger>
+                  <TabsTrigger value="settle" className="rounded-xl font-bold h-full">Расчеты</TabsTrigger>
                 </TabsList>
                 <TabsContent value="expenses" className="space-y-4">
                   <div className="relative">
