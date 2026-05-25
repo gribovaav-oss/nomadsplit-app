@@ -2,14 +2,17 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     
+    // Функция проверки авторизации
     function isAuth() {
       return request.auth != null;
     }
 
+    // Обновленные правила для поездок (v0.2.8)
     match /trips/{tripId} {
       allow read: if isAuth();
       allow create: if isAuth();
       allow update: if isAuth();
+      // Удаление разрешено только владельцу (проверка по ID из данных документа)
       allow delete: if isAuth() && resource.data.ownerId == request.auth.uid;
       
       match /expenses/{expenseId} {

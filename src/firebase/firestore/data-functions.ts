@@ -90,6 +90,10 @@ export const handleAddTrip = (
   setNewTripParticipants([]);
 
   setDoc(tripRef, cleanData)
+    .then(() => {
+      onSuccess(tripId);
+      toast({ title: "Поездка создана!" });
+    })
     .catch(async (err) => {
       errorEmitter.emit('permission-error', new FirestorePermissionError({
         path: tripRef.path,
@@ -102,10 +106,6 @@ export const handleAddTrip = (
         variant: "destructive" 
       });
     });
-    
-  // Optimistic success
-  onSuccess(tripId);
-  toast({ title: "Поездка создана!" });
 };
 
 export const handleDeleteTrip = (
@@ -123,10 +123,11 @@ export const handleDeleteTrip = (
       onSuccess();
     })
     .catch(async (err) => {
-      errorEmitter.emit('permission-error', new FirestorePermissionError({
+      const permissionError = new FirestorePermissionError({
         path: tripRef.path,
         operation: 'delete',
-      }));
+      });
+      errorEmitter.emit('permission-error', permissionError);
       toast({ title: "Ошибка удаления", variant: "destructive" });
     });
 };
@@ -159,11 +160,10 @@ export const handleSaveExpense = (
   const expenseRef = doc(db, 'trips', activeTripId, 'expenses', expenseId);
   const cleanData = cleanForFirestore(finalExpense);
 
-  onSuccess();
-
   setDoc(expenseRef, cleanData, { merge: true })
     .then(() => {
       toast({ title: "Расход сохранен" });
+      onSuccess();
     })
     .catch(async (err) => {
       errorEmitter.emit('permission-error', new FirestorePermissionError({
