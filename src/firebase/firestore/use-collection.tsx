@@ -29,19 +29,22 @@ export function useCollection<T>(queryRef: Query<T> | null) {
 
     const newQuery = queryRef.withConverter(converter);
 
-    const unsubscribe = onSnapshot(newQuery, (snapshot) => {
-      const result = snapshot.docs.map(doc => doc.data());
-      setData(result);
-      setLoading(false);
-    }, (err) => {
-      const permissionError = new FirestorePermissionError({
-        path: 'collection',
-        operation: 'list',
-      });
-      errorEmitter.emit('permission-error', permissionError);
-      setError(err);
-      setLoading(false);
-    });
+    const unsubscribe = onSnapshot(newQuery, 
+      (snapshot) => {
+        const result = snapshot.docs.map(doc => doc.data());
+        setData(result);
+        setLoading(false);
+      }, 
+      async (err) => {
+        const permissionError = new FirestorePermissionError({
+          path: (queryRef as any).path || 'collection',
+          operation: 'list',
+        });
+        errorEmitter.emit('permission-error', permissionError);
+        setError(err);
+        setLoading(false);
+      }
+    );
 
     return () => unsubscribe();
   }, [queryRef, converter]);

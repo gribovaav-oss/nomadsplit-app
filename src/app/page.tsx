@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { 
   Plus, 
   Calendar, 
@@ -45,12 +45,13 @@ import {
   useFirebaseAuth,
   updateTrip,
   useAuth,
-  handleDeleteTrip
+  handleDeleteTrip,
+  useMemoFirebase
 } from '@/firebase';
 import { collection, query, orderBy, FirestoreDataConverter, DocumentData } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 
-const APP_VERSION = "v0.2.5";
+const APP_VERSION = "v0.2.6";
 const APP_NAME = "Money & Travel";
 
 const getConverter = <T,>(): FirestoreDataConverter<T> => ({
@@ -81,7 +82,10 @@ export default function MoneyTravelApp() {
   const [pName, setPName] = useState('');
   const [pEmail, setPEmail] = useState('');
 
-  const tripsQuery = useMemo(() => db ? collection(db, 'trips').withConverter(getConverter<Trip>()) : null, [db]);
+  // Стабилизируем запрос поездок
+  const tripsQuery = useMemoFirebase(() => 
+    db ? collection(db, 'trips').withConverter(getConverter<Trip>()) : null, 
+  [db]);
   const { data: allTrips = [] } = useCollection<Trip>(tripsQuery);
 
   const trips = useMemo(() => {
@@ -94,7 +98,8 @@ export default function MoneyTravelApp() {
 
   const activeTrip = useMemo(() => trips.find((t: Trip) => t.id === activeTripId), [trips, activeTripId]);
 
-  const expensesQuery = useMemo(() => {
+  // Стабилизируем запрос трат
+  const expensesQuery = useMemoFirebase(() => {
     if (!db || !activeTripId) return null;
     return query(collection(db, 'trips', activeTripId, 'expenses'), orderBy('date', 'desc')).withConverter(getConverter<Expense>());
   }, [db, activeTripId]);

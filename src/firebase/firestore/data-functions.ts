@@ -29,7 +29,7 @@ export const updateTrip = async (db: Firestore, tripId: string, data: Partial<Tr
   const tripRef = doc(db, 'trips', tripId);
   const cleanData = cleanForFirestore(data);
 
-  return updateDoc(tripRef, cleanData).catch((err) => {
+  return updateDoc(tripRef, cleanData).catch(async (err) => {
     errorEmitter.emit('permission-error', new FirestorePermissionError({
       path: tripRef.path,
       operation: 'update',
@@ -90,11 +90,7 @@ export const handleAddTrip = (
   setNewTripParticipants([]);
 
   setDoc(tripRef, cleanData)
-    .then(() => {
-      toast({ title: "Поездка создана!" });
-      onSuccess(tripId);
-    })
-    .catch((err) => {
+    .catch(async (err) => {
       errorEmitter.emit('permission-error', new FirestorePermissionError({
         path: tripRef.path,
         operation: 'create',
@@ -106,6 +102,10 @@ export const handleAddTrip = (
         variant: "destructive" 
       });
     });
+    
+  // Optimistic success
+  onSuccess(tripId);
+  toast({ title: "Поездка создана!" });
 };
 
 export const handleDeleteTrip = async (
@@ -122,7 +122,7 @@ export const handleDeleteTrip = async (
       toast({ title: "Поездка удалена" });
       onSuccess();
     })
-    .catch((err) => {
+    .catch(async (err) => {
       errorEmitter.emit('permission-error', new FirestorePermissionError({
         path: tripRef.path,
         operation: 'delete',
@@ -165,7 +165,7 @@ export const handleSaveExpense = (
     .then(() => {
       toast({ title: "Расход сохранен" });
     })
-    .catch((err) => {
+    .catch(async (err) => {
       errorEmitter.emit('permission-error', new FirestorePermissionError({
         path: expenseRef.path,
         operation: editingExpenseId ? 'update' : 'create',
@@ -190,7 +190,7 @@ export const handleDeleteExpense = async (
       toast({ title: "Расход удален" });
       onSuccess();
     })
-    .catch((err) => {
+    .catch(async (err) => {
       errorEmitter.emit('permission-error', new FirestorePermissionError({
         path: expenseRef.path,
         operation: 'delete',
