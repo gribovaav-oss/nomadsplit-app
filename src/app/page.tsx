@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
@@ -61,8 +62,8 @@ import {
 import { collection, query, orderBy, FirestoreDataConverter, DocumentData } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 
-// Major Release v2.0.1 (Hotfix)
-const APP_VERSION = "v2.0.1";
+// Stable Release v2.0.2
+const APP_VERSION = "v2.0.2";
 const APP_NAME = "Money & Travel";
 
 const getConverter = <T,>(): FirestoreDataConverter<T> => ({
@@ -100,7 +101,7 @@ export default function MoneyTravelApp() {
     setActiveTripId(null);
   };
 
-  // SECURE QUERY: Absolutely gated by authUser
+  // SECURE QUERY: Absolutely gated by authUser to prevent 403/401
   const tripsQuery = useMemoFirebase(() => {
     if (!db || !authUser) return null;
     return collection(db, 'trips').withConverter(getConverter<Trip>());
