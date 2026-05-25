@@ -5,7 +5,7 @@ service cloud.firestore {
     function isTripMember(tripData) {
       return request.auth != null && (
         tripData.ownerId == request.auth.uid || 
-        (tripData.keys().contains('participants') && tripData.participants.any(p, p.id == request.auth.uid))
+        (tripData.keys().contains('participants') && tripData.participants.any(p, p.id == request.auth.uid || p.email == request.auth.token.email))
       );
     }
 
@@ -13,7 +13,6 @@ service cloud.firestore {
       allow create: if request.auth != null;
       allow read: if request.auth != null;
       
-      // Позволяем обновление, если ты уже участник ИЛИ если ты добавляешь себя (вступление по ссылке)
       allow update: if request.auth != null && (
         isTripMember(resource.data) || 
         (request.resource.data.participants.size() > resource.data.participants.size() && 
