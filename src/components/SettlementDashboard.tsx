@@ -4,7 +4,7 @@ import React, { useState, useMemo } from 'react';
 import { Trip, Expense, Participant, Settlement } from '@/lib/types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Wallet, Users, Banknote, Plus, UserPlus, FileText, Image as ImageIcon, ExternalLink, ArrowRight } from 'lucide-react';
+import { Wallet, Users, Banknote, Plus, UserPlus, FileText, Image as ImageIcon, ExternalLink, ArrowRight, Trash2 } from 'lucide-react';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -60,6 +60,25 @@ export function SettlementDashboard({ trip, expenses, currentUser, onEditExpense
     });
   };
 
+  const handleRemoveParticipant = (participantId: string) => {
+    if (!db || !trip.participants) return;
+    if (participantId === currentUser.id) {
+      toast({ title: "Вы не можете удалить себя", variant: "destructive" });
+      return;
+    }
+
+    if (!confirm('Удалить участника из группы?')) return;
+
+    const updatedParticipants = trip.participants.filter(p => p.id !== participantId);
+    updateTrip(db, trip.id, { 
+      participants: updatedParticipants
+    }).then(() => {
+      toast({ title: "Участник удален" });
+    }).catch(() => {
+      toast({ title: "Ошибка удаления", variant: "destructive" });
+    });
+  };
+
   const openDocument = (url: string) => {
     const win = window.open();
     if (win) {
@@ -70,6 +89,8 @@ export function SettlementDashboard({ trip, expenses, currentUser, onEditExpense
   const getParticipantName = (id: string) => {
     return trip.participants.find(p => p.id === id)?.name || 'Неизвестно';
   };
+
+  const isOwner = trip.ownerId === currentUser.id;
 
   return (
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500 pb-10">
@@ -168,7 +189,7 @@ export function SettlementDashboard({ trip, expenses, currentUser, onEditExpense
             <ScrollArea className="h-48 pr-2">
               <div className="grid grid-cols-1 gap-2">
                 {trip.participants.map(p => (
-                  <div key={p.id} className="flex items-center gap-3 p-3 bg-muted/20 rounded-2xl border border-transparent hover:bg-white hover:shadow-sm transition-all">
+                  <div key={p.id} className="flex items-center gap-3 p-3 bg-muted/20 rounded-2xl border border-transparent hover:bg-white hover:shadow-sm transition-all group">
                     <div className="h-9 w-9 rounded-xl bg-accent/10 flex items-center justify-center text-accent font-black text-sm">
                       {p.name[0]}
                     </div>
@@ -176,6 +197,16 @@ export function SettlementDashboard({ trip, expenses, currentUser, onEditExpense
                       <p className="text-sm font-black truncate">{p.name}</p>
                       {p.id === trip.ownerId && <p className="text-[9px] font-bold uppercase text-accent tracking-widest">Администратор</p>}
                     </div>
+                    {isOwner && p.id !== currentUser.id && (
+                      <Button 
+                        variant="ghost" 
+                        size="icon" 
+                        className="h-8 w-8 rounded-lg opacity-0 group-hover:opacity-100 text-destructive hover:bg-destructive/10 transition-opacity"
+                        onClick={() => handleRemoveParticipant(p.id)}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    )}
                   </div>
                 ))}
               </div>

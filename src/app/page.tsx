@@ -50,7 +50,7 @@ import {
 import { collection, query, orderBy, FirestoreDataConverter, DocumentData } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 
-const APP_VERSION = "v0.2.4";
+const APP_VERSION = "v0.2.5";
 const APP_NAME = "Money & Travel";
 
 const getConverter = <T,>(): FirestoreDataConverter<T> => ({
@@ -119,6 +119,15 @@ export default function MoneyTravelApp() {
       });
     } else {
       navigator.clipboard.writeText(shareUrl).then(() => toast({ title: "Ссылка скопирована" }));
+    }
+  };
+
+  const onDeleteTripClick = (e: React.MouseEvent, tripId: string) => {
+    e.stopPropagation();
+    if (confirm('Удалить эту поездку навсегда? Все расходы будут потеряны.')) {
+      handleDeleteTrip(db!, tripId, toast, () => {
+        if (activeTripId === tripId) setActiveTripId(null);
+      });
     }
   };
 
@@ -330,7 +339,7 @@ export default function MoneyTravelApp() {
                 {trips.map((trip: Trip) => (
                   <Card 
                     key={trip.id} 
-                    className="border-none shadow-xl rounded-[2.5rem] bg-white cursor-pointer hover:shadow-2xl transition-all group overflow-hidden" 
+                    className="border-none shadow-xl rounded-[2.5rem] bg-white cursor-pointer hover:shadow-2xl transition-all group overflow-hidden relative" 
                     onClick={() => setActiveTripId(trip.id)}
                   >
                     <CardContent className="p-8">
@@ -342,6 +351,11 @@ export default function MoneyTravelApp() {
                           <Button variant="ghost" size="icon" className="rounded-xl h-10 w-10" onClick={(e) => { e.stopPropagation(); handleShareTrip(trip); }}>
                             <Share2 className="h-5 w-5" />
                           </Button>
+                          {trip.ownerId === currentUser.id && (
+                            <Button variant="ghost" size="icon" className="rounded-xl h-10 w-10 text-destructive hover:bg-destructive/10" onClick={(e) => onDeleteTripClick(e, trip.id)}>
+                              <Trash2 className="h-5 w-5" />
+                            </Button>
+                          )}
                         </div>
                       </div>
                       <h3 className="text-2xl font-black text-primary truncate mb-2">{trip.name}</h3>
