@@ -2,7 +2,6 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  // Мы убираем экспериментальные настройки, которые вызывали ошибки валидации в Next.js 15
   images: {
     unoptimized: true,
   },
@@ -11,6 +10,11 @@ const nextConfig: NextConfig = {
   },
   eslint: {
     ignoreDuringBuilds: true,
+  },
+  experimental: {
+    serverActions: {
+      bodySizeLimit: '5mb',
+    },
   }
 };
 
