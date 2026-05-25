@@ -2,8 +2,9 @@ rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
     match /{allPaths=**} {
-      // ВРЕМЕННЫЕ ПРАВИЛА ДЛЯ ТЕСТИРОВАНИЯ (Разрешено всё)
-      allow read, write: if true; 
+      // Разрешаем чтение, запись и просмотр списка файлов
+      // только для аутентифицированных пользователей.
+      allow list, read, write: if request.auth != null;
     }
   }
 }
