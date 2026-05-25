@@ -138,8 +138,8 @@ export const handleSaveExpense = async (
 ) => {
   if (!db || !activeTripId) return;
 
-  const app = getApp();
-  const storage = getStorage(app, "studio-9950342601-eda62.firebasestorage.app");
+  const app = getApp("studio-9950342601-eda62");
+  const storage = getStorage(app);
   const expenseId = editingExpenseId || `exp_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
   
   let finalReceipt = expenseData.receipt || null;
@@ -196,8 +196,8 @@ export const handleDeleteExpense = async (
   if (!db || !tripId || !expenseId) return;
 
   const expenseRef = doc(db, 'trips', tripId, 'expenses', expenseId);
-  const app = getApp();
-  const storage = getStorage(app, "studio-9950342601-eda62.firebasestorage.app");
+  const app = getApp("studio-9950342601-eda62");
+  const storage = getStorage(app);
 
   try {
     const expenseDoc = await getDoc(expenseRef);

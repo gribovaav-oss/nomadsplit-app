@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
@@ -61,8 +62,8 @@ import {
 import { collection, query, orderBy, FirestoreDataConverter, DocumentData } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 
-// Cache Buster: 2026-05-25T11:45:00 - STABLE v1.5.0 (AI REMOVED)
-const APP_VERSION = "v1.5.0";
+// Cache Buster: 2026-05-25T13:15:00 - DEPLOY FORCE v1.5.1
+const APP_VERSION = "v1.5.1";
 const APP_NAME = "Money & Travel";
 
 const getConverter = <T,>(): FirestoreDataConverter<T> => ({
