@@ -1,7 +1,7 @@
 
 'use client';
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo } from 'react';
 import { 
   Plus, 
   Calendar, 
@@ -50,7 +50,7 @@ import {
 import { collection, query, orderBy, FirestoreDataConverter, DocumentData } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 
-const APP_VERSION = "v0.2.0";
+const APP_VERSION = "v0.2.1";
 const APP_NAME = "Money & Travel";
 
 const getConverter = <T,>(): FirestoreDataConverter<T> => ({
@@ -373,9 +373,9 @@ export default function MoneyTravelApp() {
             <form onSubmit={(e: any) => handleAddTrip(
               e, 
               db!, 
-              currentUser, 
+              currentUser!, 
               newTripParticipants.map(p => ({ id: `p_${Math.random().toString(36).substring(2, 9)}`, ...p })), 
-              currentUser.id, 
+              currentUser!.id, 
               (id) => setActiveTripId(id), 
               setShowAddTrip, 
               setNewTripParticipants, 
@@ -488,11 +488,11 @@ export default function MoneyTravelApp() {
           </DialogHeader>
           <div className="flex flex-col items-center gap-6 mb-8">
             <div className="h-24 w-24 rounded-full bg-primary/10 flex items-center justify-center text-primary text-4xl font-black">
-              {currentUser.name[0]}
+              {currentUser?.name[0] || 'U'}
             </div>
             <div className="text-center">
-              <h3 className="text-xl font-bold">{currentUser.name}</h3>
-              <p className="text-sm text-muted-foreground">{currentUser.email}</p>
+              <h3 className="text-xl font-bold">{currentUser?.name}</h3>
+              <p className="text-sm text-muted-foreground">{currentUser?.email}</p>
             </div>
           </div>
           <Button 
@@ -542,7 +542,7 @@ export default function MoneyTravelApp() {
               </div>
               <div className="space-y-3 pt-6 border-t">
                 <Button type="submit" className="w-full h-12 rounded-xl bg-primary text-white font-bold">Сохранить</Button>
-                {tripToEdit.ownerId === currentUser.id && (
+                {tripToEdit.ownerId === currentUser?.id && (
                   <Button 
                     type="button" 
                     variant="ghost" 
