@@ -66,7 +66,6 @@ export default function NomadSplitApp() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
 
-  // Состояние для новых участников при создании поездки
   const [newTripParticipants, setNewTripParticipants] = useState<{name: string, email: string}[]>([]);
   const [pName, setPName] = useState('');
   const [pEmail, setPEmail] = useState('');
