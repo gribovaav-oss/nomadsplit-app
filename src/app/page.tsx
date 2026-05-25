@@ -34,6 +34,16 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
 import { 
   useFirestore, 
@@ -52,7 +62,7 @@ import {
 import { collection, query, orderBy, FirestoreDataConverter, DocumentData } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 
-const APP_VERSION = "v0.5.1";
+const APP_VERSION = "v0.6.0";
 const APP_NAME = "Money & Travel";
 
 const getConverter = <T,>(): FirestoreDataConverter<T> => ({
@@ -78,6 +88,8 @@ export default function MoneyTravelApp() {
   const [editingExpense, setEditingExpense] = useState<Expense | undefined>();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  
+  const [tripToDelete, setTripToDelete] = useState<string | null>(null);
 
   const [newTripParticipants, setNewTripParticipants] = useState<{name: string, email: string}[]>([]);
   const [pName, setPName] = useState('');
@@ -126,18 +138,15 @@ export default function MoneyTravelApp() {
     }
   };
 
-  const onDeleteTripClick = (e: React.MouseEvent | React.TouchEvent, tripId: string) => {
-    e.preventDefault();
-    e.stopPropagation();
-    if (!db) return;
+  const confirmDeleteTrip = () => {
+    if (!db || !tripToDelete) return;
     
-    if (window.confirm('Удалить эту поездку навсегда? Все расходы будут потеряны.')) {
-      handleDeleteTrip(db, tripId, toast, () => {
-        if (activeTripId === tripId) {
-          setActiveTripId(null);
-        }
-      });
-    }
+    handleDeleteTrip(db, tripToDelete, toast, () => {
+      if (activeTripId === tripToDelete) {
+        setActiveTripId(null);
+      }
+      setTripToDelete(null);
+    });
   };
 
   if (authLoading) return (
@@ -360,7 +369,6 @@ export default function MoneyTravelApp() {
                           <div className="h-14 w-14 rounded-2xl bg-primary/5 flex items-center justify-center text-primary">
                             <MapPin className="h-7 w-7" />
                           </div>
-                          {/* Место для кнопок, чтобы они не перекрывались текстом */}
                           <div className="w-20" />
                         </div>
                         <h3 className="text-2xl font-black text-primary truncate mb-2">{trip.name}</h3>
@@ -371,17 +379,18 @@ export default function MoneyTravelApp() {
                       </CardContent>
                     </Card>
                     
-                    {/* Кнопки управления вынесены поверх карточки */}
-                    <div className="absolute top-6 right-6 flex gap-2 z-50">
+                    <div className="absolute top-6 right-6 flex gap-2 z-[60]">
                       <button 
-                        className="h-10 w-10 flex items-center justify-center rounded-xl bg-muted/20 hover:bg-primary hover:text-white transition-all text-muted-foreground"
+                        className="h-10 w-10 flex items-center justify-center rounded-xl bg-white shadow-md hover:bg-primary hover:text-white transition-all text-muted-foreground"
                         onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleShareTrip(trip); }}
+                        type="button"
                       >
                         <Share2 className="h-5 w-5" />
                       </button>
                       <button 
-                        className="h-10 w-10 flex items-center justify-center rounded-xl bg-destructive/10 hover:bg-destructive hover:text-white transition-all text-destructive"
-                        onClick={(e) => onDeleteTripClick(e, trip.id)}
+                        className="h-10 w-10 flex items-center justify-center rounded-xl bg-white shadow-md hover:bg-destructive hover:text-white transition-all text-destructive"
+                        onClick={(e) => { e.preventDefault(); e.stopPropagation(); setTripToDelete(trip.id); }}
+                        type="button"
                       >
                         <Trash2 className="h-5 w-5" />
                       </button>
@@ -402,13 +411,33 @@ export default function MoneyTravelApp() {
           </div>
         </ScrollArea>
         
-        {/* Индикатор версии */}
-        <div className="fixed bottom-4 right-4 z-[200] opacity-30 hover:opacity-100 transition-opacity">
-          <Badge variant="outline" className="bg-white/80 backdrop-blur-sm rounded-full px-3 py-1 text-[9px] font-black uppercase text-muted-foreground tracking-widest">
+        <div className="fixed bottom-4 right-4 z-[200]">
+          <Badge variant="outline" className="bg-white/80 backdrop-blur-sm rounded-full px-3 py-1 text-[9px] font-black uppercase text-muted-foreground tracking-widest shadow-sm">
             {APP_VERSION}
           </Badge>
         </div>
       </main>
+
+      {/* Alert Dialog for Trip Deletion */}
+      <AlertDialog open={!!tripToDelete} onOpenChange={(open) => !open && setTripToDelete(null)}>
+        <AlertDialogContent className="rounded-[2.5rem]">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="font-black text-xl">Удалить поездку?</AlertDialogTitle>
+            <AlertDialogDescription className="font-bold text-muted-foreground">
+              Это действие необратимо. Все расходы и данные этой поездки будут удалены навсегда.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="gap-2 sm:gap-0">
+            <AlertDialogCancel className="rounded-2xl h-12 font-bold">Отмена</AlertDialogCancel>
+            <AlertDialogAction 
+              onClick={confirmDeleteTrip}
+              className="rounded-2xl h-12 bg-destructive text-white font-bold hover:bg-destructive/90"
+            >
+              Удалить навсегда
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {showAddTrip && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto animate-in fade-in duration-300">
@@ -426,7 +455,7 @@ export default function MoneyTravelApp() {
             )} className="space-y-6">
               <div className="flex justify-between items-center mb-4">
                 <h3 className="text-2xl font-black text-primary">Создать поездку</h3>
-                <Button variant="ghost" size="icon" onClick={() => setShowAddTrip(false)} className="rounded-full"><X className="h-6 w-6" /></Button>
+                <Button variant="ghost" size="icon" type="button" onClick={() => setShowAddTrip(false)} className="rounded-full"><X className="h-6 w-6" /></Button>
               </div>
               <div className="space-y-4">
                 <div className="space-y-1.5">
@@ -567,7 +596,7 @@ export default function MoneyTravelApp() {
             }} className="space-y-6">
               <div className="flex justify-between items-center">
                 <h3 className="text-2xl font-black text-primary">Настройки</h3>
-                <Button variant="ghost" size="icon" onClick={() => setShowEditTrip(false)} className="rounded-xl"><X className="h-5 w-5" /></Button>
+                <Button variant="ghost" size="icon" type="button" onClick={() => setShowEditTrip(false)} className="rounded-xl"><X className="h-5 w-5" /></Button>
               </div>
               <div className="space-y-4">
                 <div className="space-y-1.5">
@@ -591,14 +620,7 @@ export default function MoneyTravelApp() {
                   type="button" 
                   variant="destructive"
                   className="w-full h-12 rounded-xl font-bold" 
-                  onClick={() => {
-                    if (window.confirm('Удалить эту поездку навсегда?')) {
-                      handleDeleteTrip(db!, tripToEdit.id, toast, () => {
-                        setShowEditTrip(false);
-                        setActiveTripId(null);
-                      });
-                    }
-                  }}
+                  onClick={() => setTripToDelete(tripToEdit.id)}
                 >
                   <Trash2 className="h-4 w-4 mr-2" /> Удалить поездку
                 </Button>

@@ -7,10 +7,10 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    // Правила v0.4.0: Принудительное разрешение на удаление для отладки
+    // Правила v0.6.0: Максимально открытое удаление для решения проблем с деплоем
     match /trips/{tripId} {
       allow read, create, update: if isAuth();
-      // Разрешаем удаление любому авторизованному, чтобы решить проблему с ownerId
+      // Разрешаем удаление любому авторизованному для отладки кнопок
       allow delete: if isAuth();
       
       match /expenses/{expenseId} {

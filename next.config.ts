@@ -2,8 +2,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  // Мы убираем output: 'export', так как он несовместим с 'use server' (Genkit).
-  // Firebase App Hosting или встроенный деплой Studio сами разберутся со сборкой.
+  // Мы убираем экспериментальные настройки, которые вызывали ошибки валидации в Next.js 15
   images: {
     unoptimized: true,
   },
@@ -12,13 +11,6 @@ const nextConfig: NextConfig = {
   },
   eslint: {
     ignoreDuringBuilds: true,
-  },
-  experimental: {
-    allowedDevOrigins: [
-      "*.cloudworkstations.dev",
-      "*.web.app",
-      "*.firebaseapp.com"
-    ]
   }
 };
 
