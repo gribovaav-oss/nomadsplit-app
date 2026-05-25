@@ -1,7 +1,7 @@
 
 'use client';
 
-// Firebase Studio Deployment Buster: v0.7.0 (2026-05-25T09:40:00)
+// Firebase Studio Deployment Buster: v0.8.0 (2026-05-25T10:00:00)
 export const firebaseConfig = {
   apiKey: "AIzaSyAzaXnYUQBKReBp8uUqs9YrmGK11jFiZUU",
   authDomain: "studio-9950342601-eda62.firebaseapp.com",

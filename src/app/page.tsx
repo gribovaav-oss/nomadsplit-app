@@ -62,8 +62,8 @@ import {
 import { collection, query, orderBy, FirestoreDataConverter, DocumentData } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 
-// Cache Buster: 2026-05-25T09:40:00
-const APP_VERSION = "v0.7.0";
+// Cache Buster: 2026-05-25T10:00:00 - Deployment Fix
+const APP_VERSION = "v0.8.0";
 const APP_NAME = "Money & Travel";
 
 const getConverter = <T,>(): FirestoreDataConverter<T> => ({
@@ -380,6 +380,7 @@ export default function MoneyTravelApp() {
                       </CardContent>
                     </Card>
                     
+                    {/* Кнопки управления вынесены в отдельный слой с высшим z-index */}
                     <div className="absolute top-6 right-6 flex gap-2 z-[60]">
                       <button 
                         className="h-10 w-10 flex items-center justify-center rounded-xl bg-white shadow-md hover:bg-primary hover:text-white transition-all text-muted-foreground"
