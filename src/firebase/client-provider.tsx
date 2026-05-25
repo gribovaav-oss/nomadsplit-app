@@ -47,7 +47,7 @@ export const FirebaseClientProvider: React.FC<{ children: ReactNode }> = ({ chil
         <div className="flex flex-col items-center gap-4">
           <div className="h-16 w-16 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
           <div className="text-center">
-            <h2 className="font-black text-primary uppercase tracking-[0.2em] text-xs">NomadSplit</h2>
+            <h2 className="font-black text-primary uppercase tracking-[0.2em] text-xs">Money & Travel</h2>
             <p className="text-[10px] text-muted-foreground font-bold mt-1 uppercase">Загрузка системы...</p>
           </div>
         </div>

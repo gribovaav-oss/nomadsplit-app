@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Nomadsplit</string>
-    <string name="title_activity_main">Nomadsplit</string>
-    <string name="package_name">com.nomadsplit.app</string>
-    <string name="custom_url_scheme">com.nomadsplit.app</string>
+    <string name="app_name">Money &amp; Travel</string>
+    <string name="title_activity_main">Money &amp; Travel</string>
+    <string name="package_name">com.moneytravel.app</string>
+    <string name="custom_url_scheme">com.moneytravel.app</string>
 </resources>

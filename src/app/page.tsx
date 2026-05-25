@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo } from 'react';
@@ -51,8 +50,9 @@ import { collection, query, orderBy } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 
 const APP_VERSION = "v0.1.6";
+const APP_NAME = "Money & Travel";
 
-export default function NomadSplitApp() {
+export default function MoneyTravelApp() {
   const { toast } = useToast();
   const db = useFirestore();
   const auth = useFirebaseAuth();
@@ -119,7 +119,7 @@ export default function NomadSplitApp() {
     return (
       <div className="h-screen w-full flex flex-col items-center justify-center bg-background p-6">
         <div className="w-full max-w-xs space-y-8 text-center">
-          <h1 className="text-4xl font-black tracking-tighter text-primary animate-in fade-in zoom-in duration-500">NomadSplit</h1>
+          <h1 className="text-4xl font-black tracking-tighter text-primary animate-in fade-in zoom-in duration-500">{APP_NAME}</h1>
           <Card className="border-none shadow-2xl rounded-[3rem] p-8 bg-white overflow-hidden">
             <Button onClick={() => handleLogin(auth, toast)} className="w-full h-16 rounded-2xl bg-primary font-bold text-lg hover:scale-105 transition-transform">
               <LogIn className="h-6 w-6 mr-3" /> Войти через Google
@@ -141,7 +141,7 @@ export default function NomadSplitApp() {
       )}>
         <div className="p-6 flex flex-col h-full w-72">
           <div className="flex items-center justify-between mb-8">
-            <span className="font-black text-primary text-xl tracking-tight">NomadSplit</span>
+            <span className="font-black text-primary text-xl tracking-tight">{APP_NAME}</span>
             <Button variant="ghost" size="icon" onClick={() => setIsSidebarOpen(false)} className="rounded-xl"><X className="h-6 w-6" /></Button>
           </div>
           <ScrollArea className="flex-1">
