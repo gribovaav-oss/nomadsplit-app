@@ -85,6 +85,7 @@ export default function NomadSplitApp() {
   const tripsQuery = useMemo(() => db ? collection(db, 'trips') : null, [db]);
   const { data: allTrips = [] } = useCollection<Trip>(tripsQuery);
 
+  // Фильтрация поездок: только те, где пользователь владелец или участник
   const trips = useMemo(() => {
     if (!authUser) return [];
     return allTrips.filter(t => 
@@ -366,6 +367,7 @@ export default function NomadSplitApp() {
                         </Badge>
                       </div>
                       
+                      {/* Список участников под названием */}
                       <div className="flex flex-wrap gap-2 pt-2 border-t border-dashed">
                         {activeTrip.participants?.map((p: Participant) => (
                           <div key={p.id} className="flex items-center gap-1.5 px-3 py-1 bg-muted/40 rounded-full">
@@ -571,6 +573,7 @@ export default function NomadSplitApp() {
                   </div>
                 </div>
 
+                {/* Блок добавления участников с почтой */}
                 <div className="space-y-3 pt-4 border-t border-dashed">
                   <Label className="text-xs font-bold text-muted-foreground uppercase ml-1">Участники</Label>
                   <div className="flex gap-2">
