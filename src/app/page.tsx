@@ -50,7 +50,7 @@ import {
 import { collection, query, orderBy, FirestoreDataConverter, DocumentData } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 
-const APP_VERSION = "v0.1.9";
+const APP_VERSION = "v0.2.0";
 const APP_NAME = "Money & Travel";
 
 const getConverter = <T,>(): FirestoreDataConverter<T> => ({
@@ -369,7 +369,7 @@ export default function MoneyTravelApp() {
 
       {showAddTrip && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto animate-in fade-in duration-300">
-          <Card className="w-full max-w-md bg-white rounded-[3rem] p-8 shadow-2xl">
+          <Card className="w-full max-md:max-w-md bg-white rounded-[3rem] p-8 shadow-2xl">
             <form onSubmit={(e: any) => handleAddTrip(
               e, 
               db!, 
@@ -507,7 +507,7 @@ export default function MoneyTravelApp() {
       
       {showEditTrip && tripToEdit && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto">
-          <Card className="w-full max-w-md bg-white rounded-[3rem] p-8 shadow-2xl">
+          <Card className="w-full max-md:max-w-md bg-white rounded-[3rem] p-8 shadow-2xl">
             <form onSubmit={(e: any) => {
               e.preventDefault();
               const fd = new FormData(e.currentTarget);
