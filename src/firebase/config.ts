@@ -2,8 +2,8 @@
 'use client';
 
 /**
- * Firebase Configuration v2.7.0
- * Using signInWithPopup for enhanced stability.
+ * Firebase Configuration v2.8.0
+ * Оптимизировано для работы с Authorized Domains.
  */
 export const firebaseConfig = {
   apiKey: "AIzaSyAzaXnYUQBKReBp8uUqs9YrmGK11jFiZUU",
