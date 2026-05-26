@@ -6,7 +6,8 @@ import {
   getFirestore, 
   Firestore, 
   initializeFirestore, 
-  persistentLocalCache
+  persistentLocalCache,
+  persistentMultipleTabManager
 } from 'firebase/firestore';
 import { getAuth } from 'firebase/auth';
 import { FirebaseProvider } from './provider';
@@ -27,11 +28,14 @@ export const FirebaseClientProvider: React.FC<{ children: ReactNode }> = ({ chil
   useEffect(() => {
     let firestore: Firestore;
     try {
-      firestore = getFirestore(app);
-    } catch (e) {
+      // Инициализируем Firestore с поддержкой нескольких вкладок и локальным кэшем
       firestore = initializeFirestore(app, {
-        localCache: persistentLocalCache()
+        localCache: persistentLocalCache({
+          tabManager: persistentMultipleTabManager()
+        })
       });
+    } catch (e) {
+      firestore = getFirestore(app);
     }
     setDb(firestore);
   }, [app]);
@@ -43,7 +47,7 @@ export const FirebaseClientProvider: React.FC<{ children: ReactNode }> = ({ chil
           <div className="h-16 w-16 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
           <div className="text-center">
             <h2 className="font-black text-primary uppercase tracking-[0.2em] text-xs">Money & Travel</h2>
-            <p className="text-[10px] text-muted-foreground font-bold mt-1 uppercase">Загрузка системы...</p>
+            <p className="text-[10px] text-muted-foreground font-bold mt-1 uppercase">Подключение к базе данных...</p>
           </div>
         </div>
       </div>

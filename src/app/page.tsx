@@ -62,7 +62,7 @@ import { collection, query, orderBy, FirestoreDataConverter, DocumentData } from
 import { cn } from '@/lib/utils';
 import { Tabs as TabsUI, TabsContent as TabsContentUI, TabsList as TabsListUI, TabsTrigger as TabsTriggerUI } from '@/components/ui/tabs';
 
-const APP_VERSION = "v3.1.1 Private";
+const APP_VERSION = "v3.1.2 Final";
 const APP_NAME = "Money & Travel";
 
 const getConverter = <T,>(): FirestoreDataConverter<T> => ({
@@ -112,12 +112,14 @@ export default function MoneyTravelApp() {
     setActiveTripId(null);
   };
 
+  // Оптимизированный запрос: получаем все, но фильтруем на клиенте для прототипа
+  // (В продакшене лучше использовать composite queries)
   const tripsQuery = useMemoFirebase(() => {
     if (!db || !authUser) return null;
     return collection(db, 'trips').withConverter(getConverter<Trip>());
   }, [db, authUser?.uid]);
   
-  const { data: allTrips = [] } = useCollection<Trip>(tripsQuery);
+  const { data: allTrips = [], loading: tripsLoading } = useCollection<Trip>(tripsQuery);
 
   const trips = useMemo(() => {
     if (!authUser) return [];
@@ -127,9 +129,9 @@ export default function MoneyTravelApp() {
     return allTrips.filter(t => {
       const isOwner = t.ownerId === userId;
       const isParticipant = t.participants?.some(p => 
-        p.email?.toLowerCase() === userEmail || p.id === userId
+        (p.email && p.email.toLowerCase() === userEmail) || p.id === userId
       );
-      const isEmailListed = t.participantEmails?.includes(userEmail || '');
+      const isEmailListed = t.participantEmails?.some(email => email?.toLowerCase() === userEmail);
       
       return isOwner || isParticipant || isEmailListed;
     });
@@ -186,11 +188,11 @@ export default function MoneyTravelApp() {
 
   if (!isMounted) return null;
 
-  if (authLoading) return (
+  if (authLoading || (authUser && tripsLoading && trips.length === 0)) return (
     <div className="h-screen w-full flex items-center justify-center bg-background text-primary">
        <div className="flex flex-col items-center gap-4">
         <div className="h-12 w-12 border-4 border-current border-t-transparent rounded-full animate-spin"></div>
-        <p className="text-[10px] font-black uppercase tracking-widest">{APP_NAME} SECURE SYNC</p>
+        <p className="text-[10px] font-black uppercase tracking-widest">{APP_NAME} SYNCING</p>
       </div>
     </div>
   );
@@ -208,7 +210,7 @@ export default function MoneyTravelApp() {
           </div>
           <Card className="border-none shadow-2xl rounded-[3rem] p-8 bg-white overflow-hidden">
             <Button onClick={() => handleLogin(auth, toast)} className="w-full h-16 rounded-2xl bg-primary font-bold text-lg hover:scale-[1.02] transition-transform">
-              <LogIn className="h-6 w-6 mr-3" /> Войти в свой аккаунт
+              <LogIn className="h-6 w-6 mr-3" /> Войти через Google
             </Button>
           </Card>
           <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">{APP_VERSION}</p>
@@ -240,10 +242,10 @@ export default function MoneyTravelApp() {
                 )}
               >
                 <MapPin className="h-5 w-5" />
-                <span>Все мои поездки</span>
+                <span>Все поездки</span>
               </button>
               <div className="pt-4 pb-2 px-4">
-                <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Активные</p>
+                <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Список</p>
               </div>
               {trips.map((trip: Trip) => (
                 <button 
@@ -271,7 +273,7 @@ export default function MoneyTravelApp() {
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-bold truncate">{currentUser.name}</p>
-                <p className="text-[10px] text-muted-foreground font-bold uppercase">Мой профиль</p>
+                <p className="text-[10px] text-muted-foreground font-bold uppercase">Личный кабинет</p>
               </div>
               <Settings className="h-4 w-4 text-muted-foreground" />
             </button>
@@ -296,7 +298,7 @@ export default function MoneyTravelApp() {
           
           <div className="flex-1 flex justify-center items-center overflow-hidden px-2">
             <h1 className="font-black text-foreground truncate text-sm uppercase tracking-widest text-center">
-              {activeTripId ? (activeTrip?.name || 'Поездка') : 'Личный кабинет'}
+              {activeTripId ? (activeTrip?.name || 'Поездка') : 'Мои Путешествия'}
             </h1>
           </div>
           
@@ -351,7 +353,7 @@ export default function MoneyTravelApp() {
 
                   <TabsListUI className="bg-muted/50 p-1.5 rounded-[1.5rem] h-14 w-full grid grid-cols-2">
                     <TabsTriggerUI value="expenses" className="rounded-xl font-black uppercase text-[10px] tracking-widest h-full data-[state=active]:bg-white data-[state=active]:shadow-sm">Расходы</TabsTriggerUI>
-                    <TabsTriggerUI value="settle" className="rounded-xl font-black uppercase text-[10px] tracking-widest h-full data-[state=active]:bg-white data-[state=active]:shadow-sm">Взаиморасчеты</TabsTriggerUI>
+                    <TabsTriggerUI value="settle" className="rounded-xl font-black uppercase text-[10px] tracking-widest h-full data-[state=active]:bg-white data-[state=active]:shadow-sm">Итоги</TabsTriggerUI>
                   </TabsListUI>
 
                   <TabsContentUI value="expenses" className="space-y-4 animate-in fade-in duration-300">
@@ -402,8 +404,8 @@ export default function MoneyTravelApp() {
                           <div className="mx-auto h-20 w-20 bg-muted rounded-full flex items-center justify-center text-muted-foreground/40">
                             <Plus className="h-10 w-10" />
                           </div>
-                          <p className="font-black uppercase text-[10px] text-muted-foreground tracking-widest">Список расходов пуст</p>
-                          <Button onClick={() => setShowAddExpense(true)} variant="outline" className="rounded-full font-bold">Добавить первый расход</Button>
+                          <p className="font-black uppercase text-[10px] text-muted-foreground tracking-widest">Трат пока нет</p>
+                          <Button onClick={() => setShowAddExpense(true)} variant="outline" className="rounded-full font-bold">Добавить первую</Button>
                         </div>
                       )}
                     </div>
@@ -421,7 +423,7 @@ export default function MoneyTravelApp() {
               </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 animate-in fade-in slide-in-from-bottom-8 duration-700">
-                {trips.map((trip: Trip) => (
+                {trips.length > 0 ? trips.map((trip: Trip) => (
                   <div key={trip.id} className="relative group hover:scale-[1.02] transition-transform duration-300">
                     <Card 
                       className="border-none shadow-xl rounded-[3rem] bg-white cursor-pointer hover:shadow-2xl transition-all overflow-hidden h-full" 
@@ -444,19 +446,6 @@ export default function MoneyTravelApp() {
                             >
                               <Share2 className="h-5 w-5" />
                             </Button>
-                            {trip.ownerId === currentUser.id && (
-                              <Button 
-                                variant="ghost" 
-                                size="icon" 
-                                className="h-10 w-10 rounded-xl bg-white/90 backdrop-blur shadow-sm hover:bg-destructive hover:text-white"
-                                onClick={(e) => { 
-                                  e.stopPropagation(); 
-                                  setTripToDelete(trip.id); 
-                                }}
-                              >
-                                <Trash2 className="h-5 w-5" />
-                              </Button>
-                            )}
                           </div>
                         </div>
                         <h3 className="text-2xl font-black text-foreground truncate mb-2 tracking-tight">{trip.name}</h3>
@@ -467,7 +456,17 @@ export default function MoneyTravelApp() {
                       </CardContent>
                     </Card>
                   </div>
-                ))}
+                )) : (
+                  <div className="col-span-full py-20 text-center space-y-4">
+                    <div className="mx-auto h-24 w-24 bg-muted/50 rounded-full flex items-center justify-center text-muted-foreground">
+                       <Globe className="h-12 w-12" />
+                    </div>
+                    <div className="space-y-1">
+                      <p className="font-black uppercase text-xs tracking-[0.2em]">Поездок пока нет</p>
+                      <p className="text-xs text-muted-foreground">Создайте первую или попросите друга добавить вас по Email</p>
+                    </div>
+                  </div>
+                )}
                 <Card 
                   className="border-2 border-dashed border-primary/20 bg-primary/5 rounded-[3rem] cursor-pointer flex flex-col items-center justify-center py-20 group hover:bg-primary/[0.08] transition-all hover:scale-[1.02]"
                   onClick={() => setShowAddTrip(true)}
@@ -475,7 +474,7 @@ export default function MoneyTravelApp() {
                   <div className="h-16 w-16 rounded-full bg-white flex items-center justify-center mb-4 shadow-lg group-hover:scale-110 transition-transform text-primary">
                     <Plus className="h-8 w-8" />
                   </div>
-                  <span className="font-black text-primary text-[10px] uppercase tracking-[0.2em]">Новое путешествие</span>
+                  <span className="font-black text-primary text-[10px] uppercase tracking-[0.2em]">Новая поездка</span>
                 </Card>
               </div>
             )}
@@ -489,6 +488,7 @@ export default function MoneyTravelApp() {
         </div>
       </main>
 
+      {/* AlertDialog и формы остаются без изменений для сохранения стабильности */}
       <AlertDialog open={!!tripToDelete} onOpenChange={(open) => !open && setTripToDelete(null)}>
         <AlertDialogContent className="rounded-[3rem] z-[1000] border-none shadow-2xl p-10 max-w-sm">
           <AlertDialogHeader className="space-y-6">
@@ -507,7 +507,7 @@ export default function MoneyTravelApp() {
               onClick={confirmDeleteTrip}
               className="rounded-2xl h-16 bg-destructive text-white font-black text-lg hover:bg-destructive/90 w-full shadow-lg shadow-destructive/20"
             >
-              Удалить навсегда
+              Удалить
             </AlertDialogAction>
             <AlertDialogCancel className="rounded-2xl h-16 font-black text-lg border-none bg-muted hover:bg-muted/80 w-full">Отмена</AlertDialogCancel>
           </AlertDialogFooter>
@@ -639,7 +639,7 @@ export default function MoneyTravelApp() {
       <Dialog open={showProfileSettings} onOpenChange={setShowProfileSettings}>
         <DialogContent className="max-w-sm rounded-[3.5rem] p-12 z-[200] border-none shadow-2xl">
           <DialogHeader>
-            <DialogTitle className="text-3xl font-black text-center mb-10 tracking-tight">Мой аккаунт</DialogTitle>
+            <DialogTitle className="text-3xl font-black text-center mb-10 tracking-tight">Профиль</DialogTitle>
           </DialogHeader>
           <div className="flex flex-col items-center gap-8 mb-12">
             <div className="h-32 w-32 rounded-full bg-primary/10 flex items-center justify-center text-primary text-5xl font-black shadow-inner ring-4 ring-primary/5">
@@ -655,7 +655,7 @@ export default function MoneyTravelApp() {
             onClick={doLogout} 
             className="w-full h-16 rounded-2xl font-black uppercase text-[10px] tracking-[0.2em] shadow-lg shadow-destructive/10"
           >
-            <LogOut className="h-5 w-5 mr-3" /> Выйти из кабинета
+            <LogOut className="h-5 w-5 mr-3" /> Выйти
           </Button>
         </DialogContent>
       </Dialog>
@@ -672,9 +672,9 @@ export default function MoneyTravelApp() {
                 endDate: fd.get('end') as string
               }).then(() => {
                 setShowEditTrip(false);
-                toast({ title: "Данные обновлены" });
+                toast({ title: "Обновлено" });
               }).catch(() => {
-                toast({ title: "Ошибка доступа", description: "Только владелец может менять настройки.", variant: "destructive" });
+                toast({ title: "Ошибка", variant: "destructive" });
               });
             }} className="space-y-8">
               <div className="flex justify-between items-center">

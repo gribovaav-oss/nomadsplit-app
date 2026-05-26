@@ -2,10 +2,20 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     match /trips/{tripId} {
+      // Функция для проверки, является ли пользователь участником
+      function isParticipant() {
+        let userEmail = request.auth.token.email.lower();
+        return request.auth != null && (
+          resource.data.ownerId == request.auth.uid || 
+          resource.data.participants.any(p, p.id == request.auth.uid || (p.email != null && p.email.lower() == userEmail)) ||
+          (resource.data.participantEmails != null && userEmail in resource.data.participantEmails)
+        );
+      }
+
       allow read: if request.auth != null && (
         resource.data.ownerId == request.auth.uid || 
-        resource.data.participants.any(p, p.email.lower() == request.auth.token.email.lower() || p.id == request.auth.uid) ||
-        (resource.data.participantEmails != null && request.auth.token.email.lower() in resource.data.participantEmails)
+        (resource.data.participantEmails != null && request.auth.token.email != null && request.auth.token.email.lower() in resource.data.participantEmails) ||
+        (resource.data.participants != null && resource.data.participants.any(p, p.id == request.auth.uid || (p.email != null && request.auth.token.email != null && p.email.lower() == request.auth.token.email.lower())))
       );
       
       allow create: if request.auth != null && request.resource.data.ownerId == request.auth.uid;
@@ -15,8 +25,7 @@ service cloud.firestore {
       match /expenses/{expenseId} {
         allow read, write: if request.auth != null && (
           get(/databases/$(database)/documents/trips/$(tripId)).data.ownerId == request.auth.uid ||
-          get(/databases/$(database)/documents/trips/$(tripId)).data.participants.any(p, p.email.lower() == request.auth.token.email.lower() || p.id == request.auth.uid) ||
-          (get(/databases/$(database)/documents/trips/$(tripId)).data.participantEmails != null && request.auth.token.email.lower() in get(/databases/$(database)/documents/trips/$(tripId)).data.participantEmails)
+          (get(/databases/$(database)/documents/trips/$(tripId)).data.participantEmails != null && request.auth.token.email != null && request.auth.token.email.lower() in get(/databases/$(database)/documents/trips/$(tripId)).data.participantEmails)
         );
       }
     }
