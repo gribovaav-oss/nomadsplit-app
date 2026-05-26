@@ -2,7 +2,7 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'com.moneytravel.app',
+  appId: 'com.nomadsplit.app',
   appName: 'Money & Travel',
   webDir: 'out',
   server: {
