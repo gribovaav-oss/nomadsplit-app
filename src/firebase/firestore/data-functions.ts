@@ -28,13 +28,14 @@ export const updateTrip = async (db: Firestore, tripId: string, data: Partial<Tr
   if (!db || !tripId) return;
   const tripRef = doc(db, 'trips', tripId);
   
+  const updateData: any = { ...data };
   if (data.participants) {
-    (data as any).participantEmails = data.participants
+    updateData.participantEmails = data.participants
       .map(p => p.email?.toLowerCase())
-      .filter(Boolean);
+      .filter((email): email is string => !!email);
   }
 
-  const cleanData = cleanForFirestore(data);
+  const cleanData = cleanForFirestore(updateData);
 
   return updateDoc(tripRef, cleanData).catch(async (err) => {
     errorEmitter.emit('permission-error', new FirestorePermissionError({
@@ -82,7 +83,7 @@ export const handleAddTrip = (
     }))
   ];
 
-  const newTrip: Trip = {
+  const newTripData = {
     id: tripId,
     name,
     startDate: start,
@@ -91,9 +92,9 @@ export const handleAddTrip = (
     ownerId: ownerId || currentUser.id,
     currency: 'RUB',
     participantEmails: participantsList.map(p => p.email).filter(Boolean)
-  } as Trip;
+  };
 
-  const cleanData = cleanForFirestore(newTrip);
+  const cleanData = cleanForFirestore(newTripData);
 
   setShowAddTrip(false);
   setNewTripParticipants([]);

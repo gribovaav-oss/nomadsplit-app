@@ -97,10 +97,12 @@ export default function MoneyTravelApp() {
   const [isMounted, setIsMounted] = useState(false);
   useEffect(() => {
     setIsMounted(true);
-    const params = new URLSearchParams(window.location.search);
-    const urlTripId = params.get('tripId');
-    if (urlTripId) {
-      setActiveTripId(urlTripId);
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      const urlTripId = params.get('tripId');
+      if (urlTripId) {
+        setActiveTripId(urlTripId);
+      }
     }
   }, []);
 
@@ -120,11 +122,17 @@ export default function MoneyTravelApp() {
   const trips = useMemo(() => {
     if (!authUser) return [];
     const userEmail = authUser.email?.toLowerCase();
-    return allTrips.filter(t => 
-      t.ownerId === authUser.uid || 
-      t.participants?.some(p => p.email?.toLowerCase() === userEmail || p.id === authUser.uid) ||
-      (t.participantEmails && t.participantEmails.includes(userEmail || ''))
-    );
+    const userId = authUser.uid;
+    
+    return allTrips.filter(t => {
+      const isOwner = t.ownerId === userId;
+      const isParticipant = t.participants?.some(p => 
+        p.email?.toLowerCase() === userEmail || p.id === userId
+      );
+      const isEmailListed = t.participantEmails?.includes(userEmail || '');
+      
+      return isOwner || isParticipant || isEmailListed;
+    });
   }, [allTrips, authUser?.uid, authUser?.email]);
 
   const activeTrip = useMemo(() => trips.find((t: Trip) => t.id === activeTripId), [trips, activeTripId]);
