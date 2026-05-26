@@ -62,7 +62,7 @@ import { collection, query, orderBy, FirestoreDataConverter, DocumentData } from
 import { cn } from '@/lib/utils';
 import { Tabs as TabsUI, TabsContent as TabsContentUI, TabsList as TabsListUI, TabsTrigger as TabsTriggerUI } from '@/components/ui/tabs';
 
-const APP_VERSION = "v3.1.2 Final";
+const APP_VERSION = "v3.1.1 Private";
 const APP_NAME = "Money & Travel";
 
 const getConverter = <T,>(): FirestoreDataConverter<T> => ({
@@ -112,8 +112,6 @@ export default function MoneyTravelApp() {
     setActiveTripId(null);
   };
 
-  // Оптимизированный запрос: получаем все, но фильтруем на клиенте для прототипа
-  // (В продакшене лучше использовать composite queries)
   const tripsQuery = useMemoFirebase(() => {
     if (!db || !authUser) return null;
     return collection(db, 'trips').withConverter(getConverter<Trip>());
@@ -488,7 +486,6 @@ export default function MoneyTravelApp() {
         </div>
       </main>
 
-      {/* AlertDialog и формы остаются без изменений для сохранения стабильности */}
       <AlertDialog open={!!tripToDelete} onOpenChange={(open) => !open && setTripToDelete(null)}>
         <AlertDialogContent className="rounded-[3rem] z-[1000] border-none shadow-2xl p-10 max-w-sm">
           <AlertDialogHeader className="space-y-6">
