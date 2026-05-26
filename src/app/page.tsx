@@ -58,7 +58,7 @@ import {
   handleDeleteTrip,
   useMemoFirebase
 } from '@/firebase';
-import { collection, query, orderBy, FirestoreDataConverter, DocumentData } from 'firebase/firestore';
+import { collection, query, orderBy, where, FirestoreDataConverter, DocumentData } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 import { Tabs as TabsUI, TabsContent as TabsContentUI, TabsList as TabsListUI, TabsTrigger as TabsTriggerUI } from '@/components/ui/tabs';
 
@@ -93,6 +93,10 @@ export default function MoneyTravelApp() {
   const [newTripParticipants, setNewTripParticipants] = useState<{name: string, email: string}[]>([]);
   const [pName, setPName] = useState('');
   const [pEmail, setPEmail] = useState('');
+  
+  const [newParticipantsForEdit, setNewParticipantsForEdit] = useState<{name: string, email: string}[]>([]);
+  const [editPName, setEditPName] = useState('');
+  const [editPEmail, setEditPEmail] = useState('');
 
   const [isMounted, setIsMounted] = useState(false);
   useEffect(() => {
@@ -112,28 +116,17 @@ export default function MoneyTravelApp() {
     setActiveTripId(null);
   };
 
+  // Оптимизированный запрос: выбираем только те поездки, где пользователь является участником
   const tripsQuery = useMemoFirebase(() => {
-    if (!db || !authUser) return null;
-    return collection(db, 'trips').withConverter(getConverter<Trip>());
-  }, [db, authUser?.uid]);
+    if (!db || !authUser || !authUser.email) return null;
+    const email = authUser.email.toLowerCase();
+    return query(
+      collection(db, 'trips'),
+      where('participantEmails', 'array-contains', email)
+    ).withConverter(getConverter<Trip>());
+  }, [db, authUser?.uid, authUser?.email]);
   
-  const { data: allTrips = [], loading: tripsLoading } = useCollection<Trip>(tripsQuery);
-
-  const trips = useMemo(() => {
-    if (!authUser) return [];
-    const userEmail = authUser.email?.toLowerCase();
-    const userId = authUser.uid;
-    
-    return allTrips.filter(t => {
-      const isOwner = t.ownerId === userId;
-      const isParticipant = t.participants?.some(p => 
-        (p.email && p.email.toLowerCase() === userEmail) || p.id === userId
-      );
-      const isEmailListed = t.participantEmails?.some(email => email?.toLowerCase() === userEmail);
-      
-      return isOwner || isParticipant || isEmailListed;
-    });
-  }, [allTrips, authUser?.uid, authUser?.email]);
+  const { data: trips = [], loading: tripsLoading } = useCollection<Trip>(tripsQuery);
 
   const activeTrip = useMemo(() => trips.find((t: Trip) => t.id === activeTripId), [trips, activeTripId]);
 
@@ -481,7 +474,7 @@ export default function MoneyTravelApp() {
         
         <div className="fixed bottom-6 left-6 z-[200]">
           <Badge variant="outline" className="bg-white/90 backdrop-blur-sm rounded-full px-4 py-1.5 text-[8px] font-black uppercase text-muted-foreground tracking-[0.2em] shadow-lg border-primary/10">
-            {APP_VERSION} SECURE
+            {APP_VERSION}
           </Badge>
         </div>
       </main>
@@ -519,8 +512,7 @@ export default function MoneyTravelApp() {
               db!, 
               currentUser!, 
               newTripParticipants.map(p => ({ id: 'p_' + Math.random().toString(36).substring(2, 9), ...p })), 
-              currentUser!.id, 
-              (id) => setActiveTripId(id), 
+              () => setShowAddTrip(false), 
               setShowAddTrip, 
               setNewTripParticipants, 
               toast
@@ -531,7 +523,7 @@ export default function MoneyTravelApp() {
               </div>
               <div className="space-y-5">
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black text-muted-foreground uppercase tracking-widest ml-1">Название маршрута</Label>
+                  <Label className="text-[10px] font-black text-muted-foreground uppercase tracking-widest ml-1">Название поездки</Label>
                   <Input name="name" placeholder="Например: Отпуск в Таиланде" required className="h-14 rounded-2xl bg-muted/30 border-none font-bold text-lg px-6" />
                 </div>
                 <div className="grid grid-cols-2 gap-4">
@@ -663,12 +655,19 @@ export default function MoneyTravelApp() {
             <form onSubmit={(e: any) => {
               e.preventDefault();
               const fd = new FormData(e.currentTarget);
+              const updatedParticipants = [
+                ...tripToEdit.participants,
+                ...newParticipantsForEdit.map(p => ({ ...p, id: 'p_' + Math.random().toString(36).substring(2, 9) }))
+              ];
+
               updateTrip(db!, tripToEdit.id, {
                 name: fd.get('name') as string,
                 startDate: fd.get('start') as string,
-                endDate: fd.get('end') as string
+                endDate: fd.get('end') as string,
+                participants: updatedParticipants,
               }).then(() => {
                 setShowEditTrip(false);
+                setNewParticipantsForEdit([]);
                 toast({ title: "Обновлено" });
               }).catch(() => {
                 toast({ title: "Ошибка", variant: "destructive" });
@@ -680,20 +679,81 @@ export default function MoneyTravelApp() {
               </div>
               <div className="space-y-5">
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black text-muted-foreground uppercase tracking-widest ml-1">Название</Label>
+                  <Label className="text-[10px] font-black text-muted-foreground uppercase tracking-widest ml-1">Название поездки</Label>
                   <Input name="name" defaultValue={tripToEdit.name} required className="h-14 rounded-2xl bg-muted/30 border-none font-bold text-lg px-6" />
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label className="text-[10px] font-black text-muted-foreground uppercase tracking-widest ml-1">Начало</Label>
+                    <Label className="text-[10px] font-black text-muted-foreground uppercase tracking-widest ml-1">Дата начала</Label>
                     <Input name="start" type="date" defaultValue={tripToEdit.startDate} required className="h-14 rounded-2xl bg-muted/30 border-none font-bold px-6" />
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-[10px] font-black text-muted-foreground uppercase tracking-widest ml-1">Конец</Label>
+                    <Label className="text-[10px] font-black text-muted-foreground uppercase tracking-widest ml-1">Дата конца</Label>
                     <Input name="end" type="date" defaultValue={tripToEdit.endDate} required className="h-14 rounded-2xl bg-muted/30 border-none font-bold px-6" />
                   </div>
                 </div>
               </div>
+
+              <div className="space-y-4 pt-6 border-t border-dashed">
+                  <Label className="text-[10px] font-black text-muted-foreground uppercase tracking-widest ml-1">Добавить участника</Label>
+                   <div className="flex flex-col gap-2">
+                    <Input 
+                      placeholder="Имя" 
+                      value={editPName} 
+                      onChange={e => setEditPName(e.target.value)} 
+                      className="h-12 rounded-xl bg-muted/20 border-none px-4 font-bold"
+                    />
+                    <div className="flex gap-2">
+                      <Input 
+                        placeholder="Email (для доступа)" 
+                        value={editPEmail} 
+                        onChange={e => setEditPEmail(e.target.value)} 
+                        className="h-12 flex-1 rounded-xl bg-muted/20 border-none px-4 font-bold"
+                      />
+                      <Button 
+                        type="button" 
+                        onClick={() => { 
+                          if(editPName){ 
+                            setNewParticipantsForEdit([...newParticipantsForEdit, {name: editPName, email: editPEmail}]); 
+                            setEditPName(''); 
+                            setEditPEmail(''); 
+                          } 
+                        }} 
+                        className="h-12 w-12 rounded-xl bg-primary text-white shadow-md"
+                      >
+                        <Plus className="h-6 w-6" />
+                      </Button>
+                    </div>
+                  </div>
+                  
+                  <ScrollArea className={cn("max-h-40 transition-all", newParticipantsForEdit.length > 0 ? "h-auto" : "h-0")}>
+                    <div className="grid grid-cols-1 gap-2">
+                      {newParticipantsForEdit.map((p, idx) => (
+                        <div key={idx} className="flex items-center justify-between p-3 bg-primary/5 rounded-2xl border border-primary/10">
+                          <div className="flex items-center gap-3">
+                            <div className="h-8 w-8 rounded-full bg-primary/20 flex items-center justify-center text-primary text-[10px] font-black">
+                              {p.name[0]}
+                            </div>
+                            <div className="flex flex-col">
+                              <span className="text-xs font-bold text-foreground">{p.name}</span>
+                              <span className="text-[9px] text-muted-foreground truncate max-w-[150px]">{p.email}</span>
+                            </div>
+                          </div>
+                          <Button 
+                            type="button" 
+                            variant="ghost" 
+                            size="icon" 
+                            className="h-8 w-8 rounded-full hover:bg-destructive/10 hover:text-destructive"
+                            onClick={() => setNewParticipantsForEdit(newParticipantsForEdit.filter((_, i) => i !== idx))}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      ))}
+                    </div>
+                  </ScrollArea>
+                </div>
+
               <div className="space-y-4 pt-6">
                 <Button type="submit" className="w-full h-16 rounded-2xl bg-primary text-white font-black uppercase text-[10px] tracking-widest shadow-xl shadow-primary/20">Сохранить</Button>
                 {tripToEdit.ownerId === currentUser.id && (

@@ -30,6 +30,7 @@ export const updateTrip = async (db: Firestore, tripId: string, data: Partial<Tr
   
   const updateData: any = { ...data };
   if (data.participants) {
+    // Гарантируем нижний регистр для Email при обновлении
     updateData.participantEmails = data.participants
       .map(p => p.email?.toLowerCase())
       .filter((email): email is string => !!email);
@@ -52,8 +53,7 @@ export const handleAddTrip = (
   db: Firestore, 
   currentUser: Participant, 
   additionalParticipants: Participant[], 
-  ownerId: string,
-  onSuccess: (id: string) => void, 
+  onSuccess: () => void, 
   setShowAddTrip: (show: boolean) => void, 
   setNewTripParticipants: (participants: any[]) => void, 
   toast: (options: any) => void
@@ -74,6 +74,7 @@ export const handleAddTrip = (
   const newTripRef = doc(collection(db, 'trips'));
   const tripId = newTripRef.id;
 
+  // Формируем список участников и их Email в нижнем регистре
   const participantsList = [
     { id: currentUser.id, name: currentUser.name, email: currentUser.email?.toLowerCase() || '' },
     ...additionalParticipants.map(p => ({
@@ -89,7 +90,7 @@ export const handleAddTrip = (
     startDate: start,
     endDate: end,
     participants: participantsList,
-    ownerId: ownerId || currentUser.id,
+    ownerId: currentUser.id,
     currency: 'RUB',
     participantEmails: participantsList.map(p => p.email).filter(Boolean)
   };
@@ -100,7 +101,7 @@ export const handleAddTrip = (
     .then(() => {
       setShowAddTrip(false);
       setNewTripParticipants([]);
-      onSuccess(tripId);
+      onSuccess();
       toast({ title: "Поездка создана!" });
     })
     .catch(async (err) => {

@@ -2,31 +2,34 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     match /trips/{tripId} {
-      // Функция для проверки, является ли пользователь участником
+      // Функция для проверки доступа (владелец или участник по Email)
       function isParticipant() {
-        let userEmail = request.auth.token.email.lower();
+        let tripData = resource.data;
         return request.auth != null && (
-          resource.data.ownerId == request.auth.uid || 
-          resource.data.participants.any(p, p.id == request.auth.uid || (p.email != null && p.email.lower() == userEmail)) ||
-          (resource.data.participantEmails != null && userEmail in resource.data.participantEmails)
+          tripData.ownerId == request.auth.uid ||
+          (tripData.participantEmails != null && request.auth.token.email != null && request.auth.token.email.lower() in tripData.participantEmails)
         );
       }
 
-      allow read: if request.auth != null && (
-        resource.data.ownerId == request.auth.uid || 
-        (resource.data.participantEmails != null && request.auth.token.email != null && request.auth.token.email.lower() in resource.data.participantEmails) ||
-        (resource.data.participants != null && resource.data.participants.any(p, p.id == request.auth.uid || (p.email != null && request.auth.token.email != null && p.email.lower() == request.auth.token.email.lower())))
-      );
+      // Разрешаем чтение только если пользователь участник
+      // Для листинга (getDocs) запрос должен содержать фильтр по participantEmails
+      allow read: if isParticipant();
       
+      // Только владелец может создавать, обновлять и удалять поездки
       allow create: if request.auth != null && request.resource.data.ownerId == request.auth.uid;
-      
       allow update, delete: if request.auth != null && resource.data.ownerId == request.auth.uid;
       
       match /expenses/{expenseId} {
-        allow read, write: if request.auth != null && (
-          get(/databases/$(database)/documents/trips/$(tripId)).data.ownerId == request.auth.uid ||
-          (get(/databases/$(database)/documents/trips/$(tripId)).data.participantEmails != null && request.auth.token.email != null && request.auth.token.email.lower() in get(/databases/$(database)/documents/trips/$(tripId)).data.participantEmails)
-        );
+        // Проверка доступа к расходам через родительскую поездку
+        function isTripParticipant() {
+          let tripData = get(/databases/$(database)/documents/trips/$(tripId)).data;
+          return request.auth != null && (
+            tripData.ownerId == request.auth.uid ||
+            (tripData.participantEmails != null && request.auth.token.email != null && request.auth.token.email.lower() in tripData.participantEmails)
+          );
+        }
+
+        allow read, write: if isTripParticipant();
       }
     }
     
