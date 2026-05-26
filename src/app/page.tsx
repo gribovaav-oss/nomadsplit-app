@@ -62,7 +62,7 @@ import { collection, query, orderBy, FirestoreDataConverter, DocumentData } from
 import { cn } from '@/lib/utils';
 import { Tabs as TabsUI, TabsContent as TabsContentUI, TabsList as TabsListUI, TabsTrigger as TabsTriggerUI } from '@/components/ui/tabs';
 
-const APP_VERSION = "v3.1.0 Private";
+const APP_VERSION = "v3.1.1 Private";
 const APP_NAME = "Money & Travel";
 
 const getConverter = <T,>(): FirestoreDataConverter<T> => ({
