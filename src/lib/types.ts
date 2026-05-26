@@ -1,3 +1,4 @@
+
 export interface Participant {
   id: string;
   name: string;
@@ -12,6 +13,7 @@ export interface Trip {
   participants: Participant[];
   ownerId: string;
   currency?: string;
+  participantEmails?: string[];
 }
 
 export interface Expense {

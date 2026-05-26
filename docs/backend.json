@@ -20,6 +20,11 @@
               "email": { "type": "string" }
             }
           }
+        },
+        "participantEmails": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Список email участников для фильтрации"
         }
       },
       "required": ["name", "startDate", "endDate", "ownerId", "participants"]

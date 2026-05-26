@@ -34,6 +34,14 @@ export const cleanForFirestore = (obj: any): any => {
 export const updateTrip = async (db: Firestore, tripId: string, data: Partial<Trip>) => {
   if (!db || !tripId) return;
   const tripRef = doc(db, 'trips', tripId);
+  
+  // Если обновляются участники, обновляем и список их Email для фильтрации
+  if (data.participants) {
+    (data as any).participantEmails = data.participants
+      .map(p => p.email?.toLowerCase())
+      .filter(Boolean);
+  }
+
   const cleanData = cleanForFirestore(data);
 
   return updateDoc(tripRef, cleanData).catch(async (err) => {
@@ -77,11 +85,11 @@ export const handleAddTrip = (
   const tripId = newTripRef.id;
 
   const participantsList = [
-    { id: currentUser.id, name: currentUser.name, email: currentUser.email || '' },
+    { id: currentUser.id, name: currentUser.name, email: currentUser.email?.toLowerCase() || '' },
     ...additionalParticipants.map(p => ({
       id: p.id || 'p_' + Math.random().toString(36).substring(2, 9),
       name: p.name,
-      email: p.email || ''
+      email: p.email?.toLowerCase() || ''
     }))
   ];
 
@@ -92,8 +100,9 @@ export const handleAddTrip = (
     endDate: end,
     participants: participantsList,
     ownerId: ownerId || currentUser.id,
-    currency: 'RUB'
-  };
+    currency: 'RUB',
+    participantEmails: participantsList.map(p => p.email).filter(Boolean)
+  } as Trip;
 
   const cleanData = cleanForFirestore(newTrip);
 

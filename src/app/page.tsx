@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
@@ -22,7 +23,6 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/tabs';
 import { Label } from '@/components/ui/label';
 import { Trip, Expense, Participant } from '@/lib/types';
 import { ExpenseForm } from '@/components/ExpenseForm';
@@ -100,6 +100,12 @@ export default function MoneyTravelApp() {
   const [isMounted, setIsMounted] = useState(false);
   useEffect(() => {
     setIsMounted(true);
+    // Обработка ссылки на поездку
+    const params = new URLSearchParams(window.location.search);
+    const urlTripId = params.get('tripId');
+    if (urlTripId) {
+      setActiveTripId(urlTripId);
+    }
   }, []);
 
   const doLogout = async () => {
@@ -117,9 +123,10 @@ export default function MoneyTravelApp() {
 
   const trips = useMemo(() => {
     if (!authUser) return [];
+    const userEmail = authUser.email?.toLowerCase();
     return allTrips.filter(t => 
       t.ownerId === authUser.uid || 
-      t.participants?.some(p => p.email === authUser.email || p.id === authUser.uid)
+      t.participants?.some(p => p.email?.toLowerCase() === userEmail || p.id === authUser.uid)
     );
   }, [allTrips, authUser?.uid, authUser?.email]);
 
@@ -149,7 +156,11 @@ export default function MoneyTravelApp() {
   const handleShareTrip = (trip: Trip) => {
     const shareUrl = window.location.origin + window.location.pathname + '?tripId=' + trip.id;
     if (navigator.share) {
-      navigator.share({ title: 'Поездка: ' + trip.name, url: shareUrl }).catch(() => {
+      navigator.share({ 
+        title: 'Поездка: ' + trip.name, 
+        text: 'Привет! Присоединяйся к моей поездке в Money & Travel.',
+        url: shareUrl 
+      }).catch(() => {
         navigator.clipboard.writeText(shareUrl).then(() => toast({ title: "Ссылка скопирована" }));
       });
     } else {
@@ -534,28 +545,35 @@ export default function MoneyTravelApp() {
 
                 <div className="space-y-4 pt-6 border-t border-dashed">
                   <Label className="text-[10px] font-black text-muted-foreground uppercase tracking-widest ml-1">Участники группы</Label>
-                  <div className="flex gap-2">
-                    <div className="flex-1 space-y-2">
+                  <p className="text-[9px] text-muted-foreground leading-tight px-1">Добавьте Email друга, чтобы он увидел эту поездку в своем кабинете.</p>
+                  <div className="flex flex-col gap-2">
+                    <Input 
+                      placeholder="Имя друга" 
+                      value={pName} 
+                      onChange={e => setPName(e.target.value)} 
+                      className="h-12 rounded-xl bg-muted/20 border-none px-4 font-bold"
+                    />
+                    <div className="flex gap-2">
                       <Input 
-                        placeholder="Имя друга" 
-                        value={pName} 
-                        onChange={e => setPName(e.target.value)} 
-                        className="h-12 rounded-xl bg-muted/20 border-none px-4 font-bold"
+                        placeholder="Email друга (для доступа)" 
+                        value={pEmail} 
+                        onChange={e => setPEmail(e.target.value)} 
+                        className="h-12 flex-1 rounded-xl bg-muted/20 border-none px-4 font-bold"
                       />
+                      <Button 
+                        type="button" 
+                        onClick={() => { 
+                          if(pName){ 
+                            setNewTripParticipants([...newTripParticipants, {name: pName, email: pEmail}]); 
+                            setPName(''); 
+                            setPEmail(''); 
+                          } 
+                        }} 
+                        className="h-12 w-12 rounded-xl bg-primary text-white shadow-md"
+                      >
+                        <Plus className="h-6 w-6" />
+                      </Button>
                     </div>
-                    <Button 
-                      type="button" 
-                      onClick={() => { 
-                        if(pName){ 
-                          setNewTripParticipants([...newTripParticipants, {name: pName, email: pEmail}]); 
-                          setPName(''); 
-                          setPEmail(''); 
-                        } 
-                      }} 
-                      className="h-12 w-12 rounded-xl bg-primary text-white shadow-md"
-                    >
-                      <Plus className="h-6 w-6" />
-                    </Button>
                   </div>
                   
                   <ScrollArea className={cn("max-h-40 transition-all", newTripParticipants.length > 0 ? "h-auto" : "h-0")}>
@@ -566,7 +584,10 @@ export default function MoneyTravelApp() {
                             <div className="h-8 w-8 rounded-full bg-primary/20 flex items-center justify-center text-primary text-[10px] font-black">
                               {p.name[0]}
                             </div>
-                            <span className="text-xs font-bold text-foreground">{p.name}</span>
+                            <div className="flex flex-col">
+                              <span className="text-xs font-bold text-foreground">{p.name}</span>
+                              <span className="text-[9px] text-muted-foreground truncate max-w-[150px]">{p.email}</span>
+                            </div>
                           </div>
                           <Button 
                             type="button" 
