@@ -1,8 +1,9 @@
+
 'use client';
 
 import { 
   GoogleAuthProvider, 
-  signInWithRedirect, 
+  signInWithPopup, 
   signOut, 
   setPersistence,
   browserLocalPersistence,
@@ -10,11 +11,10 @@ import {
 } from 'firebase/auth';
 
 /**
- * Вход через Google с настройкой сохранения сессии для предотвращения ошибок состояния
+ * Вход через Google через Popup для стабильной работы в веб-средах.
  */
 export async function signInWithGoogle(auth: Auth) {
   try {
-    // Устанавливаем сохранение в local storage, чтобы избежать проблем с сессией в некоторых браузерах
     await setPersistence(auth, browserLocalPersistence);
     
     const provider = new GoogleAuthProvider();
@@ -22,11 +22,9 @@ export async function signInWithGoogle(auth: Auth) {
       prompt: 'select_account'
     });
     
-    // Используем signInWithRedirect вместо signInWithPopup
-    await signInWithRedirect(auth, provider);
-    // signInWithRedirect перенаправляет страницу, поэтому код ниже не будет выполнен в этот раз.
-    // Результат будет получен после перенаправления обратно в ваше приложение.
-    // Вам нужно будет обработать это в `getRedirectResult`.
+    // Используем signInWithPopup вместо signInWithRedirect для мгновенного результата без перезагрузки всей страницы
+    const result = await signInWithPopup(auth, provider);
+    return result.user;
 
   } catch (error: any) {
     if (error.code === 'auth/popup-closed-by-user') {
@@ -35,18 +33,15 @@ export async function signInWithGoogle(auth: Auth) {
 
     console.error("Firebase Auth Error:", error.code, error.message);
     
-    const currentDomain = typeof window !== 'undefined' ? window.location.hostname : 'этот домен';
-
     if (error.code === 'auth/unauthorized-domain') {
-      throw new Error(`Домен ${currentDomain} не авторизован в консоли Firebase.`);
+      throw new Error(`Этот домен не авторизован в консоли Firebase.`);
     }
     
     if (error.code === 'auth/popup-blocked') {
-      // Этот блок больше не нужен, но оставляю его для информации
-      throw new Error('Всплывающее окно заблокировано. Пожалуйста, разрешите всплывающие окна.');
+      throw new Error('Всплывающее окно заблокировано браузером. Пожалуйста, разрешите всплывающие окна для этого сайта.');
     }
 
-    throw new Error('Ошибка авторизации. Попробуйте обновить страницу или использовать другой браузер.');
+    throw new Error('Ошибка авторизации. Попробуйте еще раз или используйте другой браузер.');
   }
 }
 
@@ -62,8 +57,7 @@ export async function logout(auth: Auth) {
 export const handleLogin = async (auth: Auth, toast: any) => {
   try {
     await signInWithGoogle(auth);
-    // так как происходит редирект, тост здесь не сработает
-    // нужно обрабатывать результат после редиректа
+    toast({ title: "Успешный вход!" });
   } catch (error: any) {
     toast({ 
       title: "Ошибка входа", 

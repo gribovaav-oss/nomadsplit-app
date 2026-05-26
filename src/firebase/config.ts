@@ -2,8 +2,8 @@
 'use client';
 
 /**
- * Firebase Configuration v2.6.1
- * Final Clean Build
+ * Firebase Configuration v2.7.0
+ * Using signInWithPopup for enhanced stability.
  */
 export const firebaseConfig = {
   apiKey: "AIzaSyAzaXnYUQBKReBp8uUqs9YrmGK11jFiZUU",
