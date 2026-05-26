@@ -8,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Participant, Expense } from '@/lib/types';
-import { User, Wallet, Tag, Calendar as CalendarIcon, Trash2, Paperclip } from 'lucide-react';
+import { User, Wallet, Tag, Calendar as CalendarIcon, Trash2, ReceiptText } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
 interface ExpenseFormProps {
@@ -80,7 +80,7 @@ export function ExpenseForm({ tripId, tripOwnerId, participants, currentUser, on
       <CardHeader className="bg-primary/5 pb-6 pt-6 flex flex-row items-center justify-between">
         <CardTitle className="flex items-center gap-3 text-xl font-headline font-bold text-primary">
           <div className="h-10 w-10 rounded-xl bg-primary flex items-center justify-center text-white shadow-lg shadow-primary/20">
-            <Paperclip className="h-5 w-5" />
+            <ReceiptText className="h-5 w-5" />
           </div>
           <p className="truncate">{initialData ? 'Изменить' : 'Расход'}</p>
         </CardTitle>

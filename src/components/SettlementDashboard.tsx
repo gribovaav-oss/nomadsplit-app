@@ -4,7 +4,7 @@ import React, { useState, useMemo } from 'react';
 import { Trip, Expense, Participant, Settlement } from '@/lib/types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Wallet, Users, Banknote, Plus, UserPlus, FileText, Image as ImageIcon, ExternalLink, ArrowRight, Trash2 } from 'lucide-react';
+import { Wallet, Users, Banknote, Plus, UserPlus, ArrowRight, Trash2 } from 'lucide-react';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -32,14 +32,6 @@ export function SettlementDashboard({ trip, expenses, currentUser, onEditExpense
     return calculateSettlements(trip.participants, expenses);
   }, [trip.participants, expenses]);
 
-  const documents = useMemo(() => expenses.filter(e => !!e.receipt).map(e => ({
-    ...e.receipt!,
-    expenseDescription: e.description,
-    expenseDate: e.date,
-    expenseAmount: e.amount,
-    currency: e.currency
-  })), [expenses]);
-  
   const handleAddParticipant = async () => {
     if (!newParticipantName.trim() || !db) return;
     
@@ -79,13 +71,6 @@ export function SettlementDashboard({ trip, expenses, currentUser, onEditExpense
     });
   };
 
-  const openDocument = (url: string) => {
-    const win = window.open();
-    if (win) {
-      win.document.write(`<iframe src="${url}" frameborder="0" style="border:0; top:0px; left:0px; bottom:0px; right:0px; width:100%; height:100%;" allowfullscreen></iframe>`);
-    }
-  };
-
   const getParticipantName = (id: string) => {
     return trip.participants.find(p => p.id === id)?.name || 'Неизвестно';
   };
@@ -95,7 +80,7 @@ export function SettlementDashboard({ trip, expenses, currentUser, onEditExpense
   return (
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500 pb-10">
       {/* Статистика */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <Card className="border-none shadow-md bg-white rounded-[2rem]">
           <CardHeader className="pb-2">
             <CardTitle className="text-[10px] font-black uppercase tracking-widest text-muted-foreground flex items-center gap-2">
@@ -114,16 +99,6 @@ export function SettlementDashboard({ trip, expenses, currentUser, onEditExpense
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-black">{trip.participants.length}</div>
-          </CardContent>
-        </Card>
-        <Card className="border-none shadow-md bg-white rounded-[2rem]">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-[10px] font-black uppercase tracking-widest text-muted-foreground flex items-center gap-2">
-              <FileText className="h-4 w-4" /> Документы
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-black">{documents.length}</div>
           </CardContent>
         </Card>
       </div>
@@ -214,60 +189,6 @@ export function SettlementDashboard({ trip, expenses, currentUser, onEditExpense
           </CardContent>
         </Card>
       </div>
-
-      {/* Галерея документов */}
-      <Card className="border-none shadow-lg bg-white overflow-hidden rounded-[2.5rem]">
-        <CardHeader className="bg-muted/50">
-          <CardTitle className="text-lg font-black flex items-center gap-2">
-            <FileText className="h-5 w-5 text-muted-foreground" /> Галерея чеков и документов
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="p-6">
-          <ScrollArea className="h-80 pr-4">
-            {documents.length === 0 ? (
-              <div className="py-20 text-center flex flex-col items-center gap-4">
-                <div className="h-16 w-16 rounded-full bg-muted/40 flex items-center justify-center">
-                  <ImageIcon className="h-8 w-8 text-muted-foreground/40" />
-                </div>
-                <p className="text-muted-foreground font-bold text-sm uppercase tracking-widest">Нет загруженных документов</p>
-              </div>
-            ) : (
-              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                {documents.map((doc, idx) => (
-                  <div 
-                    key={idx} 
-                    className="group relative bg-muted/20 rounded-[2rem] p-4 border border-transparent hover:border-primary/20 hover:bg-white hover:shadow-xl transition-all cursor-pointer" 
-                    onClick={() => openDocument(doc.url)}
-                  >
-                    <div className="aspect-[3/4] bg-white rounded-[1.5rem] mb-3 flex items-center justify-center overflow-hidden border border-muted/20 relative">
-                      {doc.type === 'pdf' ? (
-                        <div className="flex flex-col items-center gap-2">
-                          <FileText className="h-12 w-12 text-primary" />
-                          <span className="text-[10px] font-black text-primary uppercase">PDF Документ</span>
-                        </div>
-                      ) : (
-                        <img src={doc.url} alt="receipt" className="object-cover w-full h-full group-hover:scale-110 transition-transform duration-500" />
-                      )}
-                      <div className="absolute inset-0 bg-primary/20 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
-                        <div className="h-10 w-10 rounded-full bg-white shadow-xl flex items-center justify-center">
-                          <ExternalLink className="text-primary h-5 w-5" />
-                        </div>
-                      </div>
-                    </div>
-                    <div className="space-y-1">
-                      <p className="text-[11px] font-black uppercase truncate text-foreground leading-none">{doc.expenseDescription}</p>
-                      <div className="flex items-center justify-between">
-                        <p className="text-[10px] font-bold text-primary">{doc.expenseAmount.toLocaleString()} {doc.currency}</p>
-                        <p className="text-[8px] font-bold text-muted-foreground">{doc.expenseDate}</p>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </ScrollArea>
-        </CardContent>
-      </Card>
     </div>
   );
 }

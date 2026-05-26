@@ -24,10 +24,6 @@ export interface Expense {
   splitWith: string[];
   date: string;
   createdAt: string;
-  receipt?: {
-    url: string;
-    type: string;
-  } | null;
 }
 
 export interface Settlement {
