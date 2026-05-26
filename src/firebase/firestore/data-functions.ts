@@ -171,17 +171,18 @@ export const handleSaveExpense = async (
 
   const cleanData = cleanForFirestore(finalExpense);
 
-  try {
-    await setDoc(expenseRef, cleanData, { merge: true });
-    toast({ title: "Расход сохранен" });
-    onSuccess();
-  } catch (err) {
-    errorEmitter.emit('permission-error', new FirestorePermissionError({
-      path: expenseRef.path,
-      operation: isNewExpense ? 'create' : 'update',
-      requestResourceData: cleanData,
-    }));
-  }
+  setDoc(expenseRef, cleanData, { merge: true })
+    .then(() => {
+      toast({ title: "Расход сохранен" });
+      onSuccess();
+    })
+    .catch(async (err) => {
+      errorEmitter.emit('permission-error', new FirestorePermissionError({
+        path: expenseRef.path,
+        operation: isNewExpense ? 'create' : 'update',
+        requestResourceData: cleanData,
+      }));
+    });
 };
 
 /**
@@ -198,14 +199,15 @@ export const handleDeleteExpense = async (
 
   const expenseRef = doc(db, 'trips', tripId, 'expenses', expenseId);
 
-  try {
-    await deleteDoc(expenseRef);
-    toast({ title: "Расход удален" });
-    onSuccess();
-  } catch (err) {
-    errorEmitter.emit('permission-error', new FirestorePermissionError({
-      path: expenseRef.path,
-      operation: 'delete',
-    }));
-  }
+  deleteDoc(expenseRef)
+    .then(() => {
+      toast({ title: "Расход удален" });
+      onSuccess();
+    })
+    .catch(async (err) => {
+      errorEmitter.emit('permission-error', new FirestorePermissionError({
+        path: expenseRef.path,
+        operation: 'delete',
+      }));
+    });
 };

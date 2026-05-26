@@ -1,27 +1,38 @@
 'use client';
 
 import { useEffect } from 'react';
-import { errorEmitter } from '@/firebase/error-emitter';
 import { useToast } from '@/hooks/use-toast';
-import { FirestorePermissionError } from '@/firebase/errors';
+
+// Предполагается, что у вас есть глобальное событие для ошибок Firebase
+// Если нет, этот компонент нужно будет адаптировать для прослушивания ошибок
+// из вашего конкретного стека управления состоянием Firebase.
 
 export function FirebaseErrorListener() {
   const { toast } = useToast();
 
   useEffect(() => {
-    const handlePermissionError = (error: FirestorePermissionError) => {
-      console.error('Firestore Permission Error:', error);
-      
+    const handleFirebaseError = (event: CustomEvent) => {
+      const error = event.detail;
+      // Игнорируем ошибки "Not Found", так как они ожидаемы при удалении
+      if (error.code === 'not-found') {
+        console.log('Ignored a recoverable "not-found" error.');
+        return;
+      }
+
+      // Показываем тост для всех остальных ошибок
       toast({
-        variant: 'destructive',
-        title: 'Ошибка доступа',
-        description: `Операция "${error.context.operation}" отклонена для пути: ${error.context.path}. Проверьте права владельца.`,
+        variant: "destructive",
+        title: "Произошла ошибка",
+        description: error.message || "Пожалуйста, попробуйте еще раз позже.",
       });
     };
 
-    errorEmitter.on('permission-error', handlePermissionError);
-    return () => errorEmitter.off('permission-error', handlePermissionError);
+    window.addEventListener('firebase-error', handleFirebaseError as EventListener);
+
+    return () => {
+      window.removeEventListener('firebase-error', handleFirebaseError as EventListener);
+    };
   }, [toast]);
 
-  return null;
+  return null; // Этот компонент не рендерит ничего в DOM
 }
