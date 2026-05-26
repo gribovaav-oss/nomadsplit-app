@@ -21,6 +21,7 @@ export function useCollection<T>(queryRef: Query<T> | null) {
   const converter = useMemo(() => getConverter<T>(), []);
 
   useEffect(() => {
+    console.log('Forcing cache invalidation - v1');
     if (!queryRef) {
       setData([]);
       setLoading(false);

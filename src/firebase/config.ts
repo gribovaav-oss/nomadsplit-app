@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * Firebase Configuration v3.0.0 Stable
+ * Firebase Configuration v3.1.1 Stable
  */
 export const firebaseConfig = {
   apiKey: "AIzaSyAzaXnYUQBKReBp8uUqs9YrmGK11jFiZUU",

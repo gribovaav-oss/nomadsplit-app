@@ -96,15 +96,15 @@ export const handleAddTrip = (
 
   const cleanData = cleanForFirestore(newTripData);
 
-  setShowAddTrip(false);
-  setNewTripParticipants([]);
-
   setDoc(newTripRef, cleanData)
     .then(() => {
+      setShowAddTrip(false);
+      setNewTripParticipants([]);
       onSuccess(tripId);
       toast({ title: "Поездка создана!" });
     })
     .catch(async (err) => {
+      toast({ title: "Ошибка при создании поездки", description: "Возможно, у вас нет прав на это действие.", variant: "destructive" });
       errorEmitter.emit('permission-error', new FirestorePermissionError({
         path: newTripRef.path,
         operation: 'create',
