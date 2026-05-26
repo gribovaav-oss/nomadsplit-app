@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
@@ -23,7 +22,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/tabs';
 import { Label } from '@/components/ui/label';
 import { Trip, Expense, Participant } from '@/lib/types';
 import { ExpenseForm } from '@/components/ExpenseForm';
@@ -62,6 +61,9 @@ import {
 } from '@/firebase';
 import { collection, query, orderBy, FirestoreDataConverter, DocumentData } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
+
+// Обновленные вкладки для поддержки ShadCN структуры (src/components/ui/tabs)
+import { Tabs as TabsUI, TabsContent as TabsContentUI, TabsList as TabsListUI, TabsTrigger as TabsTriggerUI } from '@/components/ui/tabs';
 
 const APP_VERSION = "v3.1.0 Private";
 const APP_NAME = "Money & Travel";
@@ -108,13 +110,11 @@ export default function MoneyTravelApp() {
 
   const tripsQuery = useMemoFirebase(() => {
     if (!db || !authUser) return null;
-    // Запрашиваем все поездки, но правила безопасности Firestore вернут только доступные нам
     return collection(db, 'trips').withConverter(getConverter<Trip>());
   }, [db, authUser?.uid]);
   
   const { data: allTrips = [] } = useCollection<Trip>(tripsQuery);
 
-  // Дополнительная фильтрация на клиенте для надежности "Личного кабинета"
   const trips = useMemo(() => {
     if (!authUser) return [];
     return allTrips.filter(t => 
@@ -195,7 +195,7 @@ export default function MoneyTravelApp() {
               <LogIn className="h-6 w-6 mr-3" /> Войти в свой аккаунт
             </Button>
           </Card>
-          <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">{APP_VERSION} MODE</p>
+          <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">{APP_VERSION}</p>
         </div>
       </div>
     );
@@ -299,7 +299,7 @@ export default function MoneyTravelApp() {
           <div className="max-w-4xl mx-auto p-4 pb-24">
             {activeTripId && activeTrip ? (
               <div className="animate-in slide-in-from-bottom-4 duration-500">
-                <Tabs defaultValue="expenses" className="space-y-6">
+                <TabsUI defaultValue="expenses" className="space-y-6">
                   <div className="bg-white p-6 rounded-[2.5rem] shadow-xl border border-primary/5">
                     <div className="flex flex-col gap-4">
                       <div className="flex items-start justify-between">
@@ -333,12 +333,12 @@ export default function MoneyTravelApp() {
                     </div>
                   </div>
 
-                  <TabsList className="bg-muted/50 p-1.5 rounded-[1.5rem] h-14 w-full grid grid-cols-2">
-                    <TabsTrigger value="expenses" className="rounded-xl font-black uppercase text-[10px] tracking-widest h-full data-[state=active]:bg-white data-[state=active]:shadow-sm">Расходы</TabsTrigger>
-                    <TabsTrigger value="settle" className="rounded-xl font-black uppercase text-[10px] tracking-widest h-full data-[state=active]:bg-white data-[state=active]:shadow-sm">Взаиморасчеты</TabsTrigger>
-                  </TabsList>
+                  <TabsListUI className="bg-muted/50 p-1.5 rounded-[1.5rem] h-14 w-full grid grid-cols-2">
+                    <TabsTriggerUI value="expenses" className="rounded-xl font-black uppercase text-[10px] tracking-widest h-full data-[state=active]:bg-white data-[state=active]:shadow-sm">Расходы</TabsTriggerUI>
+                    <TabsTriggerUI value="settle" className="rounded-xl font-black uppercase text-[10px] tracking-widest h-full data-[state=active]:bg-white data-[state=active]:shadow-sm">Взаиморасчеты</TabsTriggerUI>
+                  </TabsListUI>
 
-                  <TabsContent value="expenses" className="space-y-4 animate-in fade-in duration-300">
+                  <TabsContentUI value="expenses" className="space-y-4 animate-in fade-in duration-300">
                     <div className="relative">
                       <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                       <Input 
@@ -391,17 +391,17 @@ export default function MoneyTravelApp() {
                         </div>
                       )}
                     </div>
-                  </TabsContent>
+                  </TabsContentUI>
 
-                  <TabsContent value="settle" className="animate-in fade-in duration-300">
+                  <TabsContentUI value="settle" className="animate-in fade-in duration-300">
                     <SettlementDashboard 
                       trip={activeTrip} 
                       expenses={tripExpenses} 
                       currentUser={currentUser}
                       onEditExpense={(expense) => { setEditingExpense(expense); setShowAddExpense(true); }}
                     />
-                  </TabsContent>
-                </Tabs>
+                  </TabsContentUI>
+                </TabsUI>
               </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 animate-in fade-in slide-in-from-bottom-8 duration-700">
@@ -473,7 +473,6 @@ export default function MoneyTravelApp() {
         </div>
       </main>
 
-      {/* Dialogs and Modals */}
       <AlertDialog open={!!tripToDelete} onOpenChange={(open) => !open && setTripToDelete(null)}>
         <AlertDialogContent className="rounded-[3rem] z-[1000] border-none shadow-2xl p-10 max-w-sm">
           <AlertDialogHeader className="space-y-6">
