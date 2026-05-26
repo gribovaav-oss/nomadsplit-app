@@ -63,7 +63,7 @@ import {
 import { collection, query, orderBy, FirestoreDataConverter, DocumentData } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 
-const APP_VERSION = "v3.0.0 Stable";
+const APP_VERSION = "v3.1.0 Private";
 const APP_NAME = "Money & Travel";
 
 const getConverter = <T,>(): FirestoreDataConverter<T> => ({
@@ -108,18 +108,20 @@ export default function MoneyTravelApp() {
 
   const tripsQuery = useMemoFirebase(() => {
     if (!db || !authUser) return null;
+    // Запрашиваем все поездки, но правила безопасности Firestore вернут только доступные нам
     return collection(db, 'trips').withConverter(getConverter<Trip>());
-  }, [db, !!authUser]);
+  }, [db, authUser?.uid]);
   
   const { data: allTrips = [] } = useCollection<Trip>(tripsQuery);
 
+  // Дополнительная фильтрация на клиенте для надежности "Личного кабинета"
   const trips = useMemo(() => {
     if (!authUser) return [];
     return allTrips.filter(t => 
       t.ownerId === authUser.uid || 
       t.participants?.some(p => p.email === authUser.email || p.id === authUser.uid)
     );
-  }, [allTrips, !!authUser]);
+  }, [allTrips, authUser?.uid, authUser?.email]);
 
   const activeTrip = useMemo(() => trips.find((t: Trip) => t.id === activeTripId), [trips, activeTripId]);
 
@@ -129,7 +131,7 @@ export default function MoneyTravelApp() {
       collection(db, 'trips', activeTripId, 'expenses'), 
       orderBy('date', 'desc')
     ).withConverter(getConverter<Expense>());
-  }, [db, activeTripId, !!authUser, activeTrip]);
+  }, [db, activeTripId, authUser?.uid, activeTrip]);
   
   const { data: tripExpenses = [] } = useCollection<Expense>(expensesQuery);
   
@@ -169,10 +171,10 @@ export default function MoneyTravelApp() {
   if (!isMounted) return null;
 
   if (authLoading) return (
-    <div className="h-screen w-full flex items-center justify-center bg-background">
-      <div className="flex flex-col items-center gap-4">
-        <div className="h-12 w-12 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
-        <p className="text-[10px] font-black uppercase text-primary animate-pulse">{APP_NAME} SYNCING</p>
+    <div className="h-screen w-full flex items-center justify-center bg-background text-primary">
+       <div className="flex flex-col items-center gap-4">
+        <div className="h-12 w-12 border-4 border-current border-t-transparent rounded-full animate-spin"></div>
+        <p className="text-[10px] font-black uppercase tracking-widest">{APP_NAME} SECURE SYNC</p>
       </div>
     </div>
   );
@@ -186,14 +188,14 @@ export default function MoneyTravelApp() {
           </div>
           <div className="space-y-2">
             <h1 className="text-5xl font-black tracking-tighter text-foreground">{APP_NAME}</h1>
-            <p className="text-muted-foreground font-medium">Ваш умный помощник в путешествиях</p>
+            <p className="text-muted-foreground font-medium">Ваш личный кабинет путешествий</p>
           </div>
           <Card className="border-none shadow-2xl rounded-[3rem] p-8 bg-white overflow-hidden">
             <Button onClick={() => handleLogin(auth, toast)} className="w-full h-16 rounded-2xl bg-primary font-bold text-lg hover:scale-[1.02] transition-transform">
-              <LogIn className="h-6 w-6 mr-3" /> Войти через Google
+              <LogIn className="h-6 w-6 mr-3" /> Войти в свой аккаунт
             </Button>
           </Card>
-          <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">{APP_VERSION} SECURE</p>
+          <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">{APP_VERSION} MODE</p>
         </div>
       </div>
     );
@@ -222,7 +224,7 @@ export default function MoneyTravelApp() {
                 )}
               >
                 <MapPin className="h-5 w-5" />
-                <span>Все поездки</span>
+                <span>Все мои поездки</span>
               </button>
               <div className="pt-4 pb-2 px-4">
                 <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Активные</p>
@@ -253,11 +255,11 @@ export default function MoneyTravelApp() {
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-bold truncate">{currentUser.name}</p>
-                <p className="text-[10px] text-muted-foreground font-bold uppercase">Настройки</p>
+                <p className="text-[10px] text-muted-foreground font-bold uppercase">Мой профиль</p>
               </div>
               <Settings className="h-4 w-4 text-muted-foreground" />
             </button>
-            <p className="text-center text-[8px] text-muted-foreground font-black tracking-[0.2em] uppercase">{APP_VERSION} PRO</p>
+            <p className="text-center text-[8px] text-muted-foreground font-black tracking-[0.2em] uppercase">{APP_VERSION}</p>
           </div>
         </div>
       </aside>
@@ -278,7 +280,7 @@ export default function MoneyTravelApp() {
           
           <div className="flex-1 flex justify-center items-center overflow-hidden px-2">
             <h1 className="font-black text-foreground truncate text-sm uppercase tracking-widest text-center">
-              {activeTripId ? (activeTrip?.name || 'Поездка') : 'Ваши путешествия'}
+              {activeTripId ? (activeTrip?.name || 'Поездка') : 'Личный кабинет'}
             </h1>
           </div>
           
@@ -426,17 +428,19 @@ export default function MoneyTravelApp() {
                             >
                               <Share2 className="h-5 w-5" />
                             </Button>
-                            <Button 
-                              variant="ghost" 
-                              size="icon" 
-                              className="h-10 w-10 rounded-xl bg-white/90 backdrop-blur shadow-sm hover:bg-destructive hover:text-white"
-                              onClick={(e) => { 
-                                e.stopPropagation(); 
-                                setTripToDelete(trip.id); 
-                              }}
-                            >
-                              <Trash2 className="h-5 w-5" />
-                            </Button>
+                            {trip.ownerId === currentUser.id && (
+                              <Button 
+                                variant="ghost" 
+                                size="icon" 
+                                className="h-10 w-10 rounded-xl bg-white/90 backdrop-blur shadow-sm hover:bg-destructive hover:text-white"
+                                onClick={(e) => { 
+                                  e.stopPropagation(); 
+                                  setTripToDelete(trip.id); 
+                                }}
+                              >
+                                <Trash2 className="h-5 w-5" />
+                              </Button>
+                            )}
                           </div>
                         </div>
                         <h3 className="text-2xl font-black text-foreground truncate mb-2 tracking-tight">{trip.name}</h3>
@@ -455,7 +459,7 @@ export default function MoneyTravelApp() {
                   <div className="h-16 w-16 rounded-full bg-white flex items-center justify-center mb-4 shadow-lg group-hover:scale-110 transition-transform text-primary">
                     <Plus className="h-8 w-8" />
                   </div>
-                  <span className="font-black text-primary text-[10px] uppercase tracking-[0.2em]">Создать поездку</span>
+                  <span className="font-black text-primary text-[10px] uppercase tracking-[0.2em]">Новое путешествие</span>
                 </Card>
               </div>
             )}
@@ -479,7 +483,7 @@ export default function MoneyTravelApp() {
             <div className="text-center space-y-2">
               <AlertDialogTitle className="font-black text-3xl">Удалить?</AlertDialogTitle>
               <AlertDialogDescription className="font-bold text-muted-foreground text-base px-2">
-                Это действие невозможно отменить. Все расходы будут потеряны навсегда.
+                Эта поездка исчезнет из вашего кабинета навсегда.
               </AlertDialogDescription>
             </div>
           </AlertDialogHeader>
@@ -516,7 +520,7 @@ export default function MoneyTravelApp() {
               <div className="space-y-5">
                 <div className="space-y-2">
                   <Label className="text-[10px] font-black text-muted-foreground uppercase tracking-widest ml-1">Название маршрута</Label>
-                  <Input name="name" placeholder="Например: Евротур 2024" required className="h-14 rounded-2xl bg-muted/30 border-none font-bold text-lg px-6" />
+                  <Input name="name" placeholder="Например: Отпуск в Таиланде" required className="h-14 rounded-2xl bg-muted/30 border-none font-bold text-lg px-6" />
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
@@ -610,7 +614,7 @@ export default function MoneyTravelApp() {
       <Dialog open={showProfileSettings} onOpenChange={setShowProfileSettings}>
         <DialogContent className="max-w-sm rounded-[3.5rem] p-12 z-[200] border-none shadow-2xl">
           <DialogHeader>
-            <DialogTitle className="text-3xl font-black text-center mb-10 tracking-tight">Настройки</DialogTitle>
+            <DialogTitle className="text-3xl font-black text-center mb-10 tracking-tight">Мой аккаунт</DialogTitle>
           </DialogHeader>
           <div className="flex flex-col items-center gap-8 mb-12">
             <div className="h-32 w-32 rounded-full bg-primary/10 flex items-center justify-center text-primary text-5xl font-black shadow-inner ring-4 ring-primary/5">
@@ -626,7 +630,7 @@ export default function MoneyTravelApp() {
             onClick={doLogout} 
             className="w-full h-16 rounded-2xl font-black uppercase text-[10px] tracking-[0.2em] shadow-lg shadow-destructive/10"
           >
-            <LogOut className="h-5 w-5 mr-3" /> Выйти из аккаунта
+            <LogOut className="h-5 w-5 mr-3" /> Выйти из кабинета
           </Button>
         </DialogContent>
       </Dialog>
@@ -643,13 +647,13 @@ export default function MoneyTravelApp() {
                 endDate: fd.get('end') as string
               }).then(() => {
                 setShowEditTrip(false);
-                toast({ title: "Поездка обновлена" });
+                toast({ title: "Данные обновлены" });
               }).catch(() => {
-                toast({ title: "Ошибка", description: "Не удалось обновить данные.", variant: "destructive" });
+                toast({ title: "Ошибка доступа", description: "Только владелец может менять настройки.", variant: "destructive" });
               });
             }} className="space-y-8">
               <div className="flex justify-between items-center">
-                <h3 className="text-3xl font-black tracking-tight">Настройки поездки</h3>
+                <h3 className="text-3xl font-black tracking-tight">Настройки</h3>
                 <Button variant="ghost" size="icon" type="button" onClick={() => setShowEditTrip(false)} className="rounded-full bg-muted/50"><X className="h-5 w-5" /></Button>
               </div>
               <div className="space-y-5">
@@ -669,15 +673,17 @@ export default function MoneyTravelApp() {
                 </div>
               </div>
               <div className="space-y-4 pt-6">
-                <Button type="submit" className="w-full h-16 rounded-2xl bg-primary text-white font-black uppercase text-[10px] tracking-widest shadow-xl shadow-primary/20">Сохранить изменения</Button>
-                <Button 
-                  type="button" 
-                  variant="destructive"
-                  className="w-full h-16 rounded-2xl font-black uppercase text-[10px] tracking-widest bg-destructive/10 text-destructive hover:bg-destructive hover:text-white transition-all" 
-                  onClick={() => setTripToDelete(tripToEdit.id)}
-                >
-                  <Trash2 className="h-4 w-4 mr-2" /> Удалить навсегда
-                </Button>
+                <Button type="submit" className="w-full h-16 rounded-2xl bg-primary text-white font-black uppercase text-[10px] tracking-widest shadow-xl shadow-primary/20">Сохранить</Button>
+                {tripToEdit.ownerId === currentUser.id && (
+                  <Button 
+                    type="button" 
+                    variant="destructive"
+                    className="w-full h-16 rounded-2xl font-black uppercase text-[10px] tracking-widest bg-destructive/10 text-destructive hover:bg-destructive hover:text-white transition-all" 
+                    onClick={() => setTripToDelete(tripToEdit.id)}
+                  >
+                    <Trash2 className="h-4 w-4 mr-2" /> Удалить поездку
+                  </Button>
+                )}
               </div>
             </form>
           </Card>

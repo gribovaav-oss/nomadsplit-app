@@ -2,21 +2,33 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Stable v2.0.0 Security Matrix
+    // Правила для поездок
     match /trips/{tripId} {
-      allow read, write: if request.auth != null;
+      // Разрешить чтение, если пользователь — владелец или участник
+      allow read: if request.auth != null && (
+        resource.data.ownerId == request.auth.uid || 
+        resource.data.participants.any(p, p.email == request.auth.token.email || p.id == request.auth.uid)
+      );
       
+      // Разрешить создание любому авторизованному
+      allow create: if request.auth != null;
+      
+      // Разрешить обновление/удаление только владельцу
+      allow update, delete: if request.auth != null && resource.data.ownerId == request.auth.uid;
+      
+      // Правила для расходов внутри поездки
       match /expenses/{expenseId} {
-        allow read, write: if request.auth != null;
+        // Доступ к расходам имеют только те, кто имеет доступ к самой поездке
+        allow read, write: if request.auth != null && (
+          get(/databases/$(database)/documents/trips/$(tripId)).data.ownerId == request.auth.uid ||
+          get(/databases/$(database)/documents/trips/$(tripId)).data.participants.any(p, p.email == request.auth.token.email || p.id == request.auth.uid)
+        );
       }
     }
     
+    // Личные данные пользователя
     match /users/{userId} {
       allow read, write: if request.auth != null && request.auth.uid == userId;
-    }
-
-    match /{document=**} {
-      allow read, write: if request.auth != null;
     }
   }
 }
