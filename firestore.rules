@@ -1,25 +1,18 @@
-
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Правила для поездок
     match /trips/{tripId} {
-      // Разрешить чтение, если пользователь — владелец или указан в списке участников (по UID или Email)
       allow read: if request.auth != null && (
         resource.data.ownerId == request.auth.uid || 
         resource.data.participants.any(p, p.email.lower() == request.auth.token.email.lower() || p.id == request.auth.uid) ||
         (resource.data.participantEmails != null && request.auth.token.email.lower() in resource.data.participantEmails)
       );
       
-      // Разрешить создание любому авторизованному
       allow create: if request.auth != null;
       
-      // Разрешить обновление/удаление только владельцу
       allow update, delete: if request.auth != null && resource.data.ownerId == request.auth.uid;
       
-      // Правила для расходов внутри поездки
       match /expenses/{expenseId} {
-        // Доступ к расходам имеют только те, кто имеет доступ к самой поездке
         allow read, write: if request.auth != null && (
           get(/databases/$(database)/documents/trips/$(tripId)).data.ownerId == request.auth.uid ||
           get(/databases/$(database)/documents/trips/$(tripId)).data.participants.any(p, p.email.lower() == request.auth.token.email.lower() || p.id == request.auth.uid) ||
@@ -28,7 +21,6 @@ service cloud.firestore {
       }
     }
     
-    // Личные данные пользователя
     match /users/{userId} {
       allow read, write: if request.auth != null && request.auth.uid == userId;
     }

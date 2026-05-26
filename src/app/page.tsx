@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
@@ -61,8 +60,6 @@ import {
 } from '@/firebase';
 import { collection, query, orderBy, FirestoreDataConverter, DocumentData } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
-
-// Обновленные вкладки для поддержки ShadCN структуры (src/components/ui/tabs)
 import { Tabs as TabsUI, TabsContent as TabsContentUI, TabsList as TabsListUI, TabsTrigger as TabsTriggerUI } from '@/components/ui/tabs';
 
 const APP_VERSION = "v3.1.0 Private";
@@ -100,7 +97,6 @@ export default function MoneyTravelApp() {
   const [isMounted, setIsMounted] = useState(false);
   useEffect(() => {
     setIsMounted(true);
-    // Обработка ссылки на поездку
     const params = new URLSearchParams(window.location.search);
     const urlTripId = params.get('tripId');
     if (urlTripId) {
@@ -126,7 +122,8 @@ export default function MoneyTravelApp() {
     const userEmail = authUser.email?.toLowerCase();
     return allTrips.filter(t => 
       t.ownerId === authUser.uid || 
-      t.participants?.some(p => p.email?.toLowerCase() === userEmail || p.id === authUser.uid)
+      t.participants?.some(p => p.email?.toLowerCase() === userEmail || p.id === authUser.uid) ||
+      (t.participantEmails && t.participantEmails.includes(userEmail || ''))
     );
   }, [allTrips, authUser?.uid, authUser?.email]);
 

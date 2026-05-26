@@ -1,4 +1,3 @@
-
 'use client';
 
 import { doc, setDoc, updateDoc, deleteDoc, Firestore, collection } from 'firebase/firestore';
@@ -6,9 +5,6 @@ import { Trip, Expense, Participant } from '@/lib/types';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 
-/**
- * Очистка объекта перед сохранением в Firestore.
- */
 export const cleanForFirestore = (obj: any): any => {
   if (obj === null || obj === undefined) return null;
   if (typeof obj !== 'object') return obj;
@@ -28,14 +24,10 @@ export const cleanForFirestore = (obj: any): any => {
   return clean;
 };
 
-/**
- * Обновление данных поездки.
- */
 export const updateTrip = async (db: Firestore, tripId: string, data: Partial<Trip>) => {
   if (!db || !tripId) return;
   const tripRef = doc(db, 'trips', tripId);
   
-  // Если обновляются участники, обновляем и список их Email для фильтрации
   if (data.participants) {
     (data as any).participantEmails = data.participants
       .map(p => p.email?.toLowerCase())
@@ -54,9 +46,6 @@ export const updateTrip = async (db: Firestore, tripId: string, data: Partial<Tr
   });
 };
 
-/**
- * Создание новой поездки.
- */
 export const handleAddTrip = (
   e: React.FormEvent<HTMLFormElement>, 
   db: Firestore, 
@@ -123,9 +112,6 @@ export const handleAddTrip = (
     });
 };
 
-/**
- * Удаление поездки.
- */
 export const handleDeleteTrip = (
   db: Firestore,
   tripId: string,
@@ -148,9 +134,6 @@ export const handleDeleteTrip = (
     });
 };
 
-/**
- * Сохранение расхода.
- */
 export const handleSaveExpense = async (
   expenseData: Partial<Expense>, 
   db: Firestore, 
@@ -197,9 +180,6 @@ export const handleSaveExpense = async (
     });
 };
 
-/**
- * Удаление расхода.
- */
 export const handleDeleteExpense = async (
   db: Firestore,
   tripId: string,

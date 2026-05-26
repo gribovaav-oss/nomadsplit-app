@@ -1,4 +1,3 @@
-
 'use client';
 
 import { 
@@ -10,9 +9,6 @@ import {
   type Auth 
 } from 'firebase/auth';
 
-/**
- * Вход через Google через Popup для стабильной работы.
- */
 export async function signInWithGoogle(auth: Auth) {
   try {
     await setPersistence(auth, browserLocalPersistence);
