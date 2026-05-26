@@ -1,9 +1,7 @@
-
 'use client';
 
 /**
- * Firebase Configuration v2.8.0
- * Оптимизировано для работы с Authorized Domains.
+ * Firebase Configuration v3.0.0 Stable
  */
 export const firebaseConfig = {
   apiKey: "AIzaSyAzaXnYUQBKReBp8uUqs9YrmGK11jFiZUU",

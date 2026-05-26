@@ -1,4 +1,3 @@
-
 'use client';
 
 import { doc, setDoc, updateDoc, deleteDoc, Firestore, collection } from 'firebase/firestore';
@@ -7,7 +6,7 @@ import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 
 /**
- * Очистка объекта перед сохранением в Firestore
+ * Очистка объекта перед сохранением в Firestore.
  */
 export const cleanForFirestore = (obj: any): any => {
   if (obj === null || obj === undefined) return null;
@@ -29,7 +28,7 @@ export const cleanForFirestore = (obj: any): any => {
 };
 
 /**
- * Обновление данных поездки
+ * Обновление данных поездки.
  */
 export const updateTrip = async (db: Firestore, tripId: string, data: Partial<Trip>) => {
   if (!db || !tripId) return;
@@ -47,7 +46,7 @@ export const updateTrip = async (db: Firestore, tripId: string, data: Partial<Tr
 };
 
 /**
- * Создание новой поездки
+ * Создание новой поездки.
  */
 export const handleAddTrip = (
   e: React.FormEvent<HTMLFormElement>, 
@@ -79,7 +78,7 @@ export const handleAddTrip = (
   const participantsList = [
     { id: currentUser.id, name: currentUser.name, email: currentUser.email || '' },
     ...additionalParticipants.map(p => ({
-      id: p.id || `p_${Math.random().toString(36).substring(2, 9)}`,
+      id: p.id || 'p_' + Math.random().toString(36).substring(2, 9),
       name: p.name,
       email: p.email || ''
     }))
@@ -115,7 +114,7 @@ export const handleAddTrip = (
 };
 
 /**
- * Удаление поездки
+ * Удаление поездки.
  */
 export const handleDeleteTrip = (
   db: Firestore,
@@ -140,7 +139,7 @@ export const handleDeleteTrip = (
 };
 
 /**
- * Сохранение расхода (создание или редактирование)
+ * Сохранение расхода.
  */
 export const handleSaveExpense = async (
   expenseData: Partial<Expense>, 
@@ -156,7 +155,9 @@ export const handleSaveExpense = async (
   const expenseRef = isNewExpense
     ? doc(collection(db, 'trips', activeTripId, 'expenses'))
     : doc(db, 'trips', activeTripId, 'expenses', editingExpenseId);
+  
   const expenseId = expenseRef.id;
+  const now = new Date().toISOString();
 
   const finalExpense = {
     id: expenseId,
@@ -166,8 +167,8 @@ export const handleSaveExpense = async (
     currency: expenseData.currency || 'RUB',
     paidBy: expenseData.paidBy || '',
     splitWith: expenseData.splitWith || [],
-    date: expenseData.date || new Date().toISOString().split('T')[0],
-    createdAt: isNewExpense ? new Date().toISOString() : expenseData.createdAt
+    date: expenseData.date || now.split('T')[0],
+    createdAt: isNewExpense ? now : (expenseData.createdAt || now)
   };
 
   const cleanData = cleanForFirestore(finalExpense);
@@ -187,7 +188,7 @@ export const handleSaveExpense = async (
 };
 
 /**
- * Удаление расхода
+ * Удаление расхода.
  */
 export const handleDeleteExpense = async (
   db: Firestore,

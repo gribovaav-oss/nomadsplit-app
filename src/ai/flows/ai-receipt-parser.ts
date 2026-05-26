@@ -1,7 +1,6 @@
-
-'use server';
 /**
  * @fileOverview AI Flow для распознавания данных с чеков.
+ * Удалена директива 'use server' для совместимости со статическим экспортом.
  */
 
 import {ai} from '@/ai/genkit';

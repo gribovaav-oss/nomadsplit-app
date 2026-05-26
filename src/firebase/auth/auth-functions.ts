@@ -11,7 +11,7 @@ import {
 } from 'firebase/auth';
 
 /**
- * Вход через Google через Popup для стабильной работы в веб-средах.
+ * Вход через Google через Popup для стабильной работы.
  */
 export async function signInWithGoogle(auth: Auth) {
   try {
@@ -22,7 +22,6 @@ export async function signInWithGoogle(auth: Auth) {
       prompt: 'select_account'
     });
     
-    // Используем signInWithPopup вместо signInWithRedirect для мгновенного результата без перезагрузки всей страницы
     const result = await signInWithPopup(auth, provider);
     return result.user;
 
@@ -31,17 +30,15 @@ export async function signInWithGoogle(auth: Auth) {
       return null;
     }
 
-    console.error("Firebase Auth Error:", error.code, error.message);
-    
     if (error.code === 'auth/unauthorized-domain') {
-      throw new Error(`Этот домен не авторизован в консоли Firebase.`);
+      throw new Error('Этот домен не авторизован в консоли Firebase (Authorized Domains).');
     }
     
     if (error.code === 'auth/popup-blocked') {
-      throw new Error('Всплывающее окно заблокировано браузером. Пожалуйста, разрешите всплывающие окна для этого сайта.');
+      throw new Error('Всплывающее окно заблокировано браузером.');
     }
 
-    throw new Error('Ошибка авторизации. Попробуйте еще раз или используйте другой браузер.');
+    throw new Error('Ошибка авторизации. Проверьте настройки доменов в Firebase.');
   }
 }
 
@@ -49,7 +46,6 @@ export async function logout(auth: Auth) {
   try {
     await signOut(auth);
   } catch (error) {
-    console.error("Logout Error:", error);
     throw error;
   }
 }

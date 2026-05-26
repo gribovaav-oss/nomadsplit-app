@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
@@ -63,7 +62,7 @@ import {
 import { collection, query, orderBy, FirestoreDataConverter, DocumentData } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 
-const APP_VERSION = "v2.8.0";
+const APP_VERSION = "v3.0.0 Stable";
 const APP_NAME = "Money & Travel";
 
 const getConverter = <T,>(): FirestoreDataConverter<T> => ({
@@ -145,9 +144,9 @@ export default function MoneyTravelApp() {
   }, [authUser]);
 
   const handleShareTrip = (trip: Trip) => {
-    const shareUrl = `${window.location.origin}${window.location.pathname}?tripId=${trip.id}`;
+    const shareUrl = window.location.origin + window.location.pathname + '?tripId=' + trip.id;
     if (navigator.share) {
-      navigator.share({ title: `Поездка: ${trip.name}`, url: shareUrl }).catch(() => {
+      navigator.share({ title: 'Поездка: ' + trip.name, url: shareUrl }).catch(() => {
         navigator.clipboard.writeText(shareUrl).then(() => toast({ title: "Ссылка скопирована" }));
       });
     } else {
@@ -464,7 +463,7 @@ export default function MoneyTravelApp() {
         
         <div className="fixed bottom-6 left-6 z-[200]">
           <Badge variant="outline" className="bg-white/90 backdrop-blur-sm rounded-full px-4 py-1.5 text-[8px] font-black uppercase text-muted-foreground tracking-[0.2em] shadow-lg border-primary/10">
-            {APP_VERSION} PRO SYNCED
+            {APP_VERSION} SECURE
           </Badge>
         </div>
       </main>
@@ -502,7 +501,7 @@ export default function MoneyTravelApp() {
               e, 
               db!, 
               currentUser!, 
-              newTripParticipants.map(p => ({ id: `p_${Math.random().toString(36).substring(2, 9)}`, ...p })), 
+              newTripParticipants.map(p => ({ id: 'p_' + Math.random().toString(36).substring(2, 9), ...p })), 
               currentUser!.id, 
               (id) => setActiveTripId(id), 
               setShowAddTrip, 
