@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
@@ -14,7 +15,6 @@ import {
   Trash2,
   LogIn,
   Share2,
-  UserPlus,
   Settings2,
   ChevronRight,
   Globe
@@ -63,7 +63,7 @@ import {
 import { collection, query, orderBy, FirestoreDataConverter, DocumentData } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 
-const APP_VERSION = "v2.6.0";
+const APP_VERSION = "v2.6.1";
 const APP_NAME = "Money & Travel";
 
 const getConverter = <T,>(): FirestoreDataConverter<T> => ({
@@ -180,7 +180,7 @@ export default function MoneyTravelApp() {
   if (!currentUser) {
     return (
       <div className="h-screen w-full flex flex-col items-center justify-center bg-background p-6">
-        <div className="w-full max-w-sm space-y-8 text-center animate-in fade-in zoom-in duration-700">
+        <div className="w-full max-sm:max-w-sm space-y-8 text-center animate-in fade-in zoom-in duration-700">
           <div className="mx-auto h-20 w-20 bg-primary/10 rounded-[2rem] flex items-center justify-center mb-6">
             <Globe className="h-10 w-10 text-primary" />
           </div>
